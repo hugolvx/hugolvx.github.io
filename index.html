@@ -7,7 +7,7 @@
   <meta name="description" content="Hugo LV · London">
   <meta name="theme-color" content="#ffffff">
   <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&display=swap" rel="stylesheet">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✦</text></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌙</text></svg>">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body { background: #000; height: 100%; }
@@ -20,36 +20,54 @@
     }
     @media (pointer: fine) { body, a, button, input { cursor: none; } }
 
-    #scene { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; }
+    /* background: real video if bg.mp4 exists, otherwise the animated landscape */
+    #scene, #bgvid { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; }
+    #bgvid { object-fit: cover; opacity: 0; transition: opacity 1.2s; }
+    #bgvid.ready { opacity: 1; }
+    .shade { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 35%, rgba(0,0,0,0.35) 100%); }
 
-    /* volume button (top left) */
-    .vol {
+    /* music icon (top left) */
+    .music {
       position: fixed; top: 16px; left: 16px; z-index: 5;
-      height: 46px; min-width: 46px;
+      height: 46px; width: 46px;
       display: flex; align-items: center;
       border-radius: 12px;
       background: rgba(255, 255, 255, 0.18);
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
       overflow: hidden;
-      transition: width 0.3s;
-      width: 46px;
+      transition: width 0.3s ease;
     }
-    .vol:hover { width: 150px; }
-    .vol button {
+    @media (hover: hover) { .music:hover { width: 250px; } }
+    .music button {
       background: none; border: 0; color: #fff;
       width: 46px; height: 46px; flex-shrink: 0;
       display: grid; place-items: center;
     }
-    .vol svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    .vol input {
+    .music .note { width: 20px; height: 20px; fill: #fff; }
+    .eq { display: none; gap: 3px; align-items: flex-end; height: 18px; }
+    .eq i { width: 3px; border-radius: 2px; background: #fff; animation: eq 0.9s ease-in-out infinite; }
+    .eq i:nth-child(2) { animation-delay: -0.35s; }
+    .eq i:nth-child(3) { animation-delay: -0.65s; }
+    .eq i:nth-child(4) { animation-delay: -0.2s; }
+    @keyframes eq { 0%, 100% { height: 4px; } 50% { height: 18px; } }
+    .music.playing .eq { display: flex; }
+    .music.playing .note { display: none; }
+    .music .info { display: flex; flex-direction: column; gap: 5px; padding-right: 14px; min-width: 0; }
+    .music .song { font-size: 12.5px; font-weight: 500; white-space: nowrap; opacity: 0.9; }
+    .music input {
       -webkit-appearance: none; appearance: none;
-      width: 84px; height: 3px; border-radius: 3px;
+      width: 170px; height: 3px; border-radius: 3px;
       background: rgba(255,255,255,0.35);
-      margin-right: 14px;
     }
-    .vol input::-webkit-slider-thumb { -webkit-appearance: none; width: 11px; height: 11px; border-radius: 50%; background: #fff; }
-    .vol input::-moz-range-thumb { width: 11px; height: 11px; border: 0; border-radius: 50%; background: #fff; }
+    .music input::-webkit-slider-thumb { -webkit-appearance: none; width: 11px; height: 11px; border-radius: 50%; background: #fff; }
+    .music input::-moz-range-thumb { width: 11px; height: 11px; border: 0; border-radius: 50%; background: #fff; }
+    .music.waiting::after {
+      content: ""; position: absolute; inset: 0; border-radius: 12px;
+      box-shadow: 0 0 0 0 rgba(255,255,255,0.6);
+      animation: ping 2s ease-out infinite; pointer-events: none;
+    }
+    @keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,0.55); } 100% { box-shadow: 0 0 0 12px rgba(255,255,255,0); } }
 
     /* profile */
     main {
@@ -60,58 +78,40 @@
     }
     .profile {
       position: relative;
-      width: min(480px, 100%);
+      width: min(420px, 100%);
       display: flex; flex-direction: column; align-items: center;
       opacity: 0; transform: scale(0.97);
       animation: show 1s ease forwards 0.15s;
     }
     @keyframes show { to { opacity: 1; transform: none; } }
 
-    /* name: glow + glitch + sparkles */
-    .name { position: relative; padding: 0 6px; }
     .name h1 {
-      position: relative;
-      font-size: 34px; font-weight: 700; letter-spacing: -0.01em;
-      text-shadow: 0 0 8px rgba(255,255,255,0.9), 0 0 2px #fff;
+      font-size: 34px; font-weight: 700; letter-spacing: 0.01em;
+      white-space: nowrap;
     }
-    .name h1::before, .name h1::after {
-      content: attr(data-text);
-      position: absolute; inset: 0;
-      color: #fff; text-shadow: none;
-      opacity: 0.8;
+    .name .ch {
+      display: inline-block;
+      text-shadow: 0 0 6px rgba(255,255,255,0.55);
+      animation: bob 3.6s ease-in-out infinite, sunlight 5s ease-in-out infinite;
+      transition: transform 0.35s cubic-bezier(.2,1.8,.4,1);
     }
-    .name h1::before { animation: glitchA 3.2s infinite steps(1); clip-path: inset(0 0 100% 0); }
-    .name h1::after  { animation: glitchB 2.7s infinite steps(1); clip-path: inset(100% 0 0 0); }
-    @keyframes glitchA {
-      0%, 86%, 100% { clip-path: inset(0 0 100% 0); transform: none; }
-      88% { clip-path: inset(18% 0 62% 0); transform: translateX(-3px); }
-      91% { clip-path: inset(55% 0 30% 0); transform: translateX(4px); }
-      94% { clip-path: inset(30% 0 52% 0); transform: translateX(-2px); }
+    .name .sp { display: inline-block; width: 0.28em; }
+    @keyframes bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
+    @keyframes sunlight {
+      0%, 22%, 100% { color: #fff; text-shadow: 0 0 6px rgba(255,255,255,0.55); }
+      9% { color: #ffe6c7; text-shadow: 0 0 10px rgba(255,200,140,0.95), 0 0 26px rgba(255,140,110,0.7); }
     }
-    @keyframes glitchB {
-      0%, 80%, 100% { clip-path: inset(100% 0 0 0); transform: none; }
-      82% { clip-path: inset(68% 0 12% 0); transform: translateX(3px); }
-      85% { clip-path: inset(40% 0 44% 0); transform: translateX(-4px); }
-      88% { clip-path: inset(8% 0 80% 0); transform: translateX(2px); }
-    }
-    .spark { position: absolute; pointer-events: none; animation: twinkle 1s ease-in-out forwards; }
-    .spark svg { width: 100%; height: 100%; fill: #fff; filter: drop-shadow(0 0 2px #fff); }
-    @keyframes twinkle {
-      0% { transform: scale(0) rotate(0); opacity: 0; }
-      45% { transform: scale(1) rotate(45deg); opacity: 1; }
-      100% { transform: scale(0) rotate(90deg); opacity: 0; }
-    }
+    .name .ch:hover { transform: translateY(-7px) rotate(-6deg) scale(1.12); }
 
-    /* location */
     .loc {
       margin-top: 4px;
       display: inline-flex; align-items: center; gap: 4px;
       font-size: 15px; font-weight: 500;
-      color: rgba(255,255,255,0.85);
+      color: rgba(255,255,255,0.88);
+      text-shadow: 0 1px 8px rgba(20,10,30,0.5);
     }
     .loc svg { width: 14px; height: 14px; fill: rgba(255,255,255,0.85); }
 
-    /* tooltip like the example: small dark pill */
     [data-tip] { position: relative; }
     [data-tip]::after {
       content: attr(data-tip);
@@ -126,47 +126,19 @@
     }
     [data-tip]:hover::after { opacity: 1; transform: translate(-50%, 0); }
 
-    /* socials */
-    .socials { display: flex; gap: 10px; justify-content: center; margin-top: 22px; }
-    .socials a { display: block; width: 35px; height: 35px; transition: transform 0.2s; }
-    .socials a:hover { transform: scale(1.1); }
-    .socials svg { width: 35px; height: 35px; fill: #fff; filter: drop-shadow(1px 0 7px #fff); }
-
-    /* views (left, under icons) */
     .views {
-      align-self: flex-start;
-      margin-top: 6px;
+      margin-top: 18px;
       display: inline-flex; align-items: center; gap: 5px;
       font-size: 14px; font-weight: 600;
+      text-shadow: 0 0 6px rgba(0,0,0,0.4);
     }
     .views svg { width: 16px; height: 16px; fill: #fff; }
 
-    /* music: plain line, no box */
-    .music { width: 85%; margin-top: 26px; }
-    .song {
-      font-size: 13px; font-weight: 500;
-      color: rgba(255,255,255,0.85);
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      margin-bottom: 4px;
-    }
-    .row { display: flex; align-items: center; gap: 10px; }
-    .t { font-size: 16.5px; color: rgba(255,255,255,0.7); font-variant-numeric: tabular-nums; min-width: 35px; }
-    .bar { flex: 1; height: 14px; display: flex; align-items: center; position: relative; }
-    .bar .track { width: 100%; height: 2px; border-radius: 15px; background: rgba(255,255,255,0.3); position: relative; }
-    .bar .fill { position: absolute; inset: 0 auto 0 0; width: 0%; background: #fff; border-radius: 15px; }
-    .ctrl { display: flex; align-items: center; gap: 6px; margin-left: 4px; }
-    .ctrl button { background: none; border: 0; display: grid; place-items: center; width: 22px; height: 22px; }
-    .ctrl svg { fill: #fff; }
-    .ctrl .sm svg { width: 13px; height: 13px; opacity: 0.6; }
-    .ctrl .sm:hover svg { opacity: 1; }
-    .ctrl .pp svg { width: 20px; height: 20px; }
-    .music.off { opacity: 0.4; }
-
-    /* projects: minimal */
-    .projects { margin-top: 34px; text-align: center; }
+    .projects { margin-top: 30px; text-align: center; }
     .projects .label {
-      font-size: 12px; font-weight: 700; letter-spacing: 0.25em; text-transform: lowercase;
-      color: rgba(255,255,255,0.55);
+      font-size: 12px; font-weight: 700; letter-spacing: 0.25em;
+      color: rgba(255,255,255,0.7);
+      text-shadow: 0 1px 8px rgba(20,10,30,0.6);
     }
     .projects .soon {
       margin-top: 4px;
@@ -178,43 +150,59 @@
     .projects .soon i:nth-child(3) { animation-delay: 0.4s; }
     @keyframes dot { 30%, 60% { opacity: 1; } }
 
-    /* cursor */
+    /* cursor: a little firefly that lags behind and sheds embers */
     .cursor {
       position: fixed; top: 0; left: 0; z-index: 100; pointer-events: none;
-      width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%;
-      background: #fff; box-shadow: 0 0 8px #fff, 0 0 16px rgba(255,255,255,0.6);
-      display: none; opacity: 0;
+      width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%;
+      background: radial-gradient(circle, #fffbe8 0 30%, #ffd27a 55%, #ff9f43 100%);
+      box-shadow: 0 0 10px 3px rgba(255,200,110,0.75), 0 0 28px 8px rgba(255,150,80,0.35);
+      display: none; opacity: 0; transition: opacity 0.3s, width 0.25s, height 0.25s, margin 0.25s;
     }
+    .cursor.big { width: 20px; height: 20px; margin: -10px 0 0 -10px; }
     @media (pointer: fine) { .cursor { display: block; } }
     body.moved .cursor { opacity: 1; }
-    .trail { position: fixed; pointer-events: none; z-index: 99; width: 9px; height: 9px; animation: twinkle 0.7s ease-out forwards; }
-    .trail svg { width: 100%; height: 100%; fill: #fff; filter: drop-shadow(0 0 2px #fff); }
-
-    @media (max-width: 480px) {
-      .music { width: 100%; }
-      .t { font-size: 14px; min-width: 30px; }
+    .ember {
+      position: fixed; z-index: 99; pointer-events: none;
+      width: 4px; height: 4px; border-radius: 50%;
+      background: #ffcf7a; box-shadow: 0 0 6px 1px rgba(255,180,90,0.8);
     }
+
+    /* socials */
+    .socials { display: flex; gap: 12px; justify-content: center; margin-top: 18px; }
+    .socials a { display: block; width: 32px; height: 32px; transition: transform 0.25s cubic-bezier(.2,1.8,.4,1); }
+    .socials a:hover { transform: translateY(-3px) rotate(-8deg); }
+    .socials svg { width: 32px; height: 32px; fill: #fff; filter: drop-shadow(0 0 5px rgba(255,214,170,0.9)) drop-shadow(0 0 14px rgba(255,150,110,0.45)); }
+
     @media (prefers-reduced-motion: reduce) {
       .profile { animation: none; opacity: 1; transform: none; }
-      .name h1::before, .name h1::after, .projects .soon i { animation: none; }
+      .name .ch, .projects .soon i, .eq i, .music.waiting::after { animation: none; }
     }
   </style>
 </head>
 <body>
   <canvas id="scene"></canvas>
+  <!-- Optional: add a landscape video to the repo named bg.mp4 and it replaces the animated scene -->
+  <video id="bgvid" src="bg.mp4" muted loop playsinline preload="auto"></video>
+  <div class="shade"></div>
   <div class="cursor" id="cursor"></div>
 
-  <div class="vol">
-    <button id="mute" aria-label="Mute">
-      <svg viewBox="0 0 24 24" id="volIcon"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>
+  <!-- music: song file in the repo named music.mp3 -->
+  <audio id="audio" src="music.mp3" preload="auto" loop></audio>
+  <div class="music waiting" id="music">
+    <button id="toggle" aria-label="Play music">
+      <svg class="note" viewBox="0 0 24 24"><path d="M9 3v10.55A4 4 0 1 0 11 17V7h6V3H9z"/></svg>
+      <span class="eq"><i></i><i></i><i></i><i></i></span>
     </button>
-    <input type="range" id="volume" min="0" max="1" step="0.01" value="0.5" aria-label="Volume">
+    <div class="info">
+      <span class="song">I Just - O'Flynn</span>
+      <input type="range" id="volume" min="0" max="1" step="0.01" value="0.5" aria-label="Volume">
+    </div>
   </div>
 
   <main>
     <div class="profile">
       <div class="name" id="name">
-        <h1 data-text="Hugo LV">Hugo LV</h1>
+        <h1 id="title" aria-label="Hugo LV">Hugo LV</h1>
       </div>
 
       <div class="loc" data-tip="Location">
@@ -223,7 +211,7 @@
       </div>
 
       <div class="socials">
-        <a href="https://github.com/hugolv1" target="_blank" rel="noopener" data-tip="GitHub" aria-label="GitHub">
+        <a href="https://github.com/hugolvx" target="_blank" rel="noopener" data-tip="GitHub" aria-label="GitHub">
           <svg viewBox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
         </a>
       </div>
@@ -231,22 +219,6 @@
       <div class="views" data-tip="Profile Views">
         <svg viewBox="0 0 24 24"><path d="M12 5C6.5 5 2.2 8.6 1 12c1.2 3.4 5.5 7 11 7s9.8-3.6 11-7c-1.2-3.4-5.5-7-11-7Zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9Zm0-2.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/></svg>
         <span id="views">0</span>
-      </div>
-
-      <!-- put your song in the repo as music.mp3 -->
-      <div class="music" id="music">
-        <audio id="audio" src="music.mp3" preload="metadata" loop></audio>
-        <div class="song">I Just - O'Flynn</div>
-        <div class="row">
-          <span class="t" id="cur">0:00</span>
-          <div class="bar" id="bar"><div class="track"><div class="fill" id="fill"></div></div></div>
-          <span class="t" id="dur">0:00</span>
-          <div class="ctrl">
-            <button class="sm" id="prev" aria-label="Restart"><svg viewBox="0 0 24 24"><path d="M5 4h3v16H5zM20 4v16L9 12z"/></svg></button>
-            <button class="pp" id="pp" aria-label="Play"><svg viewBox="0 0 24 24" id="ppIcon"><path d="M6 3.5v17l14.5-8.5z"/></svg></button>
-            <button class="sm" id="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M16 4h3v16h-3zM4 4v16l11-8z"/></svg></button>
-          </div>
-        </div>
       </div>
 
       <div class="projects">
@@ -259,32 +231,20 @@
   <script>
   (() => {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const starSvg = '<svg viewBox="0 0 24 24"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z"/></svg>';
 
-    /* tab title typing */
-    const full = "@hugolv"; let ti = 1, dir = 1;
-    setInterval(() => {
-      document.title = full.slice(0, ti);
-      ti += dir;
-      if (ti > full.length) { dir = -1; ti = full.length - 1; }
-      else if (ti < 1) { dir = 1; ti = 2; }
-    }, 350);
+    /* ---------- tab title: moon going through its phases ---------- */
+    const moons = ["🌑","🌒","🌓","🌔","🌕","🌖","🌗","🌘"];
+    let mi = 0;
+    setInterval(() => { document.title = moons[mi++ % moons.length] + " hugolv"; }, 700);
 
-    /* sparkles on name */
-    const nameEl = document.getElementById("name");
-    if (!reduced) setInterval(() => {
-      const s = document.createElement("span");
-      s.className = "spark";
-      const size = 5 + Math.random() * 8;
-      s.style.width = s.style.height = size + "px";
-      s.style.left = Math.random() * 100 + "%";
-      s.style.top = (Math.random() * 110 - 5) + "%";
-      s.innerHTML = starSvg;
-      nameEl.appendChild(s);
-      setTimeout(() => s.remove(), 1000);
-    }, 260);
+    /* ---------- name: letters bob, sunlight sweeps across them ---------- */
+    const title = document.getElementById("title");
+    title.innerHTML = [...title.textContent].map((c, i) =>
+      c === " " ? '<span class="sp"></span>'
+                : `<span class="ch" aria-hidden="true" style="animation-delay:${(i * 0.18).toFixed(2)}s, ${(i * 0.11).toFixed(2)}s">${c}</span>`
+    ).join("");
 
-    /* views (abacus.jasoncameron.dev) */
+    /* ---------- views (abacus.jasoncameron.dev) ---------- */
     const viewsEl = document.getElementById("views");
     let counted = null; try { counted = sessionStorage.getItem("counted"); } catch {}
     fetch(`https://abacus.jasoncameron.dev/${counted ? "get" : "hit"}/hugolv.tech/views`)
@@ -292,221 +252,359 @@
       .then(d => { viewsEl.textContent = Number(d.value).toLocaleString(); try { sessionStorage.setItem("counted", "1"); } catch {} })
       .catch(() => {});
 
-    /* music */
+    /* ---------- music: starts ~15s in ---------- */
+    const START_AT = 15, VOLUME = 0.5;
     const audio = document.getElementById("audio");
     const music = document.getElementById("music");
-    const pp = document.getElementById("pp"), ppIcon = document.getElementById("ppIcon");
-    const fill = document.getElementById("fill"), bar = document.getElementById("bar");
-    const curT = document.getElementById("cur"), durT = document.getElementById("dur");
-    const vol = document.getElementById("volume"), mute = document.getElementById("mute"), volIcon = document.getElementById("volIcon");
-    const PLAY = '<path d="M6 3.5v17l14.5-8.5z"/>', PAUSE = '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';
-    const ON = '<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>';
-    const OFF = '<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m23 9-6 6"/><path d="m17 9 6 6"/>';
-    const fmt = s => isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}` : "0:00";
-    audio.volume = 0.5;
-    audio.addEventListener("loadedmetadata", () => durT.textContent = fmt(audio.duration));
-    audio.addEventListener("error", () => music.classList.add("off"));
-    audio.addEventListener("timeupdate", () => {
-      fill.style.width = (audio.duration ? audio.currentTime / audio.duration * 100 : 0) + "%";
-      curT.textContent = fmt(audio.currentTime);
-    });
-    audio.addEventListener("play", () => { ppIcon.innerHTML = PAUSE; pp.setAttribute("aria-label", "Pause"); });
-    audio.addEventListener("pause", () => { ppIcon.innerHTML = PLAY; pp.setAttribute("aria-label", "Play"); });
-    pp.onclick = () => audio.paused ? audio.play().catch(() => {}) : audio.pause();
-    document.getElementById("prev").onclick = () => { audio.currentTime = 0; };
-    document.getElementById("next").onclick = () => { audio.currentTime = 0; audio.play().catch(() => {}); };
-    bar.onclick = e => {
-      if (!audio.duration) return;
-      const r = bar.getBoundingClientRect();
-      audio.currentTime = (e.clientX - r.left) / r.width * audio.duration;
-    };
-    const setVolIcon = () => volIcon.innerHTML = (audio.muted || audio.volume === 0) ? OFF : ON;
-    vol.oninput = () => { audio.volume = +vol.value; audio.muted = false; setVolIcon(); };
-    mute.onclick = () => { audio.muted = !audio.muted; setVolIcon(); };
+    const toggle = document.getElementById("toggle");
+    const vol = document.getElementById("volume");
+    let started = false, justStarted = false, target = VOLUME;
 
-    /* cursor + sparkle trail */
+    const fadeIn = () => {
+      audio.volume = 0;
+      const step = () => {
+        if (audio.paused) return;
+        audio.volume = Math.min(target, audio.volume + target / 40);
+        if (audio.volume < target) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    };
+    const setState = () => {
+      music.classList.toggle("playing", !audio.paused);
+      toggle.setAttribute("aria-label", audio.paused ? "Play music" : "Pause music");
+    };
+    audio.addEventListener("play", setState);
+    // make sure the jump to ~15s sticks even if the first seek happened too early
+    let seekedOnce = false;
+    audio.addEventListener("playing", () => {
+      if (!seekedOnce && audio.currentTime < START_AT - 1) { try { audio.currentTime = START_AT; } catch {} }
+      seekedOnce = true;
+    });
+    audio.addEventListener("pause", setState);
+
+    function start() {
+      if (started) return;
+      try { if (audio.currentTime < START_AT) audio.currentTime = START_AT; } catch {}
+      audio.play().then(() => {
+        started = true;
+        music.classList.remove("waiting");
+        fadeIn();
+        removeUnlock();
+      }).catch(() => {});
+    }
+    // Browsers block sound until the visitor interacts, so: try straight away,
+    // and if that's blocked, start on the first click / tap / key press anywhere.
+    const unlock = () => { if (!started) { justStarted = true; start(); setTimeout(() => justStarted = false, 400); } };
+    const evts = ["pointerdown", "keydown", "touchend"];
+    const removeUnlock = () => evts.forEach(e => removeEventListener(e, unlock, true));
+    evts.forEach(e => addEventListener(e, unlock, true));
+    if (audio.readyState >= 1) start(); else audio.addEventListener("loadedmetadata", start, { once: true });
+
+    toggle.addEventListener("click", () => {
+      if (justStarted) return;
+      if (audio.paused) { audio.play().catch(() => {}); started = true; music.classList.remove("waiting"); }
+      else audio.pause();
+    });
+    vol.addEventListener("input", () => { target = +vol.value; audio.volume = target; });
+    audio.addEventListener("error", () => { music.style.display = "none"; });
+
+    /* ---------- cursor: firefly that drifts after the mouse ---------- */
     const cursor = document.getElementById("cursor");
-    let lastTrail = 0;
+    let mx = -100, my = -100, fx = -100, fy = -100, lastEmber = 0;
     addEventListener("pointermove", e => {
+      if (e.pointerType !== "mouse") return;
+      if (!document.body.classList.contains("moved")) { fx = e.clientX; fy = e.clientY; }
       document.body.classList.add("moved");
-      cursor.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+      mx = e.clientX; my = e.clientY;
+      cursor.classList.toggle("big", !!e.target.closest("a, button, input, .ch"));
       const now = performance.now();
-      if (!reduced && e.pointerType === "mouse" && now - lastTrail > 45) {
-        lastTrail = now;
-        const t = document.createElement("span");
-        t.className = "trail";
-        t.style.left = e.clientX + (Math.random() * 12 - 6) - 4 + "px";
-        t.style.top = e.clientY + (Math.random() * 12 - 6) - 4 + "px";
-        t.innerHTML = starSvg;
-        document.body.appendChild(t);
-        setTimeout(() => t.remove(), 700);
+      if (!reduced && now - lastEmber > 70) {
+        lastEmber = now;
+        const em = document.createElement("span");
+        em.className = "ember";
+        em.style.left = fx - 2 + "px"; em.style.top = fy - 2 + "px";
+        document.body.appendChild(em);
+        const dx = (Math.random() - 0.5) * 24, dy = -(14 + Math.random() * 26);
+        em.animate([
+          { transform: "translate(0,0) scale(1)", opacity: 0.9 },
+          { transform: `translate(${dx}px,${dy}px) scale(0.2)`, opacity: 0 }
+        ], { duration: 900 + Math.random() * 500, easing: "ease-out" }).onfinish = () => em.remove();
       }
     });
+    (function follow(t) {
+      fx += (mx - fx) * 0.2; fy += (my - fy) * 0.2;
+      const wob = reduced ? 0 : 1.5;
+      cursor.style.transform = `translate(${fx + Math.sin(t / 260) * wob}px, ${fy + Math.cos(t / 330) * wob}px)`;
+      requestAnimationFrame(follow);
+    })(0);
 
-    /* ---------- Animated dusk field ---------- */
+    /* ---------- background ---------- */
+    const video = document.getElementById("bgvid");
+    let useVideo = false;
+    video.addEventListener("loadeddata", () => {
+      useVideo = true;
+      video.classList.add("ready");
+      video.play().catch(() => {});
+    });
+
     const cv = document.getElementById("scene");
     const ctx = cv.getContext("2d");
-    const bg = document.createElement("canvas");
-    const bctx = bg.getContext("2d");
-    let W, H, dpr, stars, blades, flies, horizon;
-    let shoot = null, nextShoot = 2000;
+    const sky = document.createElement("canvas");
+    const sctx = sky.getContext("2d");
+    let W, H, horizon, stars, clouds;
 
-    const hillBack  = x => horizon + Math.sin(x * 0.0035 + 1.2) * 22 + Math.sin(x * 0.009) * 9;
-    const hillMid   = x => horizon + H * 0.06 + Math.sin(x * 0.0042 + 3) * 20 + Math.sin(x * 0.012 + 1) * 7;
-    const hillFront = x => horizon + H * 0.15 + Math.sin(x * 0.003 + 0.4) * 16 + Math.sin(x * 0.01 + 2) * 6;
+    // deterministic noise so the landscape is endless and never repeats exactly
+    const hash = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+    const noise = x => {
+      const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f);
+      return hash(i) * (1 - u) + hash(i + 1) * u;
+    };
+    const fbm = (x, oct = 4) => {
+      let v = 0, a = 0.5, f = 1;
+      for (let o = 0; o < oct; o++) { v += a * noise(x * f + o * 17.3); a *= 0.5; f *= 2.03; }
+      return v;
+    };
+    const ridge = x => {
+      let v = 0, a = 0.55, f = 1;
+      for (let o = 0; o < 4; o++) { v += a * (1 - Math.abs(noise(x * f + o * 9.1) * 2 - 1)); a *= 0.5; f *= 2.1; }
+      return v;
+    };
 
-    function build() {
-      dpr = Math.min(devicePixelRatio || 1, 2);
+    // landscape layers, far -> near. speed = how fast it slides past
+    const layers = [
+      { speed: 0.035, color: "#8d5f86", y: x => horizon - ridge(x * 0.0018) * H * 0.26 + H * 0.02 },
+      { speed: 0.08,  color: "#5e3d68", y: x => horizon - fbm(x * 0.0032 + 40) * H * 0.16 + H * 0.035, haze: true },
+      { speed: 0.18,  color: "#3a2647", y: x => horizon + H * 0.05 - fbm(x * 0.0026 + 90) * H * 0.09, trees: { cell: 16, size: 0.035, density: 0.55 } },
+      { speed: 0.36,  color: "#23172e", y: x => horizon + H * 0.12 - fbm(x * 0.0035 + 150) * H * 0.07, trees: { cell: 26, size: 0.06, density: 0.5 } },
+      { speed: 0.75,  color: "#130c1b", y: x => horizon + H * 0.23 - fbm(x * 0.0022 + 210) * H * 0.035, grass: 10, poles: true },
+    ];
+
+    function buildSky() {
       W = innerWidth; H = innerHeight;
-      horizon = H * 0.68;
-      for (const c of [cv, bg]) { c.width = W * dpr; c.height = H * dpr; }
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      horizon = H * 0.6;
+      for (const c of [cv, sky]) { c.width = W * dpr; c.height = H * dpr; }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      // sky
-      const sky = bctx.createLinearGradient(0, 0, 0, horizon + 40);
-      sky.addColorStop(0, "#14163f");
-      sky.addColorStop(0.35, "#2f2b6b");
-      sky.addColorStop(0.62, "#6e3f82");
-      sky.addColorStop(0.82, "#d0607a");
-      sky.addColorStop(0.94, "#ff9a5c");
-      sky.addColorStop(1, "#ffd08a");
-      bctx.fillStyle = sky; bctx.fillRect(0, 0, W, H);
+      const g = sctx.createLinearGradient(0, 0, 0, horizon + H * 0.1);
+      g.addColorStop(0, "#1a1c4d");
+      g.addColorStop(0.3, "#3b3478");
+      g.addColorStop(0.55, "#8a4f8c");
+      g.addColorStop(0.75, "#e0708a");
+      g.addColorStop(0.9, "#ffa16a");
+      g.addColorStop(1, "#ffd38c");
+      sctx.fillStyle = g; sctx.fillRect(0, 0, W, H);
 
-      // sun glow
-      const g = bctx.createRadialGradient(W * 0.5, horizon + 10, 0, W * 0.5, horizon + 10, Math.max(W, H) * 0.55);
-      g.addColorStop(0, "rgba(255,214,150,0.9)");
-      g.addColorStop(0.08, "rgba(255,170,110,0.55)");
-      g.addColorStop(0.3, "rgba(220,90,110,0.18)");
-      g.addColorStop(1, "rgba(0,0,0,0)");
-      bctx.fillStyle = g; bctx.fillRect(0, 0, W, H);
+      const sx = W * 0.66, sy = horizon - H * 0.07;
+      const glow = sctx.createRadialGradient(sx, sy, 0, sx, sy, Math.max(W, H) * 0.6);
+      glow.addColorStop(0, "rgba(255,240,200,1)");
+      glow.addColorStop(0.04, "rgba(255,220,160,0.9)");
+      glow.addColorStop(0.12, "rgba(255,170,120,0.45)");
+      glow.addColorStop(0.35, "rgba(230,110,130,0.15)");
+      glow.addColorStop(1, "rgba(0,0,0,0)");
+      sctx.fillStyle = glow; sctx.fillRect(0, 0, W, H);
 
-      // hills (back to front)
-      const hill = (fn, color) => {
-        bctx.beginPath(); bctx.moveTo(0, H);
-        for (let x = 0; x <= W; x += 6) bctx.lineTo(x, fn(x));
-        bctx.lineTo(W, fn(W)); bctx.lineTo(W, H); bctx.closePath(); bctx.fillStyle = color; bctx.fill();
-      };
-      hill(hillBack, "#3a2140");
-      // haze between layers
-      const haze = bctx.createLinearGradient(0, horizon - 20, 0, horizon + H * 0.1);
-      haze.addColorStop(0, "rgba(240,140,110,0.25)"); haze.addColorStop(1, "rgba(240,140,110,0)");
-      bctx.fillStyle = haze; bctx.fillRect(0, horizon - 20, W, H * 0.12);
-      hill(hillMid, "#1d1428");
-      hill(hillFront, "#0d0b16");
-
-      // stars
-      const n = Math.floor((W * horizon) / 3200);
-      stars = Array.from({ length: n }, () => ({
-        x: Math.random() * W,
-        y: Math.random() * horizon * 0.85,
-        r: Math.random() * 1.2 + 0.2,
-        p: Math.random() * Math.PI * 2,
-        s: 0.6 + Math.random() * 1.8
+      stars = Array.from({ length: Math.floor(W * H / 9000) }, () => ({
+        x: Math.random() * W, y: Math.random() * H * 0.32,
+        r: Math.random() * 1.1 + 0.2, p: Math.random() * 6.28, s: 0.5 + Math.random() * 1.5
       }));
 
-      // grass blades on the front hill
-      blades = [];
-      for (let x = -10; x < W + 10; x += 2.2) {
-        const base = hillFront(x) + 2 + Math.random() * 6;
-        blades.push({ x, base, h: 14 + Math.random() * 34, p: Math.random() * 6, w: Math.random() });
-      }
-      // extra foreground tufts
-      for (let x = -10; x < W + 10; x += 3.5) {
-        blades.push({ x, base: H + 4, h: 40 + Math.random() * 70, p: Math.random() * 6, w: Math.random(), fg: true });
-      }
-
-      // fireflies
-      flies = Array.from({ length: Math.round(W / 45) }, () => ({
-        x: Math.random() * W,
-        y: horizon + Math.random() * (H - horizon),
-        a: Math.random() * Math.PI * 2,
-        sp: 0.15 + Math.random() * 0.35,
-        p: Math.random() * Math.PI * 2
-      }));
+      clouds = Array.from({ length: 7 }, (_, i) => makeCloud(i));
     }
 
-    let windX = 0;
-    addEventListener("pointermove", e => { windX = (e.clientX / innerWidth - 0.5) * 2; });
+    function makeCloud(i) {
+      const w = (0.3 + Math.random() * 0.25) * Math.max(W, 900), h = w * 0.2;
+      const c = document.createElement("canvas");
+      c.width = w; c.height = h * 2.3;
+      const x = c.getContext("2d");
+      for (let k = 0; k < 18; k++) {
+        const r = h * (0.5 + Math.random() * 0.5);
+        const px = r + Math.random() * (w - 2 * r);
+        const py = h * (1.0 + Math.random() * 0.2);
+        const gr = x.createRadialGradient(px, py, 0, px, py, r);
+        const lit = py / (h * 2.3);
+        gr.addColorStop(0, `rgba(255,${Math.round(170 + 50 * (1 - lit))},${Math.round(160 + 30 * (1 - lit))},0.21)`);
+        gr.addColorStop(1, "rgba(255,180,170,0)");
+        x.fillStyle = gr; x.beginPath(); x.arc(px, py, r, 0, 6.283); x.fill();
+      }
+      return { img: c, w, h: h * 2.3, x: Math.random() * (W + w) - w * 0.6, y: H * (0.06 + Math.random() * 0.34), v: 4 + Math.random() * 8 };
+    }
 
-    let last = performance.now();
+    // trees as silhouettes
+    function tree(x, y, s, kind) {
+      if (kind < 0.55) {            // conifer
+        ctx.moveTo(x, y - s * 1.6);
+        ctx.lineTo(x + s * 0.45, y - s * 0.4);
+        ctx.lineTo(x + s * 0.2, y - s * 0.4);
+        ctx.lineTo(x + s * 0.55, y + 2);
+        ctx.lineTo(x - s * 0.55, y + 2);
+        ctx.lineTo(x - s * 0.2, y - s * 0.4);
+        ctx.lineTo(x - s * 0.45, y - s * 0.4);
+        ctx.closePath();
+      } else {                       // round tree
+        ctx.moveTo(x + s * 0.5, y - s * 0.75);
+        ctx.arc(x, y - s * 0.75, s * 0.5, 0, 6.283);
+        ctx.moveTo(x + s * 0.38, y - s * 1.1);
+        ctx.arc(x + s * 0.12, y - s * 1.1, s * 0.38, 0, 6.283);
+        ctx.rect(x - s * 0.06, y - s * 0.5, s * 0.12, s * 0.55);
+      }
+    }
+
+    let cam = 0, last = performance.now(), wind = 0, birds = null, nextBirds = 3000;
+    const flies = Array.from({ length: 22 }, () => ({ wx: Math.random() * 3000, y: Math.random(), p: Math.random() * 6.28, a: Math.random() * 6.28 }));
+
     function frame(now) {
       const dt = Math.min(50, now - last); last = now;
+      if (useVideo) { requestAnimationFrame(frame); return; }
       const t = now / 1000;
-      ctx.drawImage(bg, 0, 0, W, H);
+      cam += dt * 0.09;        // travel speed
+      wind = Math.sin(t * 0.5) * 0.5 + Math.sin(t * 1.3) * 0.2;
+
+      ctx.drawImage(sky, 0, 0, W, H);
 
       // stars
+      ctx.fillStyle = "#fff";
       for (const s of stars) {
-        const a = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * s.s + s.p));
-        ctx.globalAlpha = a * (1 - s.y / horizon * 0.7);
-        ctx.fillStyle = "#fff";
-        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill();
+        ctx.globalAlpha = (0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * s.s + s.p))) * (1 - s.y / (H * 0.32));
+        ctx.fillRect(s.x, s.y, s.r, s.r);
       }
       ctx.globalAlpha = 1;
 
-      // shooting star
-      nextShoot -= dt;
-      if (!shoot && nextShoot <= 0) {
-        shoot = { x: Math.random() * W * 0.7 + W * 0.15, y: Math.random() * horizon * 0.35, vx: (Math.random() < 0.5 ? -1 : 1) * (6 + Math.random() * 4), vy: 2.5 + Math.random() * 2, life: 1 };
-        nextShoot = 4000 + Math.random() * 6000;
-      }
-      if (shoot) {
-        const k = dt / 16;
-        shoot.x += shoot.vx * k; shoot.y += shoot.vy * k; shoot.life -= 0.018 * k;
-        const tail = ctx.createLinearGradient(shoot.x, shoot.y, shoot.x - shoot.vx * 14, shoot.y - shoot.vy * 14);
-        tail.addColorStop(0, `rgba(255,255,255,${shoot.life})`); tail.addColorStop(1, "rgba(255,255,255,0)");
-        ctx.strokeStyle = tail; ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.moveTo(shoot.x, shoot.y); ctx.lineTo(shoot.x - shoot.vx * 14, shoot.y - shoot.vy * 14); ctx.stroke();
-        if (shoot.life <= 0 || shoot.y > horizon) shoot = null;
+      // sun disc
+      const sx = W * 0.66, sy = horizon - H * 0.07;
+      ctx.fillStyle = "rgba(255,245,215,0.95)";
+      ctx.beginPath(); ctx.arc(sx, sy, Math.min(W, H) * 0.035, 0, 6.283); ctx.fill();
+
+      // clouds drift
+      for (const c of clouds) {
+        c.x -= (c.v + 6) * dt / 1000;
+        if (c.x < -c.w) { c.x = W + Math.random() * 200; c.y = H * (0.06 + Math.random() * 0.34); }
+        ctx.drawImage(c.img, c.x, c.y, c.w, c.h);
       }
 
-      // grass
-      const wind = Math.sin(t * 0.6) * 0.5 + windX * 0.6;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.strokeStyle = "#0d0b16"; ctx.lineWidth = 1.4;
-      for (const b of blades) {
-        if (b.fg) continue;
-        const sway = (Math.sin(t * 1.6 + b.x * 0.025 + b.p) * 0.5 + wind) * b.h * 0.35;
-        ctx.moveTo(b.x, b.base);
-        ctx.quadraticCurveTo(b.x + sway * 0.4, b.base - b.h * 0.5, b.x + sway, b.base - b.h);
+      // birds now and then
+      nextBirds -= dt;
+      if (!birds && nextBirds < 0) {
+        birds = { x: W + 40, y: H * (0.15 + Math.random() * 0.2), n: 3 + Math.floor(Math.random() * 5) };
+        nextBirds = 9000 + Math.random() * 9000;
       }
-      ctx.stroke();
+      if (birds) {
+        birds.x -= dt * 0.06;
+        ctx.strokeStyle = "rgba(30,20,40,0.8)"; ctx.lineWidth = 1.4; ctx.lineCap = "round";
+        ctx.beginPath();
+        for (let i = 0; i < birds.n; i++) {
+          const bx = birds.x + i * 22 + (i % 2) * 6, by = birds.y + Math.abs(i - birds.n / 2) * 9 + Math.sin(t * 2 + i) * 3;
+          const f = Math.sin(t * 9 + i * 1.7) * 4;
+          ctx.moveTo(bx - 6, by - f); ctx.quadraticCurveTo(bx - 2, by - 1, bx, by);
+          ctx.quadraticCurveTo(bx + 2, by - 1, bx + 6, by - f);
+        }
+        ctx.stroke();
+        if (birds.x < -200) birds = null;
+      }
 
-      // fireflies (between grass layers)
+      // landscape layers
+      for (let li = 0; li < layers.length; li++) {
+        const L = layers[li];
+        const off = cam * L.speed * 10;
+        ctx.fillStyle = L.color;
+        ctx.beginPath();
+        ctx.moveTo(0, H);
+        for (let x = 0; x <= W + 8; x += 8) ctx.lineTo(x, L.y(x + off));
+        ctx.lineTo(W + 8, H); ctx.closePath();
+
+        if (L.trees) {
+          const { cell, size, density } = L.trees;
+          const c0 = Math.floor((off - 60) / cell), c1 = Math.ceil((off + W + 60) / cell);
+          for (let c = c0; c <= c1; c++) {
+            const forest = noise(c * 0.08 + li * 50);
+            if (hash(c + li * 1000) > density * forest * 1.6) continue;
+            const wx = c * cell + hash(c * 3.1 + li) * cell;
+            const sx2 = wx - off;
+            const s = H * size * (0.6 + hash(c * 7.7 + li) * 0.7);
+            tree(sx2, L.y(wx), s, hash(c * 5.3 + li));
+          }
+        }
+        ctx.fill();
+
+        // haze after the mid mountains for depth
+        if (L.haze) {
+          const hz = ctx.createLinearGradient(0, horizon - H * 0.06, 0, horizon + H * 0.12);
+          hz.addColorStop(0, "rgba(255,160,140,0)");
+          hz.addColorStop(0.5, "rgba(255,150,140,0.28)");
+          hz.addColorStop(1, "rgba(255,150,140,0)");
+          ctx.fillStyle = hz; ctx.fillRect(0, horizon - H * 0.06, W, H * 0.18);
+        }
+
+        if (L.grass) {
+          ctx.strokeStyle = L.color; ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          const cell = 3, c0 = Math.floor(off / cell), c1 = Math.ceil((off + W) / cell);
+          for (let c = c0; c <= c1; c++) {
+            const wx = c * cell, x = wx - off, y = L.y(wx) + 1;
+            const h = L.grass * (0.4 + hash(c * 1.3) * 1.2);
+            const sw = (wind + Math.sin(t * 2 + c * 0.3) * 0.3) * h * 0.5 - h * 0.2;
+            ctx.moveTo(x, y); ctx.quadraticCurveTo(x + sw * 0.3, y - h * 0.5, x + sw, y - h);
+          }
+          ctx.stroke();
+        }
+
+        // telegraph poles + wires: really sells the sense of moving
+        if (L.poles) {
+          const gap = 620, c0 = Math.floor((off - gap) / gap), c1 = Math.ceil((off + W + gap) / gap);
+          const tops = [];
+          ctx.strokeStyle = L.color; ctx.lineWidth = 3;
+          ctx.beginPath();
+          for (let c = c0; c <= c1; c++) {
+            const wx = c * gap, x = wx - off, base = L.y(wx) + 4, top = base - H * 0.2;
+            ctx.moveTo(x, base); ctx.lineTo(x, top);
+            ctx.moveTo(x - 14, top + 8); ctx.lineTo(x + 14, top + 8);
+            tops.push([x, top + 8]);
+          }
+          ctx.stroke();
+          ctx.lineWidth = 0.9; ctx.strokeStyle = "rgba(19,12,27,0.75)";
+          ctx.beginPath();
+          for (let i = 0; i < tops.length - 1; i++) {
+            const [ax, ay] = tops[i], [bx, by] = tops[i + 1];
+            for (const d of [-12, 12]) {
+              ctx.moveTo(ax + d, ay); ctx.quadraticCurveTo((ax + bx) / 2 + d, ay + H * 0.045, bx + d, by);
+            }
+          }
+          ctx.stroke();
+        }
+      }
+
+      // fireflies over the near field
       for (const f of flies) {
-        f.a += (Math.random() - 0.5) * 0.2;
-        f.x += Math.cos(f.a) * f.sp * dt / 16;
-        f.y += Math.sin(f.a) * f.sp * 0.6 * dt / 16;
-        if (f.x < -10) f.x = W + 10; if (f.x > W + 10) f.x = -10;
-        if (f.y < horizon) f.y = horizon + 5; if (f.y > H) f.y = H - 5;
-        const glow = 0.5 + 0.5 * Math.sin(t * 2 + f.p);
-        const r = 10 * glow + 2;
-        const fg = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, r);
-        fg.addColorStop(0, `rgba(255,236,160,${0.9 * glow})`);
-        fg.addColorStop(1, "rgba(255,236,160,0)");
-        ctx.fillStyle = fg;
-        ctx.beginPath(); ctx.arc(f.x, f.y, r, 0, 6.283); ctx.fill();
+        f.a += (Math.random() - 0.5) * 0.15;
+        f.wx += Math.cos(f.a) * 0.3;
+        let x = ((f.wx - cam * 5) % (W + 100) + (W + 100)) % (W + 100) - 50;
+        const y = horizon + H * 0.2 + f.y * H * 0.18 + Math.sin(t + f.p) * 6;
+        const gl = 0.5 + 0.5 * Math.sin(t * 2.2 + f.p), r = 2 + gl * 9;
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, `rgba(255,236,170,${0.85 * gl})`); g.addColorStop(1, "rgba(255,236,170,0)");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
       }
 
-      // foreground tufts
+      // foreground grass rushing past
+      ctx.strokeStyle = "#07040b"; ctx.lineWidth = 2.6; ctx.lineCap = "round";
       ctx.beginPath();
-      ctx.strokeStyle = "#07060d"; ctx.lineWidth = 2.4;
-      for (const b of blades) {
-        if (!b.fg) continue;
-        const sway = (Math.sin(t * 1.3 + b.x * 0.018 + b.p) * 0.5 + wind) * b.h * 0.3;
-        ctx.moveTo(b.x, b.base);
-        ctx.quadraticCurveTo(b.x + sway * 0.4, b.base - b.h * 0.5, b.x + sway, b.base - b.h);
+      const off = cam * 13, cell = 5;
+      const c0 = Math.floor(off / cell) - 2, c1 = Math.ceil((off + W) / cell) + 2;
+      for (let c = c0; c <= c1; c++) {
+        const x = c * cell - off + hash(c * 2.7) * 4, y = H + 4;
+        const h = H * 0.05 + hash(c * 9.1) * H * 0.1 * (0.5 + noise(c * 0.05));
+        const sw = (wind * 0.8 + Math.sin(t * 1.7 + c * 0.2) * 0.25) * h * 0.4 - h * 0.15;
+        ctx.moveTo(x, y); ctx.quadraticCurveTo(x + sw * 0.3, y - h * 0.5, x + sw, y - h);
       }
       ctx.stroke();
 
       if (!reduced) requestAnimationFrame(frame);
     }
 
-    addEventListener("resize", build);
-    build();
+    addEventListener("resize", buildSky);
+    buildSky();
     requestAnimationFrame(frame);
-
   })();
   </script>
 </body>
