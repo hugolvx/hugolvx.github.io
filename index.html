@@ -32,9 +32,7 @@
       height: 46px; width: 46px;
       display: flex; align-items: center;
       border-radius: 12px;
-      background: rgba(255, 255, 255, 0.18);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
+      background: rgba(255, 255, 255, 0.16);
       overflow: hidden;
       transition: width 0.3s ease;
     }
@@ -62,12 +60,32 @@
     }
     .music input::-webkit-slider-thumb { -webkit-appearance: none; width: 11px; height: 11px; border-radius: 50%; background: #fff; }
     .music input::-moz-range-thumb { width: 11px; height: 11px; border: 0; border-radius: 50%; background: #fff; }
-    .music.waiting::after {
-      content: ""; position: absolute; inset: 0; border-radius: 12px;
-      box-shadow: 0 0 0 0 rgba(255,255,255,0.6);
-      animation: ping 2s ease-out infinite; pointer-events: none;
+
+    /* entry screen */
+    #enter {
+      position: fixed; inset: 0; z-index: 50;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+      background: rgba(10, 7, 18, 0.72);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      transition: opacity 0.9s ease, backdrop-filter 0.9s ease;
     }
-    @keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,0.55); } 100% { box-shadow: 0 0 0 12px rgba(255,255,255,0); } }
+    body.entered #enter { opacity: 0; pointer-events: none; }
+    .moon {
+      width: 34px; height: 34px; border-radius: 50%;
+      box-shadow: inset -9px -3px 0 0 #ffe3b8;
+      filter: drop-shadow(0 0 10px rgba(255,210,150,0.7));
+      transform: rotate(-20deg);
+      animation: breathe 3.2s ease-in-out infinite;
+    }
+    @keyframes breathe { 50% { filter: drop-shadow(0 0 18px rgba(255,210,150,0.95)); transform: rotate(-20deg) scale(1.06); } }
+    #enter p {
+      font-size: 15px; font-weight: 500; letter-spacing: 0.32em;
+      color: rgba(255,240,225,0.85);
+      animation: fadebob 3.2s ease-in-out infinite;
+    }
+    @keyframes fadebob { 50% { opacity: 0.55; } }
+    .music { opacity: 0; transition: opacity 0.8s 0.6s; }
+    body.entered .music { opacity: 1; }
 
     /* profile */
     main {
@@ -81,8 +99,8 @@
       width: min(420px, 100%);
       display: flex; flex-direction: column; align-items: center;
       opacity: 0; transform: scale(0.97);
-      animation: show 1s ease forwards 0.15s;
     }
+    body.entered .profile { animation: show 1s ease forwards 0.35s; }
     @keyframes show { to { opacity: 1; transform: none; } }
 
     .name h1 {
@@ -174,8 +192,8 @@
     .socials svg { width: 32px; height: 32px; fill: #fff; filter: drop-shadow(0 0 5px rgba(255,214,170,0.9)) drop-shadow(0 0 14px rgba(255,150,110,0.45)); }
 
     @media (prefers-reduced-motion: reduce) {
-      .profile { animation: none; opacity: 1; transform: none; }
-      .name .ch, .projects .soon i, .eq i, .music.waiting::after { animation: none; }
+      body.entered .profile { animation: none; opacity: 1; transform: none; }
+      .name .ch, .projects .soon i, .eq i, .moon, #enter p { animation: none; }
     }
   </style>
 </head>
@@ -184,11 +202,15 @@
   <!-- Optional: add a landscape video to the repo named bg.mp4 and it replaces the animated scene -->
   <video id="bgvid" src="bg.mp4" muted loop playsinline preload="auto"></video>
   <div class="shade"></div>
+  <div id="enter" role="button" tabindex="0" aria-label="Enter">
+    <div class="moon"></div>
+    <p>click to wander in</p>
+  </div>
   <div class="cursor" id="cursor"></div>
 
   <!-- music: song file in the repo named music.mp3 -->
   <audio id="audio" src="music.mp3" preload="auto" loop></audio>
-  <div class="music waiting" id="music">
+  <div class="music" id="music">
     <button id="toggle" aria-label="Play music">
       <svg class="note" viewBox="0 0 24 24"><path d="M9 3v10.55A4 4 0 1 0 11 17V7h6V3H9z"/></svg>
       <span class="eq"><i></i><i></i><i></i><i></i></span>
@@ -289,16 +311,23 @@
         started = true;
         music.classList.remove("waiting");
         fadeIn();
-        removeUnlock();
       }).catch(() => {});
     }
-    // Browsers block sound until the visitor interacts, so: try straight away,
-    // and if that's blocked, start on the first click / tap / key press anywhere.
-    const unlock = () => { if (!started) { justStarted = true; start(); setTimeout(() => justStarted = false, 400); } };
-    const evts = ["pointerdown", "keydown", "touchend"];
-    const removeUnlock = () => evts.forEach(e => removeEventListener(e, unlock, true));
-    evts.forEach(e => addEventListener(e, unlock, true));
-    if (audio.readyState >= 1) start(); else audio.addEventListener("loadedmetadata", start, { once: true });
+    /* ---------- entry screen: one click starts everything ---------- */
+    const enter = document.getElementById("enter");
+    let entered = false;
+    function goIn(e) {
+      if (entered) return;
+      entered = true;
+      if (e) e.preventDefault();
+      justStarted = true; setTimeout(() => justStarted = false, 400);
+      start();                                   // a click counts as permission to play sound
+      document.body.classList.add("entered");
+      if (window.__startScene) window.__startScene();
+      setTimeout(() => enter.remove(), 900);
+    }
+    enter.addEventListener("click", goIn);
+    addEventListener("keydown", e => { if (!entered && (e.key === "Enter" || e.key === " ")) goIn(e); });
 
     toggle.addEventListener("click", () => {
       if (justStarted) return;
@@ -348,7 +377,7 @@
     });
 
     const cv = document.getElementById("scene");
-    const ctx = cv.getContext("2d");
+    const ctx = cv.getContext("2d", { alpha: false });
     const sky = document.createElement("canvas");
     const sctx = sky.getContext("2d");
     let W, H, horizon, stars, clouds;
@@ -379,13 +408,16 @@
       { speed: 0.75,  color: "#130c1b", y: x => horizon + H * 0.23 - fbm(x * 0.0022 + 210) * H * 0.035, grass: 10, poles: true },
     ];
 
+    // The scene is soft, so it's drawn at a lower internal resolution and
+    // stretched to fit. Q drops further automatically if the device struggles.
+    let Q = 1;
     function buildSky() {
       W = innerWidth; H = innerHeight;
-      const dpr = Math.min(devicePixelRatio || 1, 2);
+      Q = Math.min(Q, 1, Math.sqrt(900000 / (W * H)));
       horizon = H * 0.6;
-      for (const c of [cv, sky]) { c.width = W * dpr; c.height = H * dpr; }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      for (const c of [cv, sky]) { c.width = Math.round(W * Q); c.height = Math.round(H * Q); }
+      ctx.setTransform(Q, 0, 0, Q, 0, 0);
+      sctx.setTransform(Q, 0, 0, Q, 0, 0);
 
       const g = sctx.createLinearGradient(0, 0, 0, horizon + H * 0.1);
       g.addColorStop(0, "#1a1c4d");
@@ -410,15 +442,17 @@
         r: Math.random() * 1.1 + 0.2, p: Math.random() * 6.28, s: 0.5 + Math.random() * 1.5
       }));
 
-      clouds = Array.from({ length: 7 }, (_, i) => makeCloud(i));
+      clouds = Array.from({ length: 5 }, (_, i) => makeCloud(i));
     }
 
     function makeCloud(i) {
       const w = (0.3 + Math.random() * 0.25) * Math.max(W, 900), h = w * 0.2;
       const c = document.createElement("canvas");
-      c.width = w; c.height = h * 2.3;
+      const cs = 0.35;   // clouds are blurry anyway: build them small, scale up when drawn
+      c.width = Math.ceil(w * cs); c.height = Math.ceil(h * 2.3 * cs);
       const x = c.getContext("2d");
-      for (let k = 0; k < 18; k++) {
+      x.scale(cs, cs);
+      for (let k = 0; k < 14; k++) {
         const r = h * (0.5 + Math.random() * 0.5);
         const px = r + Math.random() * (w - 2 * r);
         const py = h * (1.0 + Math.random() * 0.2);
@@ -451,14 +485,25 @@
       }
     }
 
-    let cam = 0, last = performance.now(), wind = 0, birds = null, nextBirds = 3000;
-    const flies = Array.from({ length: 22 }, () => ({ wx: Math.random() * 3000, y: Math.random(), p: Math.random() * 6.28, a: Math.random() * 6.28 }));
+    const fly = document.createElement("canvas");
+    fly.width = fly.height = 32;
+    { const f = fly.getContext("2d"), g = f.createRadialGradient(16, 16, 0, 16, 16, 16);
+      g.addColorStop(0, "rgba(255,240,185,1)"); g.addColorStop(0.35, "rgba(255,225,150,0.5)"); g.addColorStop(1, "rgba(255,225,150,0)");
+      f.fillStyle = g; f.fillRect(0, 0, 32, 32); }
 
+    let cam = 0, last = performance.now(), wind = 0, birds = null, nextBirds = 3000;
+    const flies = Array.from({ length: 16 }, () => ({ wx: Math.random() * 3000, y: Math.random(), p: Math.random() * 6.28, a: Math.random() * 6.28 }));
+
+    let running = false, slow = 0;
     function frame(now) {
-      const dt = Math.min(50, now - last); last = now;
-      if (useVideo) { requestAnimationFrame(frame); return; }
+      const raw = now - last, dt = Math.min(50, raw); last = now;
+      if (useVideo) return;
+      if (running && raw < 200) {
+        slow = slow * 0.95 + (raw > 24 ? 1 : 0) * 0.05;     // share of slow frames lately
+        if (slow > 0.5 && Q > 0.45) { Q *= 0.8; slow = 0; buildSky(); }
+      }
       const t = now / 1000;
-      cam += dt * 0.09;        // travel speed
+      cam += dt * 0.06;        // travel speed
       wind = Math.sin(t * 0.5) * 0.5 + Math.sin(t * 1.3) * 0.2;
 
       ctx.drawImage(sky, 0, 0, W, H);
@@ -539,7 +584,7 @@
         if (L.grass) {
           ctx.strokeStyle = L.color; ctx.lineWidth = 1.3;
           ctx.beginPath();
-          const cell = 3, c0 = Math.floor(off / cell), c1 = Math.ceil((off + W) / cell);
+          const cell = 5, c0 = Math.floor(off / cell), c1 = Math.ceil((off + W) / cell);
           for (let c = c0; c <= c1; c++) {
             const wx = c * cell, x = wx - off, y = L.y(wx) + 1;
             const h = L.grass * (0.4 + hash(c * 1.3) * 1.2);
@@ -581,15 +626,15 @@
         let x = ((f.wx - cam * 5) % (W + 100) + (W + 100)) % (W + 100) - 50;
         const y = horizon + H * 0.2 + f.y * H * 0.18 + Math.sin(t + f.p) * 6;
         const gl = 0.5 + 0.5 * Math.sin(t * 2.2 + f.p), r = 2 + gl * 9;
-        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-        g.addColorStop(0, `rgba(255,236,170,${0.85 * gl})`); g.addColorStop(1, "rgba(255,236,170,0)");
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
+        ctx.globalAlpha = 0.85 * gl;
+        ctx.drawImage(fly, x - r, y - r, r * 2, r * 2);
       }
+      ctx.globalAlpha = 1;
 
       // foreground grass rushing past
-      ctx.strokeStyle = "#07040b"; ctx.lineWidth = 2.6; ctx.lineCap = "round";
+      ctx.strokeStyle = "#07040b"; ctx.lineWidth = 3.2; ctx.lineCap = "round";
       ctx.beginPath();
-      const off = cam * 13, cell = 5;
+      const off = cam * 13, cell = 8;
       const c0 = Math.floor(off / cell) - 2, c1 = Math.ceil((off + W) / cell) + 2;
       for (let c = c0; c <= c1; c++) {
         const x = c * cell - off + hash(c * 2.7) * 4, y = H + 4;
@@ -599,12 +644,17 @@
       }
       ctx.stroke();
 
-      if (!reduced) requestAnimationFrame(frame);
+      if (running && !reduced) requestAnimationFrame(frame);
     }
 
-    addEventListener("resize", buildSky);
+    addEventListener("resize", () => { buildSky(); if (!running) frame(performance.now()); });
     buildSky();
-    requestAnimationFrame(frame);
+    requestAnimationFrame(frame);          // one still frame behind the entry screen
+    window.__startScene = () => {
+      if (running) return;
+      running = true; last = performance.now();
+      requestAnimationFrame(frame);
+    };
   })();
   </script>
 </body>
