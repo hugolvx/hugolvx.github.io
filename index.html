@@ -6,6 +6,16 @@
   <title>@hugolv</title>
   <meta name="description" content="Hugo LV · London">
   <meta name="theme-color" content="#ffffff">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://hugolv.tech/">
+  <meta property="og:title" content="Hugo LV">
+  <meta property="og:description" content="London. A dusk landscape that drifts past, and everything in it reacts when you click.">
+  <meta property="og:image" content="https://hugolv.tech/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Hugo LV">
+  <meta name="twitter:image" content="https://hugolv.tech/og.jpg">
   <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&display=swap" rel="stylesheet">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌙</text></svg>">
   <style>
@@ -197,6 +207,59 @@
       transition: transform 0.25s cubic-bezier(.2,1.8,.4,1), text-shadow 0.2s;
     }
     .projects .proj:hover { transform: translateY(-2px); text-shadow: 0 0 8px rgba(255,220,170,0.95), 0 0 22px rgba(255,150,110,0.6); }
+    .pcard {
+      display: flex; align-items: center; gap: 14px; margin-top: 10px;
+      color: #fff; text-decoration: none; text-align: left;
+    }
+    .pcard img {
+      width: 118px; height: auto; border-radius: 10px; display: block; flex-shrink: 0;
+      box-shadow: 0 0 0 1px rgba(255,230,200,0.25), 0 0 18px rgba(255,170,120,0.35), 0 8px 24px rgba(10,5,20,0.5);
+      transform: rotate(-3deg);
+      transition: transform 0.35s cubic-bezier(.2,1.6,.4,1), box-shadow 0.3s;
+    }
+    .pcard:hover img { transform: rotate(0) translateY(-3px) scale(1.05); box-shadow: 0 0 0 1px rgba(255,230,200,0.5), 0 0 28px rgba(255,180,120,0.6), 0 10px 28px rgba(10,5,20,0.55); }
+    .pinfo { display: flex; flex-direction: column; gap: 2px; max-width: 190px; }
+    .pinfo b { font-size: 18px; font-weight: 700; text-shadow: 0 0 7px rgba(255,255,255,0.8); }
+    .pinfo span { font-size: 12.5px; font-weight: 500; color: rgba(255,255,255,0.75); line-height: 1.35; text-shadow: 0 1px 8px rgba(20,10,30,0.6); }
+    .pinfo .play { margin-top: 4px; font-size: 13px; font-weight: 700; color: #ffd9a8; letter-spacing: 0.04em; }
+    .pinfo .play i { font-style: normal; display: inline-block; transition: transform 0.25s; }
+    .pcard:hover .play i { transform: translateX(4px); }
+
+    /* arsenal dock (bottom centre) */
+    .arsenal {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 6;
+      display: flex; gap: 8px; padding: 6px; border-radius: 16px;
+      opacity: 0; transition: opacity 0.8s 0.8s;
+    }
+    body.entered .arsenal { opacity: 1; }
+    body.fx-off .arsenal { display: none; }
+    .arsenal button {
+      width: 42px; height: 42px; border: 0; border-radius: 12px; display: grid; place-items: center;
+      background: rgba(255,255,255,0.14); transition: background 0.2s, transform 0.25s cubic-bezier(.2,1.8,.4,1), box-shadow 0.2s;
+    }
+    .arsenal button:hover { background: rgba(255,255,255,0.24); transform: translateY(-2px); }
+    .arsenal button.on { background: rgba(255,255,255,0.28); box-shadow: 0 0 0 1.5px rgba(255,220,170,0.8), 0 0 16px rgba(255,170,110,0.55); }
+    .arsenal button.life.on { box-shadow: 0 0 0 1.5px rgba(170,255,170,0.9), 0 0 16px rgba(110,255,140,0.6); }
+    .arsenal svg { width: 20px; height: 20px; fill: #fff; }
+    .arsenal .life svg path:first-child { fill: #8dffa0; }
+    .arsenal [data-tip]::after { bottom: calc(100% + 8px); }
+
+    /* achievement toast */
+    .ach {
+      position: fixed; top: 18px; left: 50%; z-index: 20; pointer-events: none;
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 16px 9px 12px; border-radius: 999px;
+      background: rgba(18,10,24,0.62); color: #fff;
+      box-shadow: 0 0 0 1px rgba(255,214,170,0.35), 0 0 24px rgba(255,160,100,0.35);
+      transform: translate(-50%, -90px); opacity: 0;
+      transition: transform 0.5s cubic-bezier(.2,1.4,.4,1), opacity 0.3s;
+    }
+    .ach.show { transform: translate(-50%, 0); opacity: 1; }
+    .ach svg { width: 22px; height: 22px; fill: #ffd27a; filter: drop-shadow(0 0 6px rgba(255,190,110,0.9)); flex-shrink: 0; }
+    .ach b { display: block; font-size: 14px; font-weight: 700; }
+    .ach small { display: block; font-size: 12px; color: rgba(255,255,255,0.75); }
+    .ach em { font-style: normal; font-size: 11.5px; font-weight: 700; color: #ffd9a8; margin-left: 6px; }
+
     .projects .sub { margin-top: 2px; font-size: 12.5px; font-weight: 500; color: rgba(255,255,255,0.7); text-shadow: 0 1px 8px rgba(20,10,30,0.6); }
 
     /* cursor: a little firefly that lags behind and sheds embers */
@@ -259,6 +322,19 @@
     <svg viewBox="0 0 24 24"><path class="star" d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9zM19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9zM5 15l.7 1.8 1.8.7-1.8.7L5 20l-.7-1.8-1.8-.7 1.8-.7z"/><line class="slash" x1="3" y1="3" x2="21" y2="21"/></svg>
   </button>
 
+  <div class="ach" id="ach" role="status" aria-live="polite">
+    <svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z"/></svg>
+    <span><b id="achName"></b><small id="achLine"></small></span>
+  </div>
+
+  <div class="arsenal" id="arsenal" role="toolbar" aria-label="What a click does">
+    <button data-tool="poke" class="on" data-tip="poke (1)" aria-label="Poke"><svg viewBox="0 0 24 24"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10h.5V3.5a1.5 1.5 0 0 1 3 0V10h.5V5a1.5 1.5 0 0 1 3 0v9c0 4-2.7 7-6.5 7-2.6 0-4.3-1.3-5.6-3.5L4.3 13a1.5 1.5 0 0 1 2.5-1.6L9 14z"/></svg></button>
+    <button data-tool="meteor" data-tip="meteor (2)" aria-label="Meteor"><svg viewBox="0 0 24 24"><circle cx="16" cy="16" r="5"/><path d="M3 3l9.5 7.5M6 2.5l8 6.5M2.5 7l7 6" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg></button>
+    <button data-tool="missile" data-tip="missile (3)" aria-label="Missile"><svg viewBox="0 0 24 24"><path d="M20.5 3.5c-4.5.2-8 2-10.6 5.4L7 12.8l4.2 4.2 3.9-2.9c3.4-2.6 5.2-6.1 5.4-10.6zM6 13.8l-3 .7 2.4-3.3zM10.2 18l-.7 3 3.3-2.4zM5.5 16.5l2 2-3.5 2z"/></svg></button>
+    <button data-tool="bomb" data-tip="bomb (4)" aria-label="Bomb"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="14" r="7"/><path d="M14.5 8.5l2-2M17 4l1.5-1.5M19 6h2M18.5 3.5V2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+    <button data-tool="life" data-tip="life bomb (5)" aria-label="Life bomb" class="life"><svg viewBox="0 0 24 24"><path d="M5 19c0-8 5-14 15-15-.5 9.5-6 15-14 15zM5 19c3-4 6-7 10-9" stroke="#fff" stroke-width="0" /><path d="M6 18c2.5-3.5 5.5-6.3 9.5-8.5" stroke="rgba(0,0,0,.35)" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button>
+  </div>
+
   <main>
     <div class="profile">
       <div class="name" id="name">
@@ -283,8 +359,14 @@
 
       <div class="projects">
         <div class="label">projects</div>
-        <a class="proj" href="hunch/">hunch</a>
-        <div class="sub">a daily trivia game: guess how the crowd did</div>
+        <a class="pcard" href="hunch/">
+          <img src="hunch/thumb.jpg" alt="The Hunch game screen: a crowd of little figures above the first question" width="480" height="342">
+          <span class="pinfo">
+            <b>hunch</b>
+            <span>daily trivia where you also guess how the crowd did</span>
+            <span class="play">play <i>→</i></span>
+          </span>
+        </a>
       </div>
     </div>
   </main>
@@ -464,6 +546,9 @@
     ui(".name .ch", (el, e) => {                 // the clicked letter gets knocked off the page, then drifts back
       if (el.dataset.gone || reduced) return;
       el.dataset.gone = 1;
+      if (document.querySelectorAll(".name .ch").length === document.querySelectorAll(".name .ch[data-gone]").length) {
+        if (typeof ach === "function") { for (let i = 0; i < 6; i++) ach("letters"); }
+      }
       const dx = (Math.random() - 0.5) * 240, rot = (Math.random() - 0.5) * 720;
       const fall = el.animate([{ transform: "none" }, { transform: `translate(${dx * 0.3}px,-40px) rotate(${rot * 0.2}deg)`, offset: 0.2 }, { transform: `translate(${dx}px,110vh) rotate(${rot}deg)` }],
         { duration: 1300, easing: "cubic-bezier(.4,0,.9,.6)", fill: "forwards" });
@@ -490,7 +575,7 @@
       burst(e.clientX, e.clientY, 8, 30);
     });
     ui(".projects", (el, e) => {                // the project link shakes
-      jiggle(el.querySelector(".proj"), [{ transform: "none" }, { transform: "translateX(-7px) rotate(-3deg)" }, { transform: "translateX(6px) rotate(3deg)" }, { transform: "translateX(-3px)" }, { transform: "none" }], 500);
+      jiggle(el.querySelector(".pcard img"), [{ transform: "none" }, { transform: "translateX(-7px) rotate(-3deg)" }, { transform: "translateX(6px) rotate(3deg)" }, { transform: "translateX(-3px)" }, { transform: "none" }], 500);
       burst(e.clientX, e.clientY, 10, 40);
     });
     ui(".music button", (el, e) => {
@@ -681,7 +766,7 @@
     }
 
     // landmarks now and then: cottages and lakes on the near hills, windmills and a
-    // viaduct with a passing train on the far hills. Placed by world position, so they
+    // a viaduct and a town on the far hills. Placed by world position, so they
     // come and go as the scene travels.
     const MARK = { near: 2600, far: 2300 };
     function markAt(kind, c) {
@@ -704,7 +789,7 @@
         if (m.includes("lake")) lake(L, wx + (m === "cottage+lake" ? 260 : 0), off, n, t);
         if (m.includes("cottage")) {
           const h = houses.get(c), s = H * 0.045, gy = L.y(wx);
-          if (h && !h.down && t - h.t0 > 5) { h.down = t; explode(x, gy - s * 0.5, 0.6); }
+          if (h && !h.down && t - h.t0 > 5) { h.down = t; explode(x, gy - s * 0.5, 0.6); ach("house"); }
           if (h && h.down) {                                      // rubble, still smouldering for a while
             ctx.fillStyle = "#0e090d"; ctx.beginPath();
             ctx.moveTo(x - s * 0.95, gy + 4); ctx.lineTo(x - s * 0.5, gy - s * 0.3); ctx.lineTo(x - s * 0.1, gy - s * 0.18);
@@ -850,7 +935,7 @@
 
     function viaduct(L, wx, off, n, t, c) {
       const span = MARK.far * 0.3, a = wx - span / 2, b = wx + span / 2;
-      if (a + 1.9 * span - off < -20 || a - 0.9 * span - off > W + 20) return;   // bridge plus its track and tunnels
+      if (b - off < -20 || a - off > W + 20) return;
       const deck = Math.min(L.y(a), L.y(b)) - H * 0.006, th = H * 0.006;
       const arches = 6, aw = span / arches;
       const gone = bridges.get(c);
@@ -872,54 +957,6 @@
         ctx.moveTo(x0, deck + th + aw * 0.28); ctx.quadraticCurveTo((x0 + x1) / 2, deck + th - aw * 0.05, x1, deck + th + aw * 0.28);
       }
       ctx.stroke();
-      // a train comes out of a tunnel in the hillside, runs along the track, over the bridge
-      // and into the tunnel on the far side. Windows light up as it gets dark.
-      const PA = -0.9, PB = 1.9, pa = a + PA * span, pb = a + PB * span;
-      const trackY = w => {
-        if (w >= a && w <= b) return deck;
-        const g = L.y(w) - H * 0.003, d = w < a ? a - w : w - b, k = Math.min(1, d / (span * 0.15));
-        return deck + (g - deck) * k;
-      };
-      ctx.strokeStyle = "rgba(0,0,0,0.35)"; ctx.lineWidth = 1;
-      ctx.beginPath();
-      for (let w = pa; w <= pb; w += 12) { const sx = w - off; if (sx < -20 || sx > W + 20) continue; ctx.lineTo(sx, trackY(w)); }
-      ctx.stroke();
-      if (!train || train.c !== c) train = { c, p: PA - 0.3, v: 0.11 + hash(c) * 0.05, cars: 4 + Math.floor(hash(c * 1.9) * 4) };
-      if (gone) train.dead = true;                         // no trains over a broken bridge
-      const carW = aw * 0.55, carH = H * 0.012, gap = carW * 0.08;
-      train.boxes = null;
-      if (!train.dead) {
-        train.p += train.v * frameDt / 1000;
-        if (train.p * span - train.cars * (carW + gap) > PB * span) train.p = PA - 0.3 - hash(t) * 1.5;
-        const head = a + train.p * span, boxes = [];
-        for (let k = 0; k < train.cars; k++) {
-          let w1 = head - k * (carW + gap), w0 = w1 - carW;
-          w0 = Math.max(w0, pa); w1 = Math.min(w1, pb);
-          if (w1 <= w0) continue;
-          const x0 = w0 - off, x1 = w1 - off, y0 = trackY(w0), y1 = trackY(w1);
-          if (x1 < -20 || x0 > W + 20) continue;
-          ctx.fillStyle = L.color;
-          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x1, y1 - carH); ctx.lineTo(x0, y0 - carH); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = `rgba(255,215,150,${(0.25 + 0.75 * n).toFixed(2)})`;
-          for (let wi = 1; wi < 6; wi++) {
-            const ww = w1 - carW + wi * carW / 6;
-            if (ww < w0 || ww > w1) continue;
-            const u = (ww - w0) / (w1 - w0 || 1), yy = y0 + (y1 - y0) * u;
-            ctx.fillRect(ww - off - carH * 0.2, yy - carH * 0.7, carH * 0.4, carH * 0.35);
-          }
-          boxes.push([x0, Math.min(y0, y1) - carH, x1, Math.max(y0, y1)]);
-        }
-        train.boxes = boxes;
-      }
-      // tunnel mouths
-      for (const w of [pa, pb]) {
-        const sx = w - off, gy = trackY(w);
-        if (sx < -30 || sx > W + 30) continue;
-        ctx.fillStyle = L.color;
-        ctx.beginPath(); ctx.ellipse(sx, gy + 1, carH * 1.9, carH * 2.1, 0, Math.PI, 0); ctx.fill();
-        ctx.fillStyle = "rgba(4,2,8,0.92)";
-        ctx.beginPath(); ctx.ellipse(sx, gy + 1, carH * 1.3, carH * 1.5, 0, Math.PI, 0); ctx.fill();
-      }
     }
 
     function treeAt(L, li, c) {
@@ -929,6 +966,61 @@
       const wx = c * cell + hash(c * 3.1 + li) * cell;
       if (L.marks && clearing(L.marks, wx)) return null;
       return { wx, s: H * size * (0.6 + hash(c * 7.7 + li) * 0.7), kind: hash(c * 5.3 + li) };
+    }
+
+    /* ---------- arsenal: what a click on the scene does ---------- */
+    let tool = "poke";
+    const dock = document.getElementById("arsenal");
+    const pickTool = name => {
+      tool = name;
+      dock.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.tool === name));
+    };
+    dock.querySelectorAll("button").forEach(b => b.addEventListener("click", () => pickTool(b.dataset.tool)));
+    addEventListener("keydown", e => {
+      const i = "12345".indexOf(e.key);
+      if (i >= 0 && document.body.classList.contains("entered") && fxOn) pickTool(["poke", "meteor", "missile", "bomb", "life"][i]);
+    });
+
+    /* ---------- secret achievements for wrecking things ---------- */
+    const ACH = {
+      tree:    [5, "Arsonist", "set five trees alight"],
+      volcano: [3, "Volcanologist", "woke three volcanoes"],
+      building:[5, "Demolition crew", "brought down five buildings"],
+      power:   [3, "Blackout", "took down three power lines"],
+      house:   [1, "Bad neighbour", "burned a cottage to the ground"],
+      mill:    [1, "Tilting at windmills", "spun a windmill to pieces"],
+      bridge:  [1, "Bridge burner", "knocked an arch out of the viaduct"],
+      meteor:  [3, "Extinction event", "called down three meteors"],
+      grass:   [3, "Wildfire", "started three grass fires"],
+      balloon: [1, "Pop goes the balloon", "burst the hot air balloon"],
+      ufo:     [1, "Close encounter", "provoked the UFO"],
+      lantern: [5, "Wish breaker", "popped five sky lanterns"],
+      deer:    [1, "Oh deer", "spooked the deer"],
+      bats:    [1, "Batty", "scattered the bats"],
+      letters: [6, "Name dropper", "knocked every letter off the name"],
+      life:    [1, "Green thumb", "brought a patch of the world back to life"],
+    };
+    let achState = { n: {}, got: {} };
+    try { achState = JSON.parse(localStorage.getItem("hugolv.ach")) || achState; } catch {}
+    const achQueue = [];
+    let achBusy = false;
+    function ach(kind) {
+      const d = ACH[kind];
+      if (!d || achState.got[kind]) return;
+      achState.n[kind] = (achState.n[kind] || 0) + 1;
+      if (achState.n[kind] >= d[0]) { achState.got[kind] = 1; achQueue.push(kind); showAch(); }
+      try { localStorage.setItem("hugolv.ach", JSON.stringify(achState)); } catch {}
+    }
+    function showAch() {
+      if (achBusy || !achQueue.length) return;
+      achBusy = true;
+      const k = achQueue.shift(), d = ACH[k], el = document.getElementById("ach");
+      const found = Object.keys(achState.got).length, all = Object.keys(ACH).length;
+      document.getElementById("achName").innerHTML = "";
+      document.getElementById("achName").append(d[1], Object.assign(document.createElement("em"), { textContent: `${found}/${all}` }));
+      document.getElementById("achLine").textContent = "You " + d[2] + ".";
+      el.classList.add("show");
+      setTimeout(() => { el.classList.remove("show"); setTimeout(() => { achBusy = false; showAch(); }, 500); }, 3400);
     }
 
     /* ---------- click reactions ---------- */
@@ -1110,7 +1202,7 @@
       }
       const u = V.ufo;
       if (u && !u.zap && !u.flee && Math.abs(x - u.x) < H * 0.035 && Math.abs(y - u.y) < H * 0.025) {
-        u.zap = 1.1; u.vx = 0;
+        u.zap = 1.1; u.vx = 0; ach("ufo");
         const gx = u.x, gy = layers[3].y(gx + offOf(3));
         setTimeout(() => { explode(gx, gy, 1.3); craters.push({ wx: gx + offOf(3), t0: performance.now() / 1000 }); }, 500);
         return true;
@@ -1119,18 +1211,18 @@
         const l = V.lanterns[i];
         if (Math.hypot(x - l.x, y - l.y) < l.s * 3) {
           emit("spark", l.x, l.y, 22, { speed: 150, life: 1.1, g: 90, size: 5 });
-          V.lanterns.splice(i, 1); return true;
+          V.lanterns.splice(i, 1); ach("lantern"); return true;
         }
       }
       let hitBat = false;
       for (const b of V.bats) if (Math.hypot(x - b.x, y - b.y) < 45) { hitBat = true; break; }
-      if (hitBat) { for (const b of V.bats) { b.scared = 1; b.vy = (b.y < y ? -1 : 1) * 160; } return true; }
+      if (hitBat) { ach("bats"); for (const b of V.bats) { b.scared = 1; b.vy = (b.y < y ? -1 : 1) * 160; } return true; }
       const b = V.balloon;
       if (b) {
         const r = H * 0.035, by = b.y + Math.sin(t * 0.8 + b.p) * 4;
         if (((x - b.x) / r) ** 2 + ((y - by) / (r * 1.15)) ** 2 < 1.3 || (Math.abs(x - b.x) < r * 0.4 && y > by + r && y < by + r * 2.2)) {
           if (b.popped) return true;
-          b.popped = t; b.vy = 0;                     // the envelope bursts, the basket drops
+          b.popped = t; b.vy = 0; ach("balloon");                     // the envelope bursts, the basket drops
           emit("debris", b.x, by, 26, { speed: 200, life: 1.8, g: 300, size: 4, col: b.hue ? "#e7a25c" : "#d6736b" });
           emit("fire", b.x, by, 18, { speed: 140, life: 0.8, size: 6 });
           booms.push({ x: b.x, y: by, k: 0.6, t0: t });
@@ -1143,10 +1235,168 @@
         if (Math.abs(x - dx) < d.s * 1.2 && y > gy - d.s * 2.2 && y < gy + 4) {
           for (const o of V.deer) { if (Math.abs(o.wx - d.wx) < 200) { o.jump = 0; o.run = 260 + Math.random() * 80; o.dir = x < dx ? 1 : -1; } }
           emit("dust", dx, gy, 8, { speed: 30, life: 1, g: -6, size: 3, col: "#b99aa8" });
+          ach("deer");
           return true;
         }
       }
       return false;
+    }
+
+    // ordnance: meteors, missiles, bombs and the life bomb
+    const shells = [], zones = [];
+    const greenImg = sprite(64, 64, m => {
+      const g = m.createRadialGradient(32, 32, 0, 32, 32, 32);
+      g.addColorStop(0, "rgba(235,255,225,1)"); g.addColorStop(0.3, "rgba(120,255,140,0.6)"); g.addColorStop(1, "rgba(60,220,90,0)");
+      m.fillStyle = g; m.fillRect(0, 0, 64, 64);
+    });
+    function useTool(kind, x, y) {
+      const t = performance.now() / 1000;
+      if (kind === "meteor") { ach("meteor"); strikes.push({ x0: x + H * 0.25, y0: -40, x1: x, y1: y, t0: t, wx: null, R: H * 0.11 }); return; }
+      if (kind === "missile") {
+        const x0 = x < W / 2 ? W + 30 : -30;
+        shells.push({ kind, x0, y0: H + 30, x1: x, y1: y, t0: t, dur: 0.6 + Math.hypot(x - x0, y - H) / 1400 });
+        return;
+      }
+      shells.push({ kind, x, y: -30, vy: 0, y1: y, t0: t });     // bombs fall from the top of the screen
+    }
+    function updateShells(t, s) {
+      for (let i = shells.length - 1; i >= 0; i--) {
+        const sh = shells[i];
+        if (sh.kind === "missile") {
+          const p = Math.min(1, (t - sh.t0) / sh.dur), cx = (sh.x0 + sh.x1) / 2, cy = Math.min(sh.y0, sh.y1) - H * 0.35;
+          const x = (1 - p) ** 2 * sh.x0 + 2 * p * (1 - p) * cx + p * p * sh.x1, y = (1 - p) ** 2 * sh.y0 + 2 * p * (1 - p) * cy + p * p * sh.y1;
+          const dx = 2 * (1 - p) * (cx - sh.x0) + 2 * p * (sh.x1 - cx), dy = 2 * (1 - p) * (cy - sh.y0) + 2 * p * (sh.y1 - cy), a = Math.atan2(dy, dx);
+          emit("smoke", x, y, 1, { speed: 8, life: 1.6, g: -6, size: 4, col: "#c9c0cc" });
+          ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+          ctx.fillStyle = "#e8e2ea"; ctx.fillRect(-12, -2.5, 16, 5);
+          ctx.beginPath(); ctx.moveTo(4, -2.5); ctx.lineTo(9, 0); ctx.lineTo(4, 2.5); ctx.fill();
+          ctx.fillStyle = "#5a4f66"; ctx.beginPath(); ctx.moveTo(-12, -2.5); ctx.lineTo(-15, -6); ctx.lineTo(-9, -2.5); ctx.moveTo(-12, 2.5); ctx.lineTo(-15, 6); ctx.lineTo(-9, 2.5); ctx.fill();
+          ctx.drawImage(lavaImg, -24, -6, 12, 12);
+          ctx.restore();
+          if (p >= 1) { explode(sh.x1, sh.y1, 1.2); blast(sh.x1, sh.y1, H * 0.1); shells.splice(i, 1); }
+          continue;
+        }
+        sh.vy += 900 * s; sh.y += sh.vy * s;
+        const life = sh.kind === "life";
+        ctx.fillStyle = life ? "#2f8f45" : "#141018";
+        ctx.beginPath(); ctx.arc(sh.x, sh.y, 9, 0, 6.283); ctx.fill();
+        ctx.strokeStyle = life ? "#bfffc8" : "#8a7d6a"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(sh.x + 5, sh.y - 7); ctx.lineTo(sh.x + 9, sh.y - 13); ctx.stroke();
+        ctx.drawImage(life ? greenImg : lavaImg, sh.x + 3, sh.y - 19, 12, 12);
+        if (sh.y >= sh.y1) {
+          if (life) rewild(sh.x, sh.y1, t);
+          else { explode(sh.x, sh.y1, 2); blast(sh.x, sh.y1, H * 0.17); }
+          shells.splice(i, 1);
+        }
+      }
+    }
+    // everything inside the radius gets wrecked
+    function blast(x, y, R) {
+      const t = performance.now() / 1000;
+      for (const li of [2, 3]) {
+        const L = layers[li], off = offOf(li), cell = L.trees.cell;
+        for (let c = Math.floor((x - R + off) / cell); c <= Math.ceil((x + R + off) / cell); c++) {
+          const T = treeAt(L, li, c); if (!T) continue;
+          const tx = T.wx - off, ty = L.y(T.wx) - T.s * 0.7, key = li + ":" + c;
+          if (!treeHit.has(key) && Math.hypot(tx - x, ty - y) < R) { treeHit.set(key, { t0: t + Math.random() * 0.3, dir: tx < x ? -1 : 1, wx: T.wx, li }); ach("tree"); }
+        }
+      }
+      const L3 = layers[3], off3 = offOf(3), L2 = layers[2], off2 = offOf(2);
+      for (let cc = Math.floor((x - R + off3) / MARK.near) - 1; cc <= Math.floor((x + R + off3) / MARK.near) + 1; cc++) {
+        const m = markAt("near", cc); if (!m || !m.includes("cottage")) continue;
+        const wx = cc * MARK.near + MARK.near * 0.5, cx = wx - off3;
+        if (Math.hypot(cx - x, L3.y(wx) - y) < R && !(houses.get(cc) || {}).down) { houses.set(cc, { t0: t, down: t }); ach("house"); }
+      }
+      for (let cc = Math.floor((x - R + off2) / MARK.far) - 1; cc <= Math.floor((x + R + off2) / MARK.far) + 1; cc++) {
+        const m = markAt("far", cc); if (!m) continue;
+        const wx = cc * MARK.far + MARK.far * 0.5, cx = wx - off2;
+        if (m === "city") {
+          const hits = towers.get(cc) || new Map();
+          for (const b of cityBlocks(cc)) { const bx = cx + b.x + b.w / 2, gy = L2.y(wx + b.x) - b.h / 2; if (!hits.has(b.k) && Math.hypot(bx - x, gy - y) < R) { hits.set(b.k, t + Math.random() * 0.4); ach("building"); } }
+          towers.set(cc, hits);
+        }
+        if (m === "windmill" && Math.hypot(cx - x, L2.y(wx) - H * 0.05 - y) < R) { const mill = mills.get(cc) || { a: 0, boost: 0 }; if (!mill.broken) { mill.broken = true; ach("mill"); } mills.set(cc, mill); }
+        if (m === "viaduct") {
+          const span = MARK.far * 0.3, a = wx - span / 2;
+          for (let k = 0; k < 6; k++) { const ax = a + (k + 0.5) * span / 6 - off2; if (Math.hypot(ax - x, L2.y(wx) - y) < R) { const g = bridges.get(cc) || new Set(); g.add(k); bridges.set(cc, g); ach("bridge"); } }
+        }
+      }
+      const L4 = layers[4], off4 = offOf(4);
+      for (let cc = Math.floor((x - R + off4) / 620); cc <= Math.ceil((x + R + off4) / 620); cc++) {
+        const px = cc * 620 - off4, base = L4.y(cc * 620);
+        if (Math.abs(px - x) < R && y > base - H * 0.25 - R && !poles.has(cc)) { poles.set(cc, { t0: t, dir: px < x ? -1 : 1 }); ach("power"); }
+      }
+      if (y >= L4.y(x + off4) - R * 0.5) fires.push({ wx: x + off4, t0: t });
+      const b = V.balloon; if (b && !b.popped && Math.hypot(b.x - x, b.y - y) < R * 1.2) { b.popped = t; ach("balloon"); }
+      for (const d of V.deer) { const dx = d.wx - off3; if (Math.abs(dx - x) < R * 2) { d.jump = 0; d.run = 300; d.dir = dx < x ? -1 : 1; } }
+    }
+    // the life bomb: puts back whatever was wrecked nearby and leaves a vivid patch full of life
+    function rewild(x, y, t) {
+      const R = H * 0.22;
+      booms.push({ x, y, k: 1.2, t0: t, green: true });
+      emit("leaf", x, y, 40, { speed: 220, life: 2.2, g: 60, size: 3, col: "#6fe27f" });
+      const inR = (sx, sy) => Math.hypot(sx - x, sy - y) < R;
+      for (const [k, st] of treeHit) { const L = layers[st.li]; if (inR(st.wx - offOf(st.li), L.y(st.wx))) treeHit.delete(k); }
+      const off3 = offOf(3), off2 = offOf(2), off4 = offOf(4);
+      for (const k of [...houses.keys()]) { const wx = k * MARK.near + MARK.near * 0.5; if (inR(wx - off3, layers[3].y(wx))) houses.delete(k); }
+      for (const [k, m] of mills) { const wx = k * MARK.far + MARK.far * 0.5; if (inR(wx - off2, layers[2].y(wx))) { m.broken = false; m.boost = 0; } }
+      for (const k of [...bridges.keys()]) { const wx = k * MARK.far + MARK.far * 0.5; if (inR(wx - off2, layers[2].y(wx))) bridges.delete(k); }
+      for (const [k, hits] of towers) { const wx = k * MARK.far + MARK.far * 0.5; if (Math.abs(wx - off2 - x) < R + MARK.far * 0.22) for (const b of cityBlocks(k)) if (inR(wx + b.x - off2, layers[2].y(wx))) hits.delete(b.k); }
+      for (const m of [poles, snapped]) for (const k of [...m.keys()]) if (Math.abs(k * 620 - off4 - x) < R + 310) m.delete(k);
+      for (let i = craters.length - 1; i >= 0; i--) if (inR(craters[i].wx - off3, layers[3].y(craters[i].wx))) craters.splice(i, 1);
+      for (let i = fires.length - 1; i >= 0; i--) if (Math.abs(fires[i].wx - off4 - x) < R) fires.splice(i, 1);
+      for (let i = eruptions.length - 1; i >= 0; i--) if (inR(eruptions[i].wx - offOf(eruptions[i].li), layers[eruptions[i].li].y(eruptions[i].wx))) eruptions.splice(i, 1);
+      zones.push({ wx: x + off3, y, R, t0: t, bugs: Array.from({ length: 7 }, () => ({ p: Math.random() * 6.3, q: Math.random() * 6.3, col: ["#ff7ab8", "#ffd84a", "#ffffff", "#9fd0ff", "#c792ff"][Math.floor(Math.random() * 5)] })) });
+      if (zones.length > 3) zones.shift();
+      ach("life");
+    }
+    const VCOL = ["#8fb8e6", "#7cc79a", "#58b866", "#46a553", "#338f40"], TCOL = [null, null, "#2f8a40", "#277a36", "#1f662b"];
+    const FLOW = ["#ff5d8f", "#ffd23f", "#ffffff", "#b47bff", "#ff8a3d"];
+    function drawZones(t) {
+      for (let zi = zones.length - 1; zi >= 0; zi--) {
+        const z = zones[zi], sx = z.wx - offOf(3), e = t - z.t0;
+        if (sx + z.R < -60) { zones.splice(zi, 1); continue; }
+        if (sx - z.R > W + 60) continue;
+        const r = z.R * (1 - Math.pow(1 - Math.min(1, e / 0.9), 3));
+        ctx.save();
+        ctx.beginPath(); ctx.arc(sx, z.y, r, 0, 6.283); ctx.clip();
+        const sg = ctx.createLinearGradient(0, z.y - r, 0, horizon + H * 0.1);
+        sg.addColorStop(0, "#6cc0ff"); sg.addColorStop(1, "#dff6ff");
+        ctx.fillStyle = sg; ctx.fillRect(sx - r, z.y - r, r * 2, r * 2);
+        ctx.globalAlpha = 0.9; ctx.fillStyle = "#fff8c8"; ctx.beginPath(); ctx.arc(sx + r * 0.45, z.y - r * 0.55, r * 0.09, 0, 6.283); ctx.fill(); ctx.globalAlpha = 1;
+        const x0 = sx - r - 10, x1 = sx + r + 10;
+        for (let li = 0; li < layers.length; li++) {
+          const L = layers[li], off = offOf(li);
+          ctx.fillStyle = VCOL[li]; ctx.beginPath(); ctx.moveTo(x0, H);
+          for (let x = Math.floor(x0 / 8) * 8; x <= x1 + 8; x += 8) ctx.lineTo(x, L.y(x + off));
+          ctx.lineTo(x1 + 8, H); ctx.closePath(); ctx.fill();
+          if (L.trees) {
+            const cell = L.trees.cell;
+            ctx.fillStyle = TCOL[li]; ctx.beginPath();
+            for (let c = Math.floor((x0 - 60 + off) / cell); c <= Math.ceil((x1 + 60 + off) / cell); c++) {
+              const T = treeAt(L, li, c); if (T) tree(T.wx - off, L.y(T.wx), T.s, T.kind);
+            }
+            ctx.fill();
+          }
+          if (li >= 3) {                              // flowers in the grass
+            for (let wx = Math.floor((x0 + off) / 11) * 11; wx < x1 + off; wx += 11) {
+              const h = hash(wx * 0.37 + li); if (h > 0.4) continue;
+              const fx = wx - off, fy = L.y(wx) + 3 + hash(wx * 1.3) * (li === 4 ? 30 : 12);
+              ctx.fillStyle = FLOW[Math.floor(h * 12.5) % FLOW.length];
+              ctx.beginPath(); ctx.arc(fx, fy, li === 4 ? 2.6 : 1.8, 0, 6.283); ctx.fill();
+            }
+          }
+        }
+        for (const b of z.bugs) {                     // butterflies
+          const bx = sx + Math.cos(t * 0.55 + b.p) * r * 0.6, by = z.y + Math.sin(t * 0.9 + b.q) * r * 0.35 - r * 0.1, f = Math.abs(Math.sin(t * 14 + b.p)) * 5 + 1;
+          ctx.fillStyle = b.col;
+          ctx.beginPath(); ctx.ellipse(bx - 3, by, f, 4, -0.4, 0, 6.283); ctx.ellipse(bx + 3, by, f, 4, 0.4, 0, 6.283); ctx.fill();
+        }
+        ctx.restore();
+        ctx.strokeStyle = `rgba(170,255,180,${(0.35 + Math.sin(t * 2) * 0.1).toFixed(2)})`; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(sx, z.y, r, 0, 6.283); ctx.stroke();
+        if (Math.random() < 0.08) emit("leaf", sx + (Math.random() - 0.5) * r, z.y + (Math.random() - 0.5) * r, 1, { speed: 20, life: 2, g: 20, size: 2.5, col: "#8cf09a" });
+      }
     }
 
     // crater glow and lava running down both slopes
@@ -1237,7 +1487,7 @@
       }
       ctx.globalAlpha = 1;
     }
-    const offOf = li => cam * layers[li].speed * 10;
+    const offOf = li => cam * layers[li].speed * 10 + parX * layers[li].speed * 70;
     const leafCol = () => curN < 0.5 ? "#c98a6a" : "#7f86b8";
     function wave(d, e) {                        // a ring of wind running out through the grass
       if (e > 2.5) return 0;
@@ -1263,7 +1513,7 @@
         const px = cc * gap - off4, base = L4.y(cc * gap) + 4, top = base - H * 0.2;
         if (Math.abs(x - px) < 16 && y > top - 6 && y < base) {
           emit("spark", px, top + 8, 40, { speed: 260, life: 1, g: 420, size: 5 });
-          if (!poles.has(cc)) { poles.set(cc, { t0: t, dir: x < px ? 1 : -1 }); shake = Math.max(shake, 0.4); }
+          if (!poles.has(cc)) { poles.set(cc, { t0: t, dir: x < px ? 1 : -1 }); shake = Math.max(shake, 0.4); ach("power"); }
           return;
         }
       }
@@ -1277,6 +1527,7 @@
             emit("spark", x, wy, 30, { speed: 200, life: 0.9, g: 420, size: 4.5 });
             flashes.set(c, t);
             zips.push({ c, d, u, dir: 1 }, { c, d, u, dir: -1 });
+            if (!snapped.has(c)) ach("power");
             snapped.set(c, { t0: t, u });                // the line snaps where it was clicked
             return;
           }
@@ -1284,7 +1535,7 @@
       }
       // the near field: a gust through the grass, fireflies scatter, embers rise
       if (y >= L4.y(x + off4) - 6) {
-        fires.push({ wx: x + off4, t0: t });
+        fires.push({ wx: x + off4, t0: t }); ach("grass");
         if (fires.length > 6) fires.shift();
         waves.push({ x4: x + off4, xf: x + cam * 13, t0: t });
         if (waves.length > 5) waves.shift();
@@ -1312,7 +1563,7 @@
         }
         if (!best) return false;
         const dir = x < best.tx ? 1 : -1;
-        treeHit.set(best.key, { t0: t, dir, wx: best.T.wx, li });
+        treeHit.set(best.key, { t0: t, dir, wx: best.T.wx, li }); ach("tree");
         emit("spark", x, y, 12, { speed: 120, life: 0.6, g: 200, size: 4 });
         return true;
       };
@@ -1323,7 +1574,7 @@
         if (m.includes("cottage") && Math.abs(x - cx) < s * 0.95 && y > cy - s * 1.45 && y < cy + 6) {
           const h = houses.get(cc);
           if (!h) houses.set(cc, { t0: t });                     // first click: it catches fire
-          else if (!h.down) { h.down = t; explode(cx, cy - s * 0.5, 0.8); }   // again: it collapses
+          else if (!h.down) { h.down = t; explode(cx, cy - s * 0.5, 0.8); ach("house"); }   // again: it collapses
           return;
         }
         if (m.includes("lake")) {
@@ -1350,7 +1601,7 @@
           mill.boost += 9; mills.set(cc, mill);
           emit("spark", cx, gy - s, 6, { speed: 90, life: 0.6, g: 200, size: 3 });
           if (mill.boost > 20) {                         // spun too hard: the sails fly off
-            mill.broken = true;
+            mill.broken = true; ach("mill");
             for (let k = 0; k < 4; k++) emit("debris", cx, gy - s * 0.98, 3, { dir: mill.a + k * Math.PI / 2, spread: 0.4, speed: 260, life: 2.2, g: 380, size: s * 0.12, col: L2.color });
             explode(cx, gy - s, 0.5);
           }
@@ -1364,7 +1615,7 @@
               if (x >= bx - 2 && x <= bx + b.w + 2 && y >= gy2 - b.h - 6 && y <= gy2 + 4) {
                 const hits = towers.get(cc) || new Map();
                 if (!hits.has(b.k)) {
-                  hits.set(b.k, t); towers.set(cc, hits);
+                  hits.set(b.k, t); towers.set(cc, hits); ach("building");
                   explode(bx + b.w / 2, gy2 - b.h * 0.6, 0.7);
                   // neighbours sometimes go down with it
                   for (const nb of [b.k - 1, b.k + 1]) if (Math.random() < 0.45 && !hits.has(nb)) setTimeout(() => hits.set(nb, performance.now() / 1000), 350 + Math.random() * 300);
@@ -1378,7 +1629,7 @@
           const span = MARK.far * 0.3, a = wx - span / 2 - off2, deck = Math.min(L2.y(wx - span / 2), L2.y(wx + span / 2)) - H * 0.006;
           if (x > a && x < a + span && y > deck - H * 0.03 && y < deck + H * 0.08) {
             const gone = bridges.get(cc) || new Set();
-            gone.add(Math.max(0, Math.min(5, Math.floor((x - a) / (span / 6))))); bridges.set(cc, gone);
+            gone.add(Math.max(0, Math.min(5, Math.floor((x - a) / (span / 6))))); bridges.set(cc, gone); ach("bridge");
             if (train && train.c === cc && train.boxes && train.boxes.length && !train.dead) {
               for (const [a0, b0, a1, b1] of train.boxes) explode((a0 + a1) / 2, (b0 + b1) / 2, 0.55);
               train.dead = true;
@@ -1396,7 +1647,7 @@
         if (y < L.y(x + off)) continue;
         let px = x, py = L.y(x + off);              // erupt from the nearest summit
         for (let sx = x - 110; sx <= x + 110; sx += 4) { const yy = L.y(sx + off); if (yy < py) { py = yy; px = sx; } }
-        eruptions.push({ li, wx: px + off, t0: t, k: li === 0 ? 0.8 : 1 });
+        eruptions.push({ li, wx: px + off, t0: t, k: li === 0 ? 0.8 : 1 }); ach("volcano");
         if (eruptions.length > 4) eruptions.shift();
         shake = 1;
         emit("lava", px, py, 46, { dir: -Math.PI / 2, spread: 1.1, speed: 340, life: 2, g: 300, size: 6 });
@@ -1416,6 +1667,7 @@
       }
       // empty sky: call down a meteor that hits the hills
       const tx = x - H * 0.25, L3b = layers[3];
+      ach("meteor");
       strikes.push({ x0: x + H * 0.1, y0: y - H * 0.08, x1: tx, y1: L3b.y(tx + offOf(3)), t0: t, wx: tx + offOf(3) });
     }
     function drawStrikes(t) {
@@ -1423,7 +1675,8 @@
         const s = strikes[i], p = (t - s.t0) / 0.55;
         if (p >= 1) {
           explode(s.x1, s.y1, 1.4);
-          craters.push({ wx: s.wx, t0: t }); if (craters.length > 6) craters.shift();
+          if (s.R) blast(s.x1, s.y1, s.R);
+          if (s.wx !== null) { craters.push({ wx: s.wx, t0: t }); if (craters.length > 6) craters.shift(); }
           strikes.splice(i, 1); continue;
         }
         const x = s.x0 + (s.x1 - s.x0) * p, y = s.y0 + (s.y1 - s.y0) * p;
@@ -1436,7 +1689,7 @@
         const b = booms[i], e = t - b.t0;
         if (e > 0.5) { booms.splice(i, 1); continue; }
         ctx.globalAlpha = 1 - e / 0.5; const r = H * 0.12 * b.k * (0.6 + e * 2);
-        ctx.drawImage(glowImg, b.x - r, b.y - r, r * 2, r * 2);
+        ctx.drawImage(b.green ? greenImg : glowImg, b.x - r, b.y - r, r * 2, r * 2);
         ctx.globalAlpha = 1;
       }
     }
@@ -1449,11 +1702,12 @@
         if (e < 5 && Math.random() < 0.25) emit("smoke", x, y, 1, { dir: -Math.PI / 2, spread: 0.4, speed: 30, life: 3, g: -8, size: 6, col: "#2b2026" });
       }
     }
-    onFxOff = () => { parts.length = 0; eruptions.length = 0; zips.length = 0; waves.length = 0; ripples.length = 0; flashes.clear(); flare = 0; shake = 0; strikes.length = 0; booms.length = 0; fires.length = 0; };
+    onFxOff = () => { parts.length = 0; eruptions.length = 0; zips.length = 0; waves.length = 0; ripples.length = 0; flashes.clear(); flare = 0; shake = 0; strikes.length = 0; booms.length = 0; fires.length = 0; shells.length = 0; };
     addEventListener("pointerdown", e => {
       if (!running || reduced || useVideo || !fxOn) return;
-      if (e.target.closest && e.target.closest("a, button, input, .music, #enter, .name, .loc, .views, .projects, .socials, .fxbtn")) return;
-      poke(e.clientX, e.clientY);
+      if (e.target.closest && e.target.closest("a, button, input, .music, #enter, .name, .loc, .views, .projects, .socials, .fxbtn, .arsenal")) return;
+      if (tool !== "poke") useTool(tool, e.clientX, e.clientY);
+      else poke(e.clientX, e.clientY);
     });
 
     // trees as silhouettes
@@ -1483,7 +1737,8 @@
       f.fillStyle = g; f.fillRect(0, 0, 32, 32); }
 
     let cam = 0, last = performance.now(), wind = 0, birds = null, nextBirds = 3000;
-    let sceneT = 0, bassAvg = 0, train = null;
+    let sceneT = 0, bassAvg = 0, train = null, parX = 0, parTX = 0, nextStar = 6;
+    addEventListener("pointermove", e => { if (e.pointerType === "mouse" && !reduced) parTX = (e.clientX / innerWidth - 0.5) * 2; });
     const flies = Array.from({ length: 16 }, () => ({ wx: Math.random() * 3000, y: Math.random(), p: Math.random() * 6.28, a: Math.random() * 6.28 }));
 
     let running = false, slow = 0;
@@ -1497,6 +1752,12 @@
       const t = now / 1000;
       cam += dt * 0.06;        // travel speed
       if (running) sceneT += dt / 1000;
+      parX += (parTX - parX) * Math.min(1, dt / 400);       // eased, so the scene drifts rather than snaps
+      // a shooting star now and then after dark
+      if (running && sceneT > nextStar) {
+        nextStar = sceneT + 5 + Math.random() * 9;
+        if (nightAt(sceneT) > 0.5) emit("meteor", W * (0.3 + Math.random() * 0.7), H * (0.04 + Math.random() * 0.2), 1, { dir: 2.6, spread: 0.3, speed: 520, life: 0.8 });
+      }
       frameDt = dt; flare *= 0.93;
       shake *= 0.9;
       const shk = shake > 0.02 ? shake * 9 : 0;
@@ -1598,7 +1859,7 @@
       // landscape layers
       for (let li = 0; li < layers.length; li++) {
         const L = layers[li];
-        const off = cam * L.speed * 10;
+        const off = offOf(li);
         if (li === 4 && V.lanterns.length) drawLanterns(t);   // they rise from behind the near field
         L.color = mix(L.day, L.night, n);
         ctx.fillStyle = L.color;
@@ -1764,6 +2025,8 @@
       }
       ctx.globalAlpha = 1;
 
+      drawZones(t);
+      updateShells(t, dt / 1000);
       drawStrikes(t);
       drawBats(t, n);
       drawParts(dt);
@@ -1771,7 +2034,7 @@
       // foreground grass rushing past
       ctx.strokeStyle = "#07040b"; ctx.lineWidth = 3.2; ctx.lineCap = "round";
       ctx.beginPath();
-      const off = cam * 13, cell = 8;
+      const off = cam * 13 + parX * 60, cell = 8;
       const c0 = Math.floor(off / cell) - 2, c1 = Math.ceil((off + W) / cell) + 2;
       for (let c = c0; c <= c1; c++) {
         const x = c * cell - off + hash(c * 2.7) * 4, y = H + 4;
