@@ -190,6 +190,14 @@
     .projects .soon i:nth-child(2) { animation-delay: 0.2s; }
     .projects .soon i:nth-child(3) { animation-delay: 0.4s; }
     @keyframes dot { 30%, 60% { opacity: 1; } }
+    .projects .proj {
+      display: inline-block; margin-top: 4px;
+      font-size: 17px; font-weight: 700; color: #fff; text-decoration: none;
+      text-shadow: 0 0 7px rgba(255,255,255,0.8);
+      transition: transform 0.25s cubic-bezier(.2,1.8,.4,1), text-shadow 0.2s;
+    }
+    .projects .proj:hover { transform: translateY(-2px); text-shadow: 0 0 8px rgba(255,220,170,0.95), 0 0 22px rgba(255,150,110,0.6); }
+    .projects .sub { margin-top: 2px; font-size: 12.5px; font-weight: 500; color: rgba(255,255,255,0.7); text-shadow: 0 1px 8px rgba(20,10,30,0.6); }
 
     /* cursor: a little firefly that lags behind and sheds embers */
     .cursor {
@@ -275,7 +283,8 @@
 
       <div class="projects">
         <div class="label">projects</div>
-        <div class="soon">coming soon<i>.</i><i>.</i><i>.</i></div>
+        <a class="proj" href="hunch/">hunch</a>
+        <div class="sub">a daily trivia game: guess how the crowd did</div>
       </div>
     </div>
   </main>
@@ -452,11 +461,20 @@
     const jiggle = (el, frames, ms = 600) => { if (!reduced && el.animate) el.animate(frames, { duration: ms, easing: "cubic-bezier(.2,1.4,.4,1)" }); };
     const ui = (sel, fn) => document.querySelectorAll(sel).forEach(el => el.addEventListener("pointerdown", e => { if (fxOn) fn(el, e); }));
     // name: the clicked letter flips and sparks, the rest ripple after it
-    ui(".name .ch", (el, e) => {
-      jiggle(el, [{ transform: "none" }, { transform: "translateY(-22px) rotate(360deg) scale(1.35)", color: "#ffd9a8" }, { transform: "none" }], 750);
+    ui(".name .ch", (el, e) => {                 // the clicked letter gets knocked off the page, then drifts back
+      if (el.dataset.gone || reduced) return;
+      el.dataset.gone = 1;
+      const dx = (Math.random() - 0.5) * 240, rot = (Math.random() - 0.5) * 720;
+      const fall = el.animate([{ transform: "none" }, { transform: `translate(${dx * 0.3}px,-40px) rotate(${rot * 0.2}deg)`, offset: 0.2 }, { transform: `translate(${dx}px,110vh) rotate(${rot}deg)` }],
+        { duration: 1300, easing: "cubic-bezier(.4,0,.9,.6)", fill: "forwards" });
       const all = [...document.querySelectorAll(".name .ch")], i = all.indexOf(el);
-      all.forEach((c, j) => { if (j !== i) setTimeout(() => jiggle(c, [{ transform: "none" }, { transform: "translateY(-8px)" }, { transform: "none" }], 450), Math.abs(j - i) * 70); });
-      burst(e.clientX, e.clientY, 14, 50);
+      all.forEach((c, j) => { if (j !== i && !c.dataset.gone) setTimeout(() => jiggle(c, [{ transform: "none" }, { transform: `rotate(${(j < i ? -1 : 1) * 10}deg) translateY(-6px)` }, { transform: "none" }], 500), Math.abs(j - i) * 60); });
+      burst(e.clientX, e.clientY, 18, 60);
+      setTimeout(() => {
+        fall.cancel();
+        el.animate([{ transform: "translateY(-30px) scale(0.6)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 700, easing: "cubic-bezier(.2,1.4,.4,1)" })
+          .onfinish = () => delete el.dataset.gone;
+      }, 3500);
     });
     ui(".loc", (el, e) => {                     // the pin drops in and bounces
       jiggle(el.querySelector("svg"), [{ transform: "translateY(-18px)" }, { transform: "translateY(0)" }, { transform: "translateY(-6px)" }, { transform: "none" }], 700);
@@ -471,22 +489,13 @@
       jiggle(el.querySelector("span"), [{ transform: "none" }, { transform: "scale(1.4)" }, { transform: "none" }], 450);
       burst(e.clientX, e.clientY, 8, 30);
     });
-    ui(".projects", (el, e) => {                // "coming soon" gets impatient
-      jiggle(el.querySelector(".soon"), [{ transform: "none" }, { transform: "translateX(-7px) rotate(-3deg)" }, { transform: "translateX(6px) rotate(3deg)" }, { transform: "translateX(-3px)" }, { transform: "none" }], 500);
-      el.querySelectorAll(".soon i").forEach((d, k) => setTimeout(() => jiggle(d, [{ transform: "none", opacity: 1 }, { transform: "translateY(-12px)", opacity: 1 }, { transform: "none", opacity: 1 }], 400), k * 90));
+    ui(".projects", (el, e) => {                // the project link shakes
+      jiggle(el.querySelector(".proj"), [{ transform: "none" }, { transform: "translateX(-7px) rotate(-3deg)" }, { transform: "translateX(6px) rotate(3deg)" }, { transform: "translateX(-3px)" }, { transform: "none" }], 500);
       burst(e.clientX, e.clientY, 10, 40);
     });
     ui(".music button", (el, e) => {
       jiggle(el, [{ transform: "none" }, { transform: "scale(0.8)" }, { transform: "none" }], 350);
       burst(e.clientX, e.clientY, 10, 35);
-    });
-    // the cursor itself pulses on every click
-    addEventListener("pointerdown", () => {
-      // grow the orb itself (a scale would also multiply its translate and throw it across the screen)
-      if (!reduced && fxOn) {
-        const w = cursor.offsetWidth, big = w * 2.2, f = s => ({ width: s + "px", height: s + "px", margin: `${-s / 2}px 0 0 ${-s / 2}px` });
-        cursor.animate([f(w), f(big), f(w)], { duration: 380, easing: "ease-out" });
-      }
     });
 
     /* ---------- cursor: firefly that drifts after the mouse ---------- */
@@ -678,12 +687,12 @@
     function markAt(kind, c) {
       const r = hash(c * 13.7 + (kind === "near" ? 5 : 77));
       if (kind === "near") return r < 0.22 ? "cottage+lake" : r < 0.42 ? "cottage" : r < 0.6 ? "lake" : null;
-      return r < 0.3 ? "windmill" : r < 0.55 ? "viaduct" : null;
+      return r < 0.24 ? "windmill" : r < 0.42 ? "viaduct" : r < 0.72 ? "city" : null;
     }
     function clearing(kind, wx) {
       const cell = MARK[kind], c = Math.floor(wx / cell), m = markAt(kind, c);
       if (!m || m === "lake") return false;
-      const cx = c * cell + cell * 0.5, half = m === "viaduct" ? cell * 0.16 : m === "windmill" ? 60 : 80;
+      const cx = c * cell + cell * 0.5, half = m === "viaduct" ? cell * 0.16 : m === "city" ? cell * 0.24 : m === "windmill" ? 60 : 80;
       return Math.abs(wx - cx) < half;
     }
     function landmarks(L, li, off, n, t) {
@@ -693,14 +702,30 @@
         if (!m) continue;
         const wx = c * cell + cell * 0.5, x = wx - off;
         if (m.includes("lake")) lake(L, wx + (m === "cottage+lake" ? 260 : 0), off, n, t);
-        if (m.includes("cottage")) cottage(x, L.y(wx), H * 0.045, L.color, (lights.get(c) ?? true) ? n : -1, c);
+        if (m.includes("cottage")) {
+          const h = houses.get(c), s = H * 0.045, gy = L.y(wx);
+          if (h && !h.down && t - h.t0 > 5) { h.down = t; explode(x, gy - s * 0.5, 0.6); }
+          if (h && h.down) {                                      // rubble, still smouldering for a while
+            ctx.fillStyle = "#0e090d"; ctx.beginPath();
+            ctx.moveTo(x - s * 0.95, gy + 4); ctx.lineTo(x - s * 0.5, gy - s * 0.3); ctx.lineTo(x - s * 0.1, gy - s * 0.18);
+            ctx.lineTo(x + s * 0.25, gy - s * 0.42); ctx.lineTo(x + s * 0.4, gy - s * 0.2); ctx.lineTo(x + s * 0.95, gy + 4); ctx.closePath(); ctx.fill();
+            if (t - h.down < 8 && Math.random() < 0.3) emit("smoke", x + (Math.random() - 0.5) * s, gy - s * 0.3, 1, { dir: -Math.PI / 2, spread: 0.4, speed: 25, life: 3, g: -6, size: 4, col: "#3a2d35" });
+            if (t - h.down < 4 && Math.random() < 0.3) emit("fire", x + (Math.random() - 0.5) * s, gy - s * 0.2, 1, { dir: -Math.PI / 2, spread: 0.5, speed: 25, life: 0.6, g: -40, size: 4 });
+          } else {
+            cottage(x, gy, s, h ? "#120a10" : L.color, h ? -1 : n, c);
+            if (h && Math.random() < 0.85) emit("fire", x + (Math.random() - 0.5) * s * 1.4, gy - s * (0.6 + Math.random() * 0.8), 1, { dir: -Math.PI / 2, spread: 0.5, speed: 45, life: 0.8, g: -60, size: 5 });
+            if (h && Math.random() < 0.2) emit("smoke", x, gy - s * 1.4, 1, { dir: -Math.PI / 2, spread: 0.3, speed: 40, life: 3.5, g: -8, size: 5, col: "#2b2026" });
+          }
+        }
         if (m === "windmill") {
           const mill = mills.get(c) || { a: hash(c) * 6, boost: 0 };
           mill.a += frameDt / 1000 * (0.9 + mill.boost); mill.boost *= Math.exp(-frameDt / 1000 * 0.5);
           mills.set(c, mill);
-          windmill(x, L.y(wx), H * 0.07, L.color, mill.a);
+          windmill(x, L.y(wx), H * 0.07, L.color, mill.a, mill.broken);
+          if (mill.broken && Math.random() < 0.15) emit("smoke", x, L.y(wx) - H * 0.07, 1, { dir: -Math.PI / 2, spread: 0.3, speed: 30, life: 3, g: -6, size: 4, col: "#2b2026" });
         }
         if (m === "viaduct") viaduct(L, wx, off, n, t, c);
+        if (m === "city") city(L, wx, off, n, t, c);
       }
     }
     function lake(L, wx, off, n, t) {
@@ -757,13 +782,14 @@
       ctx.drawImage(winImg, wx - s, wy - s, s * 2, s * 2);
       ctx.globalAlpha = 1;
     }
-    function windmill(x, y, s, col, a0) {
+    function windmill(x, y, s, col, a0, broken) {
       if (x < -s * 2 || x > W + s * 2) return;
       ctx.fillStyle = col;
       ctx.beginPath();
       ctx.moveTo(x - s * 0.22, y + 4); ctx.lineTo(x - s * 0.12, y - s); ctx.lineTo(x + s * 0.12, y - s); ctx.lineTo(x + s * 0.22, y + 4);
       ctx.closePath(); ctx.fill();
       const hx = x, hy = y - s * 0.98;
+      if (broken) return;
       ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.5, s * 0.05);
       ctx.beginPath();
       for (let k = 0; k < 4; k++) {
@@ -780,46 +806,120 @@
       }
       ctx.stroke();
     }
+    // a small town: blocks of different heights, lit windows after dark, a radio mast
+    function cityBlocks(c) {
+      const span = MARK.far * 0.44, out = [];
+      let x = -span / 2;
+      for (let k = 0; x < span / 2; k++) {
+        const w = H * (0.018 + hash(c * 31 + k) * 0.022), h = H * (0.025 + hash(c * 17 + k * 3) ** 2 * 0.09);
+        out.push({ k, x, w, h, mast: hash(c * 7 + k) > 0.93 });
+        x += w + H * 0.002;
+      }
+      return out;
+    }
+    function city(L, wx, off, n, t, c) {
+      const span = MARK.far * 0.44;
+      if (wx + span / 2 - off < -20 || wx - span / 2 - off > W + 20) return;
+      const hits = towers.get(c);
+      for (const b of cityBlocks(c)) {
+        const bx = wx + b.x - off, gy = Math.max(L.y(wx + b.x), L.y(wx + b.x + b.w)) + 4;
+        const hit = hits && hits.get(b.k), e = hit ? t - hit : 0;
+        const h = hit ? b.h * Math.max(0.18, 1 - Math.min(1, e / 1.4) ** 2 * 0.82) : b.h;
+        ctx.fillStyle = hit ? "#120a10" : L.color;
+        if (hit && e > 1.4) {                        // rubble heap
+          ctx.beginPath(); ctx.moveTo(bx - b.w * 0.15, gy); ctx.lineTo(bx + b.w * 0.3, gy - h); ctx.lineTo(bx + b.w * 0.7, gy - h * 0.7); ctx.lineTo(bx + b.w * 1.15, gy); ctx.closePath(); ctx.fill();
+          if (e < 7 && Math.random() < 0.08) emit("smoke", bx + b.w / 2, gy - h, 1, { dir: -Math.PI / 2, spread: 0.3, speed: 25, life: 3, g: -6, size: 5, col: "#2b2026" });
+          continue;
+        }
+        ctx.fillRect(bx, gy - h, b.w, h + 2);
+        if (hit) { if (Math.random() < 0.5) emit("dust", bx + Math.random() * b.w, gy - h, 1, { speed: 40, life: 1.2, g: -10, size: 4, col: "#4a3a44" }); continue; }
+        if (b.mast) {
+          ctx.fillRect(bx + b.w / 2 - 0.75, gy - h - H * 0.04, 1.5, H * 0.04);
+          if (Math.sin(t * 3 + c) > 0.4) { ctx.fillStyle = "#ff4a4a"; ctx.fillRect(bx + b.w / 2 - 1.5, gy - h - H * 0.042, 3, 3); }
+        }
+        if (n > 0.15) {                               // windows
+          ctx.fillStyle = `rgba(255,210,140,${(0.9 * n).toFixed(2)})`;
+          const ww = Math.max(1.5, b.w * 0.12), rows = Math.floor(h / (ww * 3)), cols = Math.max(1, Math.floor(b.w / (ww * 2.5)));
+          for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) {
+            if (hash(c * 97 + b.k * 13 + i * 7 + j) > 0.45) continue;
+            ctx.fillRect(bx + (j + 0.5) * b.w / cols - ww / 2, gy - h + ww * 1.5 + i * ww * 3, ww, ww * 1.3);
+          }
+        }
+      }
+    }
+
     function viaduct(L, wx, off, n, t, c) {
       const span = MARK.far * 0.3, a = wx - span / 2, b = wx + span / 2;
-      if (b - off < -20 || a - off > W + 20) return;
+      if (a + 1.9 * span - off < -20 || a - 0.9 * span - off > W + 20) return;   // bridge plus its track and tunnels
       const deck = Math.min(L.y(a), L.y(b)) - H * 0.006, th = H * 0.006;
       const arches = 6, aw = span / arches;
+      const gone = bridges.get(c);
       ctx.fillStyle = L.color;
       ctx.beginPath();
-      ctx.rect(a - off, deck, span, th);
+      for (let k = 0; k < arches; k++) if (!gone || !gone.has(k)) ctx.rect(a - off + k * aw, deck, aw, th);
       for (let k = 0; k <= arches; k++) {
         const px = a - off + k * aw, ground = L.y(a + k * aw) + 4;
-        ctx.rect(px - aw * 0.09, deck, aw * 0.18, ground - deck);
+        const broken = gone && gone.has(k) && gone.has(k - 1);
+        ctx.rect(px - aw * 0.09, broken ? ground - (ground - deck) * 0.35 : deck, aw * 0.18, broken ? (ground - deck) * 0.35 : ground - deck);
       }
       ctx.fill();
       // arch curves between the piers
       ctx.strokeStyle = L.color; ctx.lineWidth = Math.max(1.5, th * 0.8);
       ctx.beginPath();
       for (let k = 0; k < arches; k++) {
+        if (gone && gone.has(k)) continue;
         const x0 = a - off + k * aw + aw * 0.09, x1 = x0 + aw * 0.82;
         ctx.moveTo(x0, deck + th + aw * 0.28); ctx.quadraticCurveTo((x0 + x1) / 2, deck + th - aw * 0.05, x1, deck + th + aw * 0.28);
       }
       ctx.stroke();
-      // a train crosses now and then, windows lit as it gets dark
-      if (!train || train.c !== c) train = { c, p: -0.6, v: 0.11 + hash(c) * 0.05, cars: 4 + Math.floor(hash(c * 1.9) * 4) };
-      train.p += (train.v + (train.boost || 0)) / 60;
-      if (train.boost) { train.boost *= 0.985; if (Math.random() < train.boost * 0.5) emit("spark", a - off + train.p * span, deck, 1, { speed: 80, life: 0.5, g: 300, size: 3 }); }
-      if (train.p > 1.8) train.p = -0.6 - hash(train.p * 99) * 1.5;
-      const carW = aw * 0.55, carH = H * 0.012, gap = carW * 0.08;
-      ctx.save();
-      ctx.beginPath(); ctx.rect(a - off, deck - carH * 2, span, carH * 2); ctx.clip();
-      const head = a - off + train.p * span;
-      ctx.fillStyle = L.color;
+      // a train comes out of a tunnel in the hillside, runs along the track, over the bridge
+      // and into the tunnel on the far side. Windows light up as it gets dark.
+      const PA = -0.9, PB = 1.9, pa = a + PA * span, pb = a + PB * span;
+      const trackY = w => {
+        if (w >= a && w <= b) return deck;
+        const g = L.y(w) - H * 0.003, d = w < a ? a - w : w - b, k = Math.min(1, d / (span * 0.15));
+        return deck + (g - deck) * k;
+      };
+      ctx.strokeStyle = "rgba(0,0,0,0.35)"; ctx.lineWidth = 1;
       ctx.beginPath();
-      for (let k = 0; k < train.cars; k++) ctx.rect(head - k * (carW + gap) - carW, deck - carH, carW, carH);
-      ctx.fill();
-      ctx.fillStyle = `rgba(255,215,150,${(0.25 + 0.75 * n).toFixed(2)})`;
-      for (let k = 0; k < train.cars; k++) {
-        const cx0 = head - k * (carW + gap) - carW;
-        for (let w = 1; w < 6; w++) ctx.fillRect(cx0 + w * carW / 6 - carH * 0.2, deck - carH * 0.7, carH * 0.4, carH * 0.35);
+      for (let w = pa; w <= pb; w += 12) { const sx = w - off; if (sx < -20 || sx > W + 20) continue; ctx.lineTo(sx, trackY(w)); }
+      ctx.stroke();
+      if (!train || train.c !== c) train = { c, p: PA - 0.3, v: 0.11 + hash(c) * 0.05, cars: 4 + Math.floor(hash(c * 1.9) * 4) };
+      if (gone) train.dead = true;                         // no trains over a broken bridge
+      const carW = aw * 0.55, carH = H * 0.012, gap = carW * 0.08;
+      train.boxes = null;
+      if (!train.dead) {
+        train.p += train.v * frameDt / 1000;
+        if (train.p * span - train.cars * (carW + gap) > PB * span) train.p = PA - 0.3 - hash(t) * 1.5;
+        const head = a + train.p * span, boxes = [];
+        for (let k = 0; k < train.cars; k++) {
+          let w1 = head - k * (carW + gap), w0 = w1 - carW;
+          w0 = Math.max(w0, pa); w1 = Math.min(w1, pb);
+          if (w1 <= w0) continue;
+          const x0 = w0 - off, x1 = w1 - off, y0 = trackY(w0), y1 = trackY(w1);
+          if (x1 < -20 || x0 > W + 20) continue;
+          ctx.fillStyle = L.color;
+          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x1, y1 - carH); ctx.lineTo(x0, y0 - carH); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = `rgba(255,215,150,${(0.25 + 0.75 * n).toFixed(2)})`;
+          for (let wi = 1; wi < 6; wi++) {
+            const ww = w1 - carW + wi * carW / 6;
+            if (ww < w0 || ww > w1) continue;
+            const u = (ww - w0) / (w1 - w0 || 1), yy = y0 + (y1 - y0) * u;
+            ctx.fillRect(ww - off - carH * 0.2, yy - carH * 0.7, carH * 0.4, carH * 0.35);
+          }
+          boxes.push([x0, Math.min(y0, y1) - carH, x1, Math.max(y0, y1)]);
+        }
+        train.boxes = boxes;
       }
-      ctx.restore();
+      // tunnel mouths
+      for (const w of [pa, pb]) {
+        const sx = w - off, gy = trackY(w);
+        if (sx < -30 || sx > W + 30) continue;
+        ctx.fillStyle = L.color;
+        ctx.beginPath(); ctx.ellipse(sx, gy + 1, carH * 1.9, carH * 2.1, 0, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = "rgba(4,2,8,0.92)";
+        ctx.beginPath(); ctx.ellipse(sx, gy + 1, carH * 1.3, carH * 1.5, 0, Math.PI, 0); ctx.fill();
+      }
     }
 
     function treeAt(L, li, c) {
@@ -835,6 +935,15 @@
     const treeHit = new Map(), mills = new Map(), lights = new Map();
     const parts = [], waves = [], ripples = [], zips = [], flashes = new Map();
     let flare = 0, frameDt = 16, sunPos = null, moonPos = null, curN = 0, shake = 0;
+    const booms = [], strikes = [], fires = [], craters = [], burnList = [];
+    const houses = new Map(), poles = new Map(), snapped = new Map(), bridges = new Map(), towers = new Map();
+    function explode(x, y, k = 1) {
+      shake = Math.max(shake, 0.7 * k);
+      booms.push({ x, y, k, t0: performance.now() / 1000 });
+      emit("lava", x, y, Math.round(22 * k), { speed: 260 * k, life: 1.1, g: 420, size: 5 });
+      emit("debris", x, y, Math.round(14 * k), { speed: 230 * k, life: 1.6, g: 520, size: 3.5 * k, col: "#140c18" });
+      emit("smoke", x, y, Math.round(9 * k), { dir: -Math.PI / 2, spread: 1.4, speed: 45, life: 3, g: -12, size: 9 * k, col: "#2b2026", stagger: 0.4 });
+    }
     const eruptions = [];
     const lavaImg = sprite(32, 32, m => {
       const g = m.createRadialGradient(16, 16, 0, 16, 16, 16);
@@ -857,8 +966,21 @@
       }
       if (n > 0.35 && sceneT > nx.lanterns) {       // sky lanterns rise from the fields after dark
         const bx = W * (0.15 + Math.random() * 0.7), k = 2 + Math.floor(Math.random() * 4);
-        for (let i = 0; i < k; i++) V.lanterns.push({ x: bx + (Math.random() - 0.5) * 160, y: H * (0.88 + Math.random() * 0.1), vy: -(18 + Math.random() * 16), p: Math.random() * 6, s: 5 + Math.random() * 4 });
+        for (let i = 0; i < k; i++) {
+          const lx = bx + (Math.random() - 0.5) * 160;
+          V.lanterns.push({ x: lx, y: layers[4].y(lx + offOf(4)) + 12 + Math.random() * 20, vy: -(18 + Math.random() * 16), p: Math.random() * 6, s: 4 + Math.random() * 3, age: 0 });
+        }
         nx.lanterns = sceneT + 9 + Math.random() * 10;
+      }
+      if (n > 0.5 && sceneT > (nx.ufo || 20) && !V.ufo) {
+        V.ufo = { x: -60, y: H * (0.12 + Math.random() * 0.15), vx: 70 + Math.random() * 40, p: Math.random() * 6, zap: 0, flee: 0 };
+        nx.ufo = sceneT + 50 + Math.random() * 40;
+      }
+      if (V.ufo) {
+        const u = V.ufo;
+        u.x += (u.vx + u.flee * 900) * s; u.y -= u.flee * 300 * s;
+        if (u.zap) { u.zap -= s; if (u.zap <= 0) { u.zap = 0; u.flee = 1; } }
+        if (u.x > W + 100 || u.y < -80) V.ufo = null;
       }
       if (n > 0.6 && sceneT > nx.bats) {
         const y0 = H * (0.2 + Math.random() * 0.25), k = 4 + Math.floor(Math.random() * 4);
@@ -868,9 +990,9 @@
       const b = V.balloon;
       if (b) {
         b.burn *= Math.exp(-s * 1.2);
-        b.vy += ((b.burn > 0.05 ? -45 : 6) - b.vy) * s * 0.8;
-        b.x += b.vx * s; b.y = Math.max(H * 0.04, b.y + b.vy * s);
-        if (b.x < -120) V.balloon = null;
+        if (b.popped) { b.vy += 260 * s; b.y += b.vy * s; b.x += b.vx * s * 0.5; if (Math.random() < 0.5) emit("smoke", b.x, b.y + H * 0.06, 1, { speed: 10, life: 2, g: -10, size: 5, col: "#2b2026" }); if (b.y > H) V.balloon = null; }
+        else { b.vy += ((b.burn > 0.05 ? -45 : 6) - b.vy) * s * 0.8; b.x += b.vx * s; b.y = Math.max(H * 0.04, b.y + b.vy * s); }
+        if (b && b.x < -120) V.balloon = null;
       }
       for (let i = V.deer.length - 1; i >= 0; i--) {
         const d = V.deer[i];
@@ -880,7 +1002,7 @@
       }
       for (let i = V.lanterns.length - 1; i >= 0; i--) {
         const l = V.lanterns[i];
-        l.y += l.vy * s; l.x += (wind * 12 + Math.sin(t * 0.7 + l.p) * 6) * s;
+        l.y += l.vy * s; l.x += (wind * 12 + Math.sin(t * 0.7 + l.p) * 6) * s; l.age += s;
         if (l.y < -30) V.lanterns.splice(i, 1);
       }
       for (let i = V.bats.length - 1; i >= 0; i--) {
@@ -895,6 +1017,11 @@
       const b = V.balloon;
       if (!b) return;
       const x = b.x, y = b.y + Math.sin(t * 0.8 + b.p) * 4, r = H * 0.035;
+      if (b.popped) {                                 // just the basket, tumbling
+        ctx.save(); ctx.translate(x, y + r * 1.9); ctx.rotate((t - b.popped) * 3);
+        ctx.fillStyle = "#2a1c26"; ctx.fillRect(-r * 0.28, -r * 0.2, r * 0.56, r * 0.4); ctx.restore();
+        return;
+      }
       const lit = 0.55 - n * 0.35;
       const cols = b.hue ? ["#e7a25c", "#b85a4c"] : ["#d6736b", "#7b4f8f"];
       ctx.globalAlpha = 0.95;
@@ -937,12 +1064,30 @@
     function drawLanterns(t) {
       for (const l of V.lanterns) {
         const fl = 0.8 + Math.sin(t * 9 + l.p) * 0.1, s = l.s;
-        ctx.globalAlpha = fl * Math.min(1, l.y / (H * 0.3));
+        ctx.globalAlpha = fl * Math.min(1, l.y / (H * 0.3), l.age / 1.5);
         ctx.drawImage(winImg, l.x - s * 3, l.y - s * 3, s * 6, s * 6);
         ctx.fillStyle = "rgba(255,190,110,0.95)";
         ctx.beginPath(); ctx.moveTo(l.x - s * 0.6, l.y - s); ctx.lineTo(l.x + s * 0.6, l.y - s); ctx.lineTo(l.x + s * 0.45, l.y + s); ctx.lineTo(l.x - s * 0.45, l.y + s); ctx.closePath(); ctx.fill();
       }
       ctx.globalAlpha = 1;
+    }
+    function drawUfo(t) {
+      const u = V.ufo;
+      if (!u) return;
+      const x = u.x, y = u.y + Math.sin(t * 2 + u.p) * 5, r = H * 0.03;
+      if (u.zap > 0) {                                // the beam
+        const gy = layers[3].y(x + offOf(3));
+        ctx.globalAlpha = 0.35 + Math.random() * 0.2; ctx.fillStyle = "rgba(170,255,210,1)";
+        ctx.beginPath(); ctx.moveTo(x - r * 0.3, y + r * 0.2); ctx.lineTo(x + r * 0.3, y + r * 0.2); ctx.lineTo(x + r * 1.2, gy); ctx.lineTo(x - r * 1.2, gy); ctx.closePath(); ctx.fill();
+        ctx.globalAlpha = 1;
+        if (Math.random() < 0.5) emit("spark", x + (Math.random() - 0.5) * r * 2, gy, 2, { speed: 140, life: 0.6, g: 200, size: 4 });
+      }
+      ctx.fillStyle = "#1a1726"; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.28, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = "rgba(170,230,255,0.6)"; ctx.beginPath(); ctx.ellipse(x, y - r * 0.2, r * 0.42, r * 0.35, 0, Math.PI, 0); ctx.fill();
+      for (let k = 0; k < 5; k++) {
+        ctx.fillStyle = Math.sin(t * 8 + k) > 0 ? "#9fffd0" : "#ffd27a";
+        ctx.fillRect(x - r * 0.7 + k * r * 0.35 - 1.5, y - 1.5, 3, 3);
+      }
     }
     function drawBats(t, n) {
       if (!V.bats.length) return;
@@ -955,6 +1100,21 @@
       ctx.stroke();
     }
     function pokeVisitors(x, y, t) {
+      if (train && train.boxes && !train.dead) {
+        for (const [x0, y0, x1, y1] of train.boxes) {
+          if (x > x0 - 6 && x < x1 + 6 && y > y0 - 8 && y < y1 + 6) {
+            for (const [a0, b0, a1, b1] of train.boxes) explode((a0 + a1) / 2, (b0 + b1) / 2, 0.55);
+            train.dead = true; return true;
+          }
+        }
+      }
+      const u = V.ufo;
+      if (u && !u.zap && !u.flee && Math.abs(x - u.x) < H * 0.035 && Math.abs(y - u.y) < H * 0.025) {
+        u.zap = 1.1; u.vx = 0;
+        const gx = u.x, gy = layers[3].y(gx + offOf(3));
+        setTimeout(() => { explode(gx, gy, 1.3); craters.push({ wx: gx + offOf(3), t0: performance.now() / 1000 }); }, 500);
+        return true;
+      }
       for (let i = V.lanterns.length - 1; i >= 0; i--) {
         const l = V.lanterns[i];
         if (Math.hypot(x - l.x, y - l.y) < l.s * 3) {
@@ -969,8 +1129,11 @@
       if (b) {
         const r = H * 0.035, by = b.y + Math.sin(t * 0.8 + b.p) * 4;
         if (((x - b.x) / r) ** 2 + ((y - by) / (r * 1.15)) ** 2 < 1.3 || (Math.abs(x - b.x) < r * 0.4 && y > by + r && y < by + r * 2.2)) {
-          b.burn = 1;
-          emit("spark", b.x, by + r * 1.5, 10, { dir: -Math.PI / 2, spread: 1, speed: 80, life: 0.6, size: 4 });
+          if (b.popped) return true;
+          b.popped = t; b.vy = 0;                     // the envelope bursts, the basket drops
+          emit("debris", b.x, by, 26, { speed: 200, life: 1.8, g: 300, size: 4, col: b.hue ? "#e7a25c" : "#d6736b" });
+          emit("fire", b.x, by, 18, { speed: 140, life: 0.8, size: 6 });
+          booms.push({ x: b.x, y: by, k: 0.6, t0: t });
           return true;
         }
       }
@@ -1009,13 +1172,12 @@
         }
       }
     }
+    // a clicked tree catches fire, shudders, topples and burns away
     function treeAngle(st, t) {
       const e = t - st.t0;
-      if (st.fall) {
-        const p = Math.min(1, e / 0.9);
-        return st.dir * (1.52 * p * p - (p === 1 ? 0 : 0) + (p === 1 ? Math.sin(Math.min(1, (e - 0.9) / 0.3) * Math.PI) * -0.05 : 0));
-      }
-      return e < 1.8 ? Math.sin(e * 17) * 0.13 * Math.exp(-e * 2.6) * st.dir : 0;
+      if (e < 1.1) return Math.sin(e * 30) * 0.05 * st.dir;
+      const p = Math.min(1, (e - 1.1) / 0.8);
+      return st.dir * 1.5 * p * p;
     }
     function emit(kind, x, y, n, o = {}) {
       for (let i = 0; i < n && parts.length < 450; i++) {
@@ -1042,7 +1204,14 @@
         }
         p.vy += p.g * s; p.x += p.vx * s; p.y += p.vy * s; p.rot += p.vr * s;
         if (p.kind === "leaf") { p.vx += (wind * 40 - p.vx) * s * 1.5; if (p.vy > 55) p.vy = 55; }
-        if (p.kind === "lava") {
+        if (p.kind === "fire") {
+          ctx.globalAlpha = Math.min(1, k * 1.5) * (0.75 + Math.random() * 0.25);
+          const r = p.size * (0.5 + k * 0.8);
+          ctx.drawImage(lavaImg, p.x - r, p.y - r, r * 2, r * 2);
+        } else if (p.kind === "debris") {
+          ctx.globalAlpha = Math.min(1, k * 2); ctx.fillStyle = p.col;
+          ctx.beginPath(); ctx.ellipse(p.x, p.y, p.size, p.size * 0.6, p.rot, 0, 6.283); ctx.fill();
+        } else if (p.kind === "lava") {
           ctx.globalAlpha = Math.min(1, k * 1.6);
           const r = p.size * (0.7 + k * 0.6);
           ctx.drawImage(lavaImg, p.x - r, p.y - r, r * 2, r * 2);
@@ -1093,9 +1262,8 @@
       for (const cc of [c, c + 1]) {
         const px = cc * gap - off4, base = L4.y(cc * gap) + 4, top = base - H * 0.2;
         if (Math.abs(x - px) < 16 && y > top - 6 && y < base) {
-          emit("spark", px, top + 8, 26, { speed: 220, life: 0.9, g: 420, size: 5 });
-          flashes.set(cc, t); flashes.set(cc - 1, t);
-          for (const d of [-12, 12]) { zips.push({ c: cc, d, u: 0, dir: 1 }); zips.push({ c: cc - 1, d, u: 1, dir: -1 }); }
+          emit("spark", px, top + 8, 40, { speed: 260, life: 1, g: 420, size: 5 });
+          if (!poles.has(cc)) { poles.set(cc, { t0: t, dir: x < px ? 1 : -1 }); shake = Math.max(shake, 0.4); }
           return;
         }
       }
@@ -1106,15 +1274,18 @@
           if (u < 0 || u > 1) continue;
           const wy = (1 - u) ** 2 * ay + 2 * u * (1 - u) * (ay + H * 0.045) + u * u * by;
           if (Math.abs(y - wy) < 12) {
-            emit("spark", x, wy, 22, { speed: 180, life: 0.8, g: 420, size: 4.5 });
+            emit("spark", x, wy, 30, { speed: 200, life: 0.9, g: 420, size: 4.5 });
             flashes.set(c, t);
             zips.push({ c, d, u, dir: 1 }, { c, d, u, dir: -1 });
+            snapped.set(c, { t0: t, u });                // the line snaps where it was clicked
             return;
           }
         }
       }
       // the near field: a gust through the grass, fireflies scatter, embers rise
       if (y >= L4.y(x + off4) - 6) {
+        fires.push({ wx: x + off4, t0: t });
+        if (fires.length > 6) fires.shift();
         waves.push({ x4: x + off4, xf: x + cam * 13, t0: t });
         if (waves.length > 5) waves.shift();
         for (const f of flies) {
@@ -1122,7 +1293,7 @@
           const dx = f.sx - x, dy = f.sy - y, d = Math.hypot(dx, dy);
           if (d < 260) { const k = (260 - d) / 260 * 420 / (d || 1); f.vx += dx * k; f.vy += dy * k; f.flash = Math.max(f.flash || 0, 0.6); }
         }
-        emit("ember", x, y, 10, { dir: -Math.PI / 2, spread: 1.6, speed: 70, life: 1.8, g: -12, size: 6, jx: 30 });
+        emit("fire", x, y, 14, { dir: -Math.PI / 2, spread: 1.2, speed: 60, life: 0.9, g: -50, size: 6, jx: 30 });
         return;
       }
       // near hills: cottages, lakes, trees
@@ -1134,18 +1305,15 @@
           const T = treeAt(L, li, cc);
           if (!T) continue;
           const tx = T.wx - off, ty = L.y(T.wx), key = li + ":" + cc, st = treeHit.get(key);
-          if (st && st.fall) continue;
+          if (st) continue;
           const inside = Math.abs(x - tx) < T.s * 0.6 + wide && y > ty - T.s * 1.7 - wide && y < ty + 6 + wide;
           const d = Math.abs(x - tx) + Math.abs(y - (ty - T.s * 0.8)) * 0.5;
           if (inside && d < bd) { bd = d; best = { key, tx, ty, T, li }; }
         }
         if (!best) return false;
-        const st = treeHit.get(best.key), dir = x < best.tx ? 1 : -1;
-        const fall = st && t - st.t0 < 2.2;            // a second click while it's still swaying fells it
-        treeHit.set(best.key, { t0: t, dir, fall, wx: best.T.wx, li });
-        const top = best.ty - best.T.s * 1.1;
-        emit("leaf", best.tx, top, fall ? 16 : 9, { speed: 60, life: 2.4, g: 40, size: Math.max(2, best.T.s * 0.08), col: leafCol(), jx: best.T.s * 0.6, jy: best.T.s * 0.5 });
-        if (fall) emit("dust", best.tx + dir * best.T.s * 1.3, best.ty, 10, { speed: 40, life: 1.2, g: -8, size: 4, col: "#b99aa8", delay: 0.8, spread: 3, dir: -Math.PI / 2, jx: best.T.s });
+        const dir = x < best.tx ? 1 : -1;
+        treeHit.set(best.key, { t0: t, dir, wx: best.T.wx, li });
+        emit("spark", x, y, 12, { speed: 120, life: 0.6, g: 200, size: 4 });
         return true;
       };
       for (const cc of [Math.floor((x + off3) / MARK.near), Math.floor((x + off3) / MARK.near) - 1, Math.floor((x + off3) / MARK.near) + 1]) {
@@ -1153,8 +1321,9 @@
         if (!m) continue;
         const wx = cc * MARK.near + MARK.near * 0.5, cx = wx - off3, cy = L3.y(wx), s = H * 0.045;
         if (m.includes("cottage") && Math.abs(x - cx) < s * 0.95 && y > cy - s * 1.45 && y < cy + 6) {
-          lights.set(cc, !(lights.get(cc) ?? true));
-          emit("smoke", cx + s * 0.44, cy - s * 1.3, 8, { dir: -Math.PI / 2, spread: 0.6, speed: 30, life: 2.6, g: -6, size: 3, col: "#c8bfd0", stagger: 1.2 });
+          const h = houses.get(cc);
+          if (!h) houses.set(cc, { t0: t });                     // first click: it catches fire
+          else if (!h.down) { h.down = t; explode(cx, cy - s * 0.5, 0.8); }   // again: it collapses
           return;
         }
         if (m.includes("lake")) {
@@ -1177,18 +1346,44 @@
         const wx = cc * MARK.far + MARK.far * 0.5, cx = wx - off2, gy = L2.y(wx), s = H * 0.07;
         if (m === "windmill" && Math.abs(x - cx) < s * 0.85 && y > gy - s * 1.8 && y < gy + 6) {
           const mill = mills.get(cc) || { a: 0, boost: 0 };
-          mill.boost = Math.min(mill.boost + 7, 22); mills.set(cc, mill);
-          emit("leaf", cx, gy - s, 6, { speed: 90, life: 1.4, size: 2, col: leafCol() });
+          if (mill.broken) return;
+          mill.boost += 9; mills.set(cc, mill);
+          emit("spark", cx, gy - s, 6, { speed: 90, life: 0.6, g: 200, size: 3 });
+          if (mill.boost > 20) {                         // spun too hard: the sails fly off
+            mill.broken = true;
+            for (let k = 0; k < 4; k++) emit("debris", cx, gy - s * 0.98, 3, { dir: mill.a + k * Math.PI / 2, spread: 0.4, speed: 260, life: 2.2, g: 380, size: s * 0.12, col: L2.color });
+            explode(cx, gy - s, 0.5);
+          }
           return;
+        }
+        if (m === "city") {
+          const span = MARK.far * 0.44;
+          if (x > cx - span / 2 && x < cx + span / 2) {
+            for (const b of cityBlocks(cc)) {
+              const bx = cx + b.x, gy2 = Math.max(L2.y(wx + b.x), L2.y(wx + b.x + b.w)) + 4;
+              if (x >= bx - 2 && x <= bx + b.w + 2 && y >= gy2 - b.h - 6 && y <= gy2 + 4) {
+                const hits = towers.get(cc) || new Map();
+                if (!hits.has(b.k)) {
+                  hits.set(b.k, t); towers.set(cc, hits);
+                  explode(bx + b.w / 2, gy2 - b.h * 0.6, 0.7);
+                  // neighbours sometimes go down with it
+                  for (const nb of [b.k - 1, b.k + 1]) if (Math.random() < 0.45 && !hits.has(nb)) setTimeout(() => hits.set(nb, performance.now() / 1000), 350 + Math.random() * 300);
+                }
+                return;
+              }
+            }
+          }
         }
         if (m === "viaduct") {
           const span = MARK.far * 0.3, a = wx - span / 2 - off2, deck = Math.min(L2.y(wx - span / 2), L2.y(wx + span / 2)) - H * 0.006;
           if (x > a && x < a + span && y > deck - H * 0.03 && y < deck + H * 0.08) {
-            if (train && train.c === cc) {
-              if (train.p < -0.1 || train.p > 1.4) train.p = -0.15;
-              train.boost = Math.min((train.boost || 0) + 0.5, 1.2);
+            const gone = bridges.get(cc) || new Set();
+            gone.add(Math.max(0, Math.min(5, Math.floor((x - a) / (span / 6))))); bridges.set(cc, gone);
+            if (train && train.c === cc && train.boxes && train.boxes.length && !train.dead) {
+              for (const [a0, b0, a1, b1] of train.boxes) explode((a0 + a1) / 2, (b0 + b1) / 2, 0.55);
+              train.dead = true;
             }
-            emit("spark", x, deck, 18, { speed: 140, life: 0.7, g: 380, size: 4 });
+            explode(x, deck, 0.9);
             return;
           }
         }
@@ -1219,9 +1414,42 @@
           return;
         }
       }
-      emit("meteor", x, y, 1, { dir: 2.55, spread: 0.2, speed: 650, life: 0.9 });
+      // empty sky: call down a meteor that hits the hills
+      const tx = x - H * 0.25, L3b = layers[3];
+      strikes.push({ x0: x + H * 0.1, y0: y - H * 0.08, x1: tx, y1: L3b.y(tx + offOf(3)), t0: t, wx: tx + offOf(3) });
     }
-    onFxOff = () => { parts.length = 0; eruptions.length = 0; zips.length = 0; waves.length = 0; ripples.length = 0; flashes.clear(); flare = 0; shake = 0; };
+    function drawStrikes(t) {
+      for (let i = strikes.length - 1; i >= 0; i--) {
+        const s = strikes[i], p = (t - s.t0) / 0.55;
+        if (p >= 1) {
+          explode(s.x1, s.y1, 1.4);
+          craters.push({ wx: s.wx, t0: t }); if (craters.length > 6) craters.shift();
+          strikes.splice(i, 1); continue;
+        }
+        const x = s.x0 + (s.x1 - s.x0) * p, y = s.y0 + (s.y1 - s.y0) * p;
+        ctx.strokeStyle = "rgba(255,230,190,0.9)"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - (s.x1 - s.x0) * 0.25, y - (s.y1 - s.y0) * 0.25); ctx.stroke();
+        ctx.drawImage(lavaImg, x - 16, y - 16, 32, 32);
+        if (Math.random() < 0.8) emit("fire", x, y, 1, { speed: 20, life: 0.5, size: 5 });
+      }
+      for (let i = booms.length - 1; i >= 0; i--) {
+        const b = booms[i], e = t - b.t0;
+        if (e > 0.5) { booms.splice(i, 1); continue; }
+        ctx.globalAlpha = 1 - e / 0.5; const r = H * 0.12 * b.k * (0.6 + e * 2);
+        ctx.drawImage(glowImg, b.x - r, b.y - r, r * 2, r * 2);
+        ctx.globalAlpha = 1;
+      }
+    }
+    function drawCraters(L, off, t) {
+      for (const c of craters) {
+        const x = c.wx - off, y = L.y(c.wx), e = t - c.t0;
+        if (x < -100 || x > W + 100) continue;
+        ctx.fillStyle = "#070407"; ctx.beginPath(); ctx.ellipse(x, y + 3, H * 0.04, H * 0.012, 0, 0, 6.283); ctx.fill();
+        if (e < 6) { ctx.globalAlpha = Math.max(0, 1 - e / 6) * 0.8; const g = H * 0.05; ctx.drawImage(lavaImg, x - g, y - g * 0.5, g * 2, g); ctx.globalAlpha = 1; }
+        if (e < 5 && Math.random() < 0.25) emit("smoke", x, y, 1, { dir: -Math.PI / 2, spread: 0.4, speed: 30, life: 3, g: -8, size: 6, col: "#2b2026" });
+      }
+    }
+    onFxOff = () => { parts.length = 0; eruptions.length = 0; zips.length = 0; waves.length = 0; ripples.length = 0; flashes.clear(); flare = 0; shake = 0; strikes.length = 0; booms.length = 0; fires.length = 0; };
     addEventListener("pointerdown", e => {
       if (!running || reduced || useVideo || !fxOn) return;
       if (e.target.closest && e.target.closest("a, button, input, .music, #enter, .name, .loc, .views, .projects, .socials, .fxbtn")) return;
@@ -1275,11 +1503,11 @@
       ctx.setTransform(Q, 0, 0, Q, (Math.random() - 0.5) * shk * Q, (Math.random() - 0.5) * shk * Q);
       while (eruptions.length && t - eruptions[0].t0 > 7) eruptions.shift();
       if (running) updateVisitors(t, dt / 1000, nightAt(sceneT));
-      for (const [k, st] of treeHit) {
-        if (!st.fall && t - st.t0 > 2.4) treeHit.delete(k);
-        else if (st.fall && st.wx - offOf(st.li) < -400) treeHit.delete(k);
-      }
+      for (const [k, st] of treeHit) if (st.wx - offOf(st.li) < -400) treeHit.delete(k);
       while (waves.length && t - waves[0].t0 > 2.5) waves.shift();
+      { const o4 = offOf(4) / 620; for (const m of [poles, snapped]) for (const k of m.keys()) if (k < o4 - 3) m.delete(k); }
+      for (const m of [houses, mills, bridges, towers]) if (m.size > 30) m.clear();
+      while (craters.length && t - craters[0].t0 > 60) craters.shift();
       while (ripples.length && t - ripples[0].t0 > 2.2) ripples.shift();
       wind = Math.sin(t * 0.5) * 0.5 + Math.sin(t * 1.3) * 0.2;
       const n = nightAt(sceneT); curN = n;
@@ -1344,6 +1572,7 @@
       ctx.globalAlpha = 1;
 
       drawBalloon(t, n);
+      drawUfo(t);
 
       // birds now and then
       nextBirds -= dt;
@@ -1370,6 +1599,7 @@
       for (let li = 0; li < layers.length; li++) {
         const L = layers[li];
         const off = cam * L.speed * 10;
+        if (li === 4 && V.lanterns.length) drawLanterns(t);   // they rise from behind the near field
         L.color = mix(L.day, L.night, n);
         ctx.fillStyle = L.color;
         ctx.beginPath();
@@ -1384,18 +1614,33 @@
             const T = treeAt(L, li, c);
             if (!T) continue;
             const sx2 = T.wx - off, ty = L.y(T.wx), st = treeHit.get(li + ":" + c);
-            const a = st ? treeAngle(st, t) : 0;
-            if (a) {                                   // rotate about the trunk's base
-              ctx.save(); ctx.translate(sx2, ty + 2); ctx.rotate(a); ctx.translate(-sx2, -ty - 2);
-              tree(sx2, ty, T.s, T.kind);
-              ctx.restore();
-            } else tree(sx2, ty, T.s, T.kind);
+            if (st) { if (!st.gone) burnList.push({ x: sx2, y: ty, T, st }); continue; }   // drawn on their own, charred
+            tree(sx2, ty, T.s, T.kind);
           }
         }
         ctx.fill();
+        if (burnList.length) {                     // burning trees: black, on fire, then gone
+          for (const b of burnList) {
+            const e = t - b.st.t0, a = treeAngle(b.st, t), fade = e < 2.6 ? 1 : Math.max(0, 1 - (e - 2.6) / 1.2);
+            if (fade <= 0) { b.st.gone = true; continue; }
+            ctx.globalAlpha = fade; ctx.fillStyle = "#0c0709";
+            ctx.save(); ctx.translate(b.x, b.y + 2); ctx.rotate(a); ctx.translate(-b.x, -b.y - 2);
+            ctx.beginPath(); tree(b.x, b.y, b.T.s, b.T.kind); ctx.fill();
+            ctx.restore();
+            ctx.globalAlpha = 1;
+            if (e < 3.2 && Math.random() < 0.7) {
+              const h = b.T.s * (0.3 + Math.random() * 1.1), ang = a - Math.PI / 2;
+              emit("fire", b.x + Math.cos(ang) * h + (Math.random() - 0.5) * b.T.s * 0.5, b.y + Math.sin(ang) * h, 1, { dir: -Math.PI / 2, spread: 0.6, speed: 40, life: 0.7, g: -50, size: 4 + b.T.s * 0.08 });
+            }
+            if (e > 1.85 && e < 1.95) emit("dust", b.x + b.st.dir * b.T.s, b.y, 6, { speed: 40, life: 1, g: -8, size: 4, col: "#4a3a44" });
+          }
+          burnList.length = 0;
+          ctx.fillStyle = L.color;
+        }
         if (li < 2 && eruptions.length) drawEruptions(L, li, off, t);
         if (L.marks) landmarks(L, li, off, n, t);
         if (li === 3 && V.deer.length) drawDeer(L, off, t);
+        if (li === 3 && craters.length) drawCraters(L, off, t);
 
         // haze after the mid mountains for depth (pink at dusk, blue mist at night)
         if (L.haze) {
@@ -1407,6 +1652,21 @@
           ctx.fillStyle = hz; ctx.fillRect(0, horizon - H * 0.06, W, H * 0.18);
         }
 
+        if (L.grass && fires.length) {                // grass fires: spread out both ways, scorch, burn out
+          for (const f of fires) {
+            const e = t - f.t0, rr = Math.min(e * 70, 260), x = f.wx - off;
+            if (e > 9 || x < -400 || x > W + 400) continue;
+            ctx.globalAlpha = Math.min(1, e) * Math.max(0, 1 - e / 9) * 0.55; ctx.fillStyle = "#050305";
+            ctx.beginPath(); ctx.ellipse(x, L.y(f.wx) + 6, rr + 10, 10, 0, 0, 6.283); ctx.fill();
+            ctx.globalAlpha = 1;
+            if (e < 6) for (let k = 0; k < 3; k++) {
+              const fx = f.wx + (Math.random() < 0.5 ? -1 : 1) * rr * (0.75 + Math.random() * 0.25);
+              emit("fire", fx - off, L.y(fx) + 2, 1, { dir: -Math.PI / 2, spread: 0.5, speed: 50, life: 0.8, g: -50, size: 5 + Math.random() * 3 });
+            }
+            if (e < 7 && Math.random() < 0.15) emit("smoke", x + (Math.random() - 0.5) * rr * 2, L.y(f.wx) - 5, 1, { dir: -Math.PI / 2, spread: 0.4, speed: 30, life: 3.5, g: -8, size: 7, col: "#2b2026" });
+          }
+          if (t - fires[0].t0 > 10) fires.shift();
+        }
         if (L.grass) {
           ctx.strokeStyle = L.color; ctx.lineWidth = 1.3;
           ctx.beginPath();
@@ -1428,7 +1688,14 @@
           ctx.strokeStyle = L.color; ctx.lineWidth = 3;
           ctx.beginPath();
           for (let c = c0; c <= c1; c++) {
-            const wx = c * gap, x = wx - off, base = L.y(wx) + 4, top = base - H * 0.2;
+            const wx = c * gap, x = wx - off, base = L.y(wx) + 4, top = base - H * 0.2, pb = poles.get(c);
+            if (pb) {                                     // snapped pole: topples over
+              const a = pb.dir * 1.25 * Math.min(1, ((t - pb.t0) / 0.7) ** 2), len = H * 0.2;
+              const ex = x + Math.sin(a) * len, ey = base - Math.cos(a) * len;
+              ctx.moveTo(x, base); ctx.lineTo(ex, ey);
+              tops.push([ex, ey, c, true]);
+              continue;
+            }
             ctx.moveTo(x, base); ctx.lineTo(x, top);
             ctx.moveTo(x - 14, top + 8); ctx.lineTo(x + 14, top + 8);
             tops.push([x, top + 8, c]);
@@ -1436,13 +1703,23 @@
           ctx.stroke();
           ctx.lineWidth = 0.9; ctx.strokeStyle = "rgba(19,12,27,0.75)";
           ctx.beginPath();
+          const dangle = [];
           for (let i = 0; i < tops.length - 1; i++) {
-            const [ax, ay] = tops[i], [bx, by] = tops[i + 1];
+            const [ax, ay, ca, fa] = tops[i], [bx, by, cb, fb] = tops[i + 1], sn = snapped.get(ca);
+            if (fa || fb || sn) {                         // broken span: both ends hang down to the ground
+              const u = sn ? sn.u : 0.5, g = L.y(ca * gap + gap * u) + 2;
+              for (const d of [-12, 12]) {
+                if (!fa) { ctx.moveTo(ax + d, ay); ctx.quadraticCurveTo(ax + d + (bx - ax) * u * 0.4, ay + H * 0.02, ax + d + (bx - ax) * u * 0.55, g); dangle.push([ax + d + (bx - ax) * u * 0.55, g]); }
+                if (!fb) { ctx.moveTo(bx + d, by); ctx.quadraticCurveTo(bx + d - (bx - ax) * (1 - u) * 0.4, by + H * 0.02, bx + d - (bx - ax) * (1 - u) * 0.55, g); dangle.push([bx + d - (bx - ax) * (1 - u) * 0.55, g]); }
+              }
+              continue;
+            }
             for (const d of [-12, 12]) {
               ctx.moveTo(ax + d, ay); ctx.quadraticCurveTo((ax + bx) / 2 + d, ay + H * 0.045, bx + d, by);
             }
           }
           ctx.stroke();
+          for (const [dx, dy] of dangle) if (Math.random() < 0.04) emit("spark", dx, dy, 3, { speed: 90, life: 0.4, g: 300, size: 3 });
           // clicked spans glow for a moment, and a spark runs along the wire
           const tn = performance.now() / 1000;
           for (let i = 0; i < tops.length - 1; i++) {
@@ -1487,7 +1764,7 @@
       }
       ctx.globalAlpha = 1;
 
-      drawLanterns(t);
+      drawStrikes(t);
       drawBats(t, n);
       drawParts(dt);
 
