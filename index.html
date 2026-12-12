@@ -256,6 +256,8 @@
       display: grid; place-items: center;
       opacity: 0; transition: opacity 0.8s 0.7s, background 0.2s;
     }
+    .achbtn { display: none; }
+    body.has-ach .achbtn { display: grid; }
     body.entered .achbtn { opacity: 1; }
     body.fx-off .achbtn, body.fx-off .achpanel { display: none; }
     .achbtn:hover, .achbtn[aria-expanded="true"] { background: rgba(255, 255, 255, 0.24); }
@@ -281,8 +283,7 @@
     .achhead { display: flex; justify-content: space-between; align-items: baseline; }
     .achhead b { font-size: 15px; font-weight: 700; text-shadow: 0 0 7px rgba(255,255,255,0.6); }
     .achhead span { font-size: 12.5px; font-weight: 500; opacity: 0.8; }
-    .achbar { height: 3px; border-radius: 3px; background: rgba(255,255,255,0.25); margin: 10px 0 8px; overflow: hidden; }
-    .achbar i { display: block; height: 100%; background: #fff; border-radius: 3px; transition: width 0.5s; }
+    .achhead { margin-bottom: 8px; }
     .achpanel ul { list-style: none; display: flex; flex-direction: column; gap: 2px; }
     .achpanel li { display: flex; align-items: center; gap: 10px; padding: 6px 4px; border-radius: 8px; }
     .achpanel li svg { width: 16px; height: 16px; flex-shrink: 0; fill: rgba(255,255,255,0.3); }
@@ -377,7 +378,6 @@
   </button>
   <div class="achpanel" id="achPanel" role="dialog" aria-label="Achievements" hidden>
     <div class="achhead"><b>Achievements</b><span id="achTotal"></span></div>
-    <div class="achbar"><i id="achFill"></i></div>
     <ul id="achList"></ul>
   </div>
 
@@ -1094,24 +1094,19 @@
     // the tab: everything found so far, and how close you are on the rest (unfound ones stay secret until you start on them)
     const achBtn = document.getElementById("achbtn"), achPanel = document.getElementById("achPanel");
     const STAR = '<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z"/></svg>';
+    // only what has been earned is ever shown: no locked rows, no totals, and no tab until the first one
     function renderAch() {
-      const WEAPON = ["meteor", "nuke", "life"];
-      const keys = Object.keys(ACH).filter(k => armed || achState.got[k] || !WEAPON.includes(k)), found = keys.filter(k => achState.got[k]).length;
+      const keys = Object.keys(ACH).filter(k => achState.got[k]), found = keys.length;
+      document.body.classList.toggle("has-ach", found > 0);
       document.getElementById("achCount").textContent = found ? found : "";
-      document.getElementById("achTotal").textContent = `${found} of ${keys.length}`;
-      document.getElementById("achFill").style.width = (found / keys.length * 100) + "%";
+      document.getElementById("achTotal").textContent = `${found} found`;
       const list = document.getElementById("achList"); list.textContent = "";
-      const order = [...keys].sort((a, b) => (achState.got[b] ? 2 : achState.n[b] ? 1 : 0) - (achState.got[a] ? 2 : achState.n[a] ? 1 : 0));
-      for (const k of order) {
-        const [goal, name, line] = ACH[k], got = !!achState.got[k], n = achState.n[k] || 0;
-        const li = document.createElement("li"); if (got) li.className = "got";
-        li.innerHTML = STAR;
+      for (const k of keys) {
+        const [, name, line] = ACH[k];
+        const li = document.createElement("li"); li.className = "got"; li.innerHTML = STAR;
         const sp = document.createElement("span"), b = document.createElement("b"), sm = document.createElement("small");
-        b.textContent = got || n ? name : "???";
-        sm.textContent = got ? "You " + line + "." : n ? "Keep going…" : "Not found yet";
-        sp.append(b, sm); li.append(sp);
-        if (!got && goal > 1 && n) li.append(Object.assign(document.createElement("em"), { textContent: `${n}/${goal}` }));
-        list.append(li);
+        b.textContent = name; sm.textContent = "You " + line + ".";
+        sp.append(b, sm); li.append(sp); list.append(li);
       }
     }
     const setAchOpen = open => { achPanel.hidden = !open; achBtn.setAttribute("aria-expanded", open); if (open) renderAch(); };
@@ -1123,10 +1118,9 @@
       if (achBusy || !achQueue.length) return;
       achBusy = true;
       const k = achQueue.shift(), d = ACH[k], el = document.getElementById("ach");
-      const vis = Object.keys(ACH).filter(k => armed || achState.got[k] || !["meteor", "nuke", "life"].includes(k));
-      const found = vis.filter(k => achState.got[k]).length, all = vis.length;
+      const found = Object.keys(achState.got).length;
       document.getElementById("achName").innerHTML = "";
-      document.getElementById("achName").append(d[1], Object.assign(document.createElement("em"), { textContent: `${found}/${all}` }));
+      document.getElementById("achName").append(d[1], Object.assign(document.createElement("em"), { textContent: `${found} found` }));
       document.getElementById("achLine").textContent = "You " + d[2] + ".";
       el.classList.add("show");
       setTimeout(() => { el.classList.remove("show"); setTimeout(() => { achBusy = false; showAch(); }, 500); }, 3400);
