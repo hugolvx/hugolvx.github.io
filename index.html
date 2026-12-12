@@ -52,7 +52,11 @@
     .music.playing .eq { display: flex; }
     .music.playing .note { display: none; }
     .music .info { display: flex; flex-direction: column; gap: 5px; padding-right: 14px; min-width: 0; }
-    .music .song { font-size: 12.5px; font-weight: 500; white-space: nowrap; opacity: 0.9; }
+    .music .song { font-size: 12.5px; font-weight: 500; white-space: nowrap; opacity: 0.9; overflow: hidden; text-overflow: ellipsis; }
+    .music .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 170px; }
+    .music .next { width: 18px; height: 18px; flex-shrink: 0; opacity: 0.75; transition: opacity 0.2s; }
+    .music .next:hover { opacity: 1; }
+    .music .next svg { width: 13px; height: 13px; fill: #fff; }
     .music input {
       -webkit-appearance: none; appearance: none;
       width: 170px; height: 3px; border-radius: 3px;
@@ -208,15 +212,18 @@
   </div>
   <div class="cursor" id="cursor"></div>
 
-  <!-- music: song file in the repo named music.mp3 -->
-  <audio id="audio" src="music.mp3" preload="auto" loop></audio>
+  <!-- music: playlist of songs in the repo root (see TRACKS in the script) -->
+  <audio id="audio" src="music.mp3" preload="auto"></audio>
   <div class="music" id="music">
     <button id="toggle" aria-label="Play music">
       <svg class="note" viewBox="0 0 24 24"><path d="M9 3v10.55A4 4 0 1 0 11 17V7h6V3H9z"/></svg>
       <span class="eq"><i></i><i></i><i></i><i></i></span>
     </button>
     <div class="info">
-      <span class="song">I Just - O'Flynn</span>
+      <span class="row">
+        <span class="song" id="song">I Just - O'Flynn</span>
+        <button class="next" id="next" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M5 5v14l9-7zM15 5h3v14h-3z"/></svg></button>
+      </span>
       <input type="range" id="volume" min="0" max="1" step="0.01" value="0.5" aria-label="Volume">
     </div>
   </div>
@@ -274,8 +281,13 @@
       .then(d => { viewsEl.textContent = Number(d.value).toLocaleString(); try { sessionStorage.setItem("counted", "1"); } catch {} })
       .catch(() => {});
 
-    /* ---------- music: starts ~15s in ---------- */
-    const START_AT = 15, VOLUME = 0.5;
+    /* ---------- music: a small playlist; the first song starts ~15s in ---------- */
+    const TRACKS = [
+      { src: "music.mp3",  title: "I Just - O'Flynn", start: 15 },
+      { src: "kairos.mp3", title: "Kairos - O'Flynn", start: 0 },
+    ];
+    let track = 0, failed = 0;
+    const START_AT = TRACKS[0].start, VOLUME = 0.5;
     const audio = document.getElementById("audio");
     const music = document.getElementById("music");
     const toggle = document.getElementById("toggle");
@@ -335,7 +347,28 @@
       else audio.pause();
     });
     vol.addEventListener("input", () => { target = +vol.value; audio.volume = target; });
-    audio.addEventListener("error", () => { music.style.display = "none"; });
+    const songEl = document.getElementById("song");
+    function playTrack(i) {
+      track = (i + TRACKS.length) % TRACKS.length;
+      audio.src = TRACKS[track].src;
+      songEl.textContent = TRACKS[track].title;
+      seekedOnce = true;                      // only the very first play jumps to ~15s
+      audio.volume = target;
+      if (started) audio.play().catch(() => {});
+    }
+    audio.addEventListener("ended", () => playTrack(track + 1));   // play through, then loop the list
+    audio.addEventListener("playing", () => { failed = 0; });
+    document.getElementById("next").addEventListener("click", e => {
+      e.stopPropagation();
+      started = true; music.classList.remove("waiting");
+      playTrack(track + 1);
+      audio.play().catch(() => {});
+    });
+    // a missing file skips to the next song; the player hides only if none work
+    audio.addEventListener("error", () => {
+      if (++failed >= TRACKS.length) { music.style.display = "none"; return; }
+      playTrack(track + 1);
+    });
 
     /* ---------- cursor: firefly that drifts after the mouse ---------- */
     const cursor = document.getElementById("cursor");
