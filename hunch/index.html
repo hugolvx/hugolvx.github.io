@@ -86,9 +86,9 @@ h3{font-size:14px;font-weight:700;color:var(--soft);margin:24px 0 8px}
 <p class="note" id="meta" style="margin:0 0 6px;font-weight:600"></p>
 <p class="q">Six quick questions. Before you find out if you're right, guess what percentage of players got each one.</p>
 <button class="btn" id="go">Play today's Hunch</button>
-<button class="btn alt" id="pr">Practice round</button>
+<button class="btn alt" id="pr">Unlimited mode</button>
 <button class="link" id="hw">How to play, scoring and rewards</button>
-<p class="note">Prototype: crowd percentages, answer splits and guess spreads are sample data until real players exist.</p>
+<p class="note">Unlimited mode: keep answering, one question after another, and stop whenever you like. Crowd percentages are estimates until real players exist.</p>
 </div>
 
 <style>
@@ -313,40 +313,102 @@ details[open] summary::before{transform:rotate(90deg)}
 {
 // [question, [correct, ...wrong (most tempting first)], % correct, fact]
 const Q=[
-["Which planet has the most known moons?",["Saturn","Jupiter","Uranus","Neptune"],38,"Saturn has more than 270 confirmed moons, far more than Jupiter."],
-["What is the national animal of Scotland?",["Unicorn","Red deer","Golden eagle","Highland cow"],41,"The unicorn has appeared on Scotland's royal coat of arms for centuries."],
+["Which planet has the most known moons?",["Saturn","Jupiter","Uranus","Neptune"],31,"Saturn has more than 270 confirmed moons, far more than Jupiter."],
+["What is the national animal of Scotland?",["Unicorn","Red deer","Golden eagle","Highland cow"],36,"The unicorn has appeared on Scotland's royal coat of arms for centuries."],
 ["How many hearts does an octopus have?",["3","2","1","8"],62,"Two hearts pump blood through the gills and a third pumps it round the body. Their blood is blue."],
 ["Counting its overseas territories, which country spans the most time zones?",["France","Russia","USA","China"],14,"Thanks to its overseas territories, France covers 12 time zones, or 13 counting its Antarctic claim."],
 ["Which letter appears in no US state name?",["Q","Z","X","J"],27,"J is in New Jersey, X in Texas and Z in Arizona. Q is the only letter that never appears."],
-["What is the largest desert on Earth?",["Antarctic","Sahara","Arabian","Gobi"],45,"Deserts are defined by low rainfall, not heat, and Antarctica gets very little."],
+["What is the largest desert on Earth?",["Antarctic","Sahara","Arabian","Gobi"],29,"Deserts are defined by low rainfall, not heat, and Antarctica gets very little."],
 ["In which year did the Berlin Wall fall?",["1989","1991","1987","1985"],78,"The wall opened on 9 November 1989. Germany reunified the following year."],
-["What colour is a polar bear's skin?",["Black","White","Pink","Grey"],49,"Black skin soaks up heat. The fur isn't really white either: each hair is translucent."],
+["What colour is a polar bear's skin?",["Black","White","Pink","Grey"],41,"Black skin soaks up heat. The fur isn't really white either: each hair is translucent."],
 ["Which element has the chemical symbol K?",["Potassium","Krypton","Calcium","Phosphorus"],71,"K comes from kalium, potassium's Latin name. Krypton is Kr."],
 ["Who painted The Persistence of Memory?",["Salvador Dalí","René Magritte","Pablo Picasso","Joan Miró"],66,"Dalí painted his famous melting clocks in 1931."],
 ["What is the smallest country in the world by area?",["Vatican City","Monaco","San Marino","Liechtenstein"],84,"Vatican City covers less than half a square kilometre."],
 ["How many bones does an adult human have?",["206","212","198","186"],73,"Babies are born with around 300 bones. Many fuse together as they grow."],
-["Botanically, which of these is a berry?",["Banana","Strawberry","Raspberry","Cherry"],33,"Bananas are true berries. Strawberries and raspberries are not."],
+["Botanically, which of these is a berry?",["Banana","Strawberry","Raspberry","Cherry"],38,"Bananas are true berries. Strawberries and raspberries are not."],
 ["What is the capital of Australia?",["Canberra","Sydney","Melbourne","Perth"],80,"Canberra was built as a compromise between rivals Sydney and Melbourne."],
 ["Which ocean is the Bermuda Triangle in?",["Atlantic","Pacific","Indian","Arctic"],88,"It lies in the western North Atlantic, roughly between Miami, Bermuda and Puerto Rico."],
 ["What does the D in D-Day stand for?",["Day","Defence","Destiny","Deliverance"],22,"Military planners used D-Day simply to mean the day an operation starts."],
 ["What is the longest river in Europe?",["Volga","Danube","Rhine","Dnieper"],31,"The Volga runs about 3,500 km through Russia to the Caspian Sea."],
 ["How many players does a rugby union team have on the field?",["15","13","11","12"],58,"Union has 15 players a side. Rugby league has 13."],
-["Which language has the most native speakers?",["Mandarin Chinese","English","Spanish","Hindi"],76,"Mandarin leads on native speakers. English comes top once you count second-language speakers."],
+["Which language has the most native speakers?",["Mandarin Chinese","English","Spanish","Hindi"],69,"Mandarin leads on native speakers. English comes top once you count second-language speakers."],
 ["In which year did the Titanic sink?",["1912","1915","1905","1921"],81,"The Titanic sank on 15 April 1912, on its first voyage."],
 ["Which country gave the Statue of Liberty to the USA?",["France","United Kingdom","Netherlands","Spain"],89,"The statue was a gift from the people of France and was dedicated in 1886."],
 ["Mount Everest sits on the border of Nepal and which country?",["China","India","Bhutan","Pakistan"],52,"The Nepal–China border runs right over the summit."],
 ["What is the most abundant gas in Earth's atmosphere?",["Nitrogen","Oxygen","Carbon dioxide","Argon"],64,"Nitrogen makes up about 78% of the air. Oxygen is about 21%."],
 ["Who wrote Pride and Prejudice?",["Jane Austen","Charlotte Brontë","Emily Brontë","George Eliot"],86,"Jane Austen published it in 1813."],
-["Which is the only mammal capable of true flight?",["Bat","Flying squirrel","Sugar glider","Colugo"],87,"Flying squirrels, sugar gliders and colugos can only glide."],
+["Which is the only mammal capable of true flight?",["Bat","Flying squirrel","Sugar glider","Colugo"],82,"Flying squirrels, sugar gliders and colugos can only glide."],
 ["How many sides does a dodecagon have?",["12","10","20","14"],54,"Dodeca- comes from the Greek for twelve."],
 ["Which planet rotates on its side?",["Uranus","Saturn","Neptune","Venus"],44,"Uranus is tilted about 98°, so it rolls round the Sun on its side."],
 ["What is the currency of Switzerland?",["Swiss franc","Euro","Swiss mark","Krone"],77,"Switzerland isn't in the EU and has kept its own currency."],
 ["Which blood type is the universal red-cell donor?",["O negative","AB positive","O positive","A negative"],59,"O-negative red cells lack the A, B and RhD antigens, so almost anyone can receive them in an emergency."],
 ["Which country has the most islands?",["Sweden","Indonesia","Philippines","Norway"],12,"By most counts Sweden has over 260,000 islands, more than any other country."],
 ["What is a group of crows called?",["A murder","A parliament","A conspiracy","A colony"],69,"A parliament is owls. A conspiracy is ravens."],
-["What is the largest organ of the human body?",["Skin","Liver","Brain","Lungs"],57,"The liver is the largest internal organ, but skin is the largest overall."],
+["What is the largest organ of the human body?",["Skin","Liver","Brain","Lungs"],68,"The liver is the largest internal organ, but skin is the largest overall."],
 ["Which is the oldest university in the English-speaking world?",["Oxford","Cambridge","St Andrews","Harvard"],61,"Teaching at Oxford goes back to at least 1096."],
 ["How many minutes are in a full week?",["10,080","8,640","12,000","9,360"],47,"7 days × 24 hours × 60 minutes = 10,080."]
+];
+
+// Hand-picked daily sets, keyed by day number (0 = 12 Dec 2026). Same order for everyone.
+// [question, [correct, ...wrong (most tempting first)], % correct, fact, wrong-answer weights]
+// % correct are calibrated estimates (common misconceptions pull traps below 25%), not real play data yet.
+const DAILY={
+0:[ // Sat 12 Dec
+["What is the hardest natural substance on Earth?",["Diamond","Quartz","Granite","Obsidian"],86,"Diamond scores 10 on the Mohs scale. Quartz is a 7.",[50,30,20]],
+["Which planet is the hottest?",["Venus","Mercury","Mars","Jupiter"],41,"Mercury is closer to the Sun, but Venus's thick carbon dioxide atmosphere traps heat. Its surface is around 465 °C.",[82,12,6]],
+["How many time zones does China officially use?",["1","5","3","4"],38,"China spans about five geographic time zones but runs on Beijing time everywhere.",[55,25,20]],
+["Who composed the music for The Nutcracker ballet?",["Tchaikovsky","Rachmaninoff","Stravinsky","Prokofiev"],67,"Tchaikovsky's Nutcracker premiered in St Petersburg in December 1892.",[40,35,25]],
+["Which country has the longest coastline?",["Canada","Russia","Australia","Norway"],34,"Canada's coastline is over 200,000 km, thanks to its thousands of Arctic islands.",[48,34,18]],
+["What colour is an aircraft's \"black box\" flight recorder?",["Orange","Black","Red","Yellow"],47,"Flight recorders are painted bright orange so they're easier to find after a crash.",[62,20,18]]
+],
+1:[ // Sun 13 Dec
+["Which saint is celebrated in Sweden on 13 December with candlelit crowns?",["St Lucia","St Nicholas","St Stephen","St Andrew"],44,"Lucia processions are led by a girl wearing a crown of candles, bringing light to the darkest time of year.",[55,25,20]],
+["Which country has the most pyramids?",["Sudan","Egypt","Mexico","Peru"],19,"Sudan has around 200 to 255 Nubian pyramids. Egypt has about 120.",[74,19,7]],
+["Which gas do plants take in from the air to make food?",["Carbon dioxide","Oxygen","Nitrogen","Hydrogen"],88,"Plants take in carbon dioxide and release oxygen during photosynthesis.",[72,20,8]],
+["What is the capital of Canada?",["Ottawa","Toronto","Montreal","Vancouver"],65,"Queen Victoria chose Ottawa in 1857, partly as a compromise between English and French Canada.",[58,24,18]],
+["Roughly how long does sunlight take to reach Earth?",["About 8 minutes","About 8 seconds","About 3 minutes","About 1 hour"],56,"Light covers the 150 million km in about 8 minutes 20 seconds.",[40,34,26]],
+["What is the most common letter in English text?",["E","A","T","S"],62,"E makes up about 12% of letters in typical English text. T is second.",[45,32,23]]
+],
+2:[ // Mon 14 Dec
+["On average over time, which planet is closest to Earth?",["Mercury","Venus","Mars","Jupiter"],11,"Venus gets closest at its nearest point, but it spends long stretches on the far side of the Sun. Averaged over time, Mercury is nearest. It's actually the closest planet to every other planet too.",[76,21,3]],
+["What is the chemical symbol for gold?",["Au","Ag","Go","Gd"],80,"Au comes from aurum, Latin for gold. Ag is silver.",[52,30,18]],
+["What is the main language spoken in Brazil?",["Portuguese","Spanish","French","Italian"],85,"Brazil was a Portuguese colony. It has more Portuguese speakers than Portugal, by about 20 times.",[86,8,6]],
+["How many keys are on a standard piano?",["88","76","92","64"],53,"52 white keys and 36 black ones. The 88-key layout became standard in the 1880s.",[40,34,26]],
+["Which scientist was offered the presidency of Israel in 1952?",["Albert Einstein","J. Robert Oppenheimer","Sigmund Freud","Niels Bohr"],52,"Einstein declined, saying he lacked the aptitude and experience to deal with people.",[42,33,25]],
+["What is the longest bone in the human body?",["Femur","Tibia","Humerus","Fibula"],72,"The thigh bone is about a quarter of your height.",[50,33,17]]
+],
+3:[ // Tue 15 Dec
+["Roughly how many Earths could fit inside the Sun?",["About 1.3 million","About 100,000","About 1 billion","About 1,000"],37,"The Sun's diameter is about 109 times Earth's, and 109 cubed is about 1.3 million.",[45,30,25]],
+["Which country drinks the most coffee per person?",["Finland","Italy","Brazil","USA"],27,"Finns get through about 12 kg of coffee per person a year, more than anyone else.",[45,30,25]],
+["What does DNA stand for?",["Deoxyribonucleic acid","Deoxyribose nitrogen acid","Dynamic nucleic acid","Dinucleotide acid"],73,"DNA's structure was described in 1953, building on Rosalind Franklin's X-ray images.",[45,30,25]],
+["Which is the most visited art museum in the world?",["The Louvre","The Met","Vatican Museums","British Museum"],66,"The Louvre gets around 9 million visitors a year.",[36,34,30]],
+["Which country has more lakes than the rest of the world combined?",["Canada","Finland","Russia","USA"],40,"Canada has around 880,000 lakes, over 60% of the world's total.",[52,32,16]],
+["Roughly what share of Earth's water is fresh water?",["About 3%","About 10%","About 20%","About 30%"],45,"About 97% is salty sea water, and most of the fresh water is locked in ice.",[48,30,22]]
+]
+};
+
+// Unlimited mode: play these one after another until you stop. Unseen questions come first.
+const UNL=[
+["What is the fastest land animal?",["Cheetah","Lion","Greyhound","Pronghorn"],92,"Cheetahs can hit about 110 km/h, but only in short bursts.",[40,32,28]],
+["Which country has the largest population?",["India","China","USA","Indonesia"],60,"India overtook China in 2023, according to UN estimates.",[90,6,4]],
+["What is the smallest bone in the human body?",["Stapes (in the ear)","Little toe bone","Coccyx","Hyoid"],57,"The stapes, or stirrup, is about 3 mm long.",[45,30,25]],
+["Which metal is liquid at room temperature?",["Mercury","Gallium","Lead","Tin"],80,"Gallium melts at 30 °C, so it melts in your hand, but mercury is already liquid.",[55,25,20]],
+["Which instrument usually has 47 strings and 7 pedals?",["Harp","Piano","Harpsichord","Zither"],56,"The pedals on a concert harp change the pitch of all the strings of one note at once.",[42,33,25]],
+["What is the capital of Turkey?",["Ankara","Istanbul","Izmir","Antalya"],60,"Ankara became the capital in 1923. Istanbul is the biggest city.",[82,11,7]],
+["Which planet takes the longest to spin once on its axis?",["Venus","Jupiter","Mercury","Neptune"],28,"Venus takes 243 Earth days to turn once, longer than its 225-day year.",[45,35,20]],
+["Which bird lays the largest eggs?",["Ostrich","Emu","Albatross","Emperor penguin"],85,"An ostrich egg weighs about 1.4 kg, as much as two dozen hen's eggs.",[52,26,22]],
+["Who was the first woman to win a Nobel Prize?",["Marie Curie","Rosalind Franklin","Mother Teresa","Ada Lovelace"],77,"Marie Curie won physics in 1903 and chemistry in 1911.",[40,35,25]],
+["What is the largest species of shark?",["Whale shark","Great white","Basking shark","Tiger shark"],69,"Whale sharks can reach about 18 m, and they eat plankton.",[65,25,10]],
+["What is a baby kangaroo called?",["Joey","Kit","Cub","Calf"],86,"Joeys are born about the size of a jellybean and crawl into the pouch.",[40,35,25]],
+["What are Saturn's rings mostly made of?",["Ice","Rock","Dust","Gas"],43,"The rings are more than 90% water ice, from tiny grains to house-sized chunks.",[45,35,20]],
+["How many players does a basketball team have on court?",["5","6","7","4"],80,"Five a side, the same since the early days of the game.",[45,30,25]],
+["Which country is Machu Picchu in?",["Peru","Mexico","Bolivia","Chile"],83,"The Inca citadel was built in the 1400s, high in the Andes.",[45,35,20]],
+["What is the longest river in Africa?",["Nile","Congo","Niger","Zambezi"],85,"The Nile runs about 6,650 km. The Congo is the deepest river in the world.",[62,23,15]],
+["Which vitamin does your skin make in sunlight?",["Vitamin D","Vitamin C","Vitamin A","Vitamin B12"],84,"UVB light turns a form of cholesterol in your skin into vitamin D.",[50,30,20]],
+["Which country is Timbuktu in?",["Mali","Morocco","Niger","Egypt"],41,"Timbuktu was a great centre of Islamic learning in the 1400s and 1500s.",[40,32,28]],
+["At what temperature does water boil at sea level, in Fahrenheit?",["212 °F","180 °F","100 °F","200 °F"],58,"32 °F is freezing and 212 °F is boiling, 180 degrees apart.",[40,35,25]],
+["Which animal has fingerprints almost identical to a human's?",["Koala","Chimpanzee","Gorilla","Orangutan"],25,"Koala prints are so close to ours that even under a microscope they're hard to tell apart.",[60,25,15]],
+["What is the most common blood type worldwide?",["O positive","A positive","B positive","AB negative"],46,"Around 4 in 10 people worldwide are O positive. AB negative is the rarest.",[60,28,12]]
 ];
 const $=s=>document.querySelector(s),stage=$('#stage'),crowd=$('#crowd'),fx=$('#fx');
 crowd.innerHTML=Array.from({length:100},(_,i)=>`<span class="p" style="--i:${i}"></span>`).join('');
@@ -407,12 +469,14 @@ function confetti(n){
 }
 
 // Sample data until real players exist: answer split and everyone's crowd guesses
-function split(o,pct){const rem=100-pct,w=[.55,.28];const a=Math.round(rem*w[0]),b=Math.round(rem*w[1]);const d={};d[o[0]]=pct;d[o[1]]=a;d[o[2]]=b;d[o[3]]=rem-a-b;return d}
+function split(o,pct,ww){const rem=100-pct,t=ww?ww[0]+ww[1]+ww[2]:100,w=ww?[ww[0]/t,ww[1]/t]:[.55,.28];const a=Math.round(rem*w[0]),b=Math.round(rem*w[1]);const d={};d[o[0]]=pct;d[o[1]]=a;d[o[2]]=b;d[o[3]]=rem-a-b;return d}
 function sample(a,seed){const r=rng(seed),m=a+(50-a)*.35,out=[];for(let i=0;i<400;i++){const u=Math.max(1e-9,r()),v=r(),z=Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);out.push(Math.max(0,Math.min(100,Math.round(m+z*17))))}return out}
-function build(seed){
-  const r=rng(seed),pr=rng((seed^S.pid)>>>0);
-  return shuffle(Q,r).slice(0,6).map(([q,o,pct,fact],i)=>{const opts=shuffle(o,pr);return{q,opts,ans:opts.indexOf(o[0]),pct,fact,dist:split(o,pct),guesses:sample(pct,seed+i*101)}});
+function mk(list,seed){
+  const pr=rng((seed^S.pid)>>>0);
+  return list.map(([q,o,pct,fact,w],i)=>{const opts=shuffle(o,pr);return{q,opts,ans:opts.indexOf(o[0]),pct,fact,dist:split(o,pct,w),guesses:sample(pct,seed+i*101)}});
 }
+function build(seed){return mk(DAILY[day]||shuffle(Q,rng(seed)).slice(0,6),seed)}
+function buildUnl(seed){const r=rng(seed),seen=S.useen||[],a=shuffle(UNL,r);return mk([...a.filter(x=>!seen.includes(x[0])),...a.filter(x=>seen.includes(x[0]))],seed)}
 
 // Scoring
 function readPts(d){return Math.round(d<=5?50-d:d<=25?45-(d-5)*2:Math.max(0,5-(d-25)*.2))}
@@ -422,10 +486,10 @@ let G,timer,lt,cd,fill,bobT,lastTick,lastStep;
 // Each question gets its own colour world: [panel, text on panel, coin]
 const QC=[['#5468a8','#f8f4ec','#e6c067','#df8670'],['#df8670','#2f2d2b','#f8f4ec','#5468a8'],['#e6c067','#2f2d2b','#f8f4ec','#df8670'],['#6f9a92','#f8f4ec','#e6c067','#5468a8'],['#8d6f93','#f8f4ec','#e6c067','#df8670'],['#2f2d2b','#f8f4ec','#e6c067','#df8670']];
 const total=()=>G.res.reduce((s,r)=>s+r.pts,0);
-const label=()=>G.i===5?'Final question · double points':`Question ${G.i+1} of 6`;
+const label=()=>G.unl?`Unlimited · ${G.i+1} of ${G.set.length}`:G.i===5?'Final question · double points':`Question ${G.i+1} of 6`;
 const head=(p=total())=>`<div class="top"><span>${label()}</span><span id="hp">${p} pts</span></div>`;
-const pips=()=>`<div class="pips" aria-hidden="true">${Array.from({length:6},(_,i)=>{const r=G.res[i];return `<i class="${r?(r.tier&&r.ok?'w':r.ok?'y':'n'):''}${i===G.i?' now':''}"></i>`}).join('')}</div>`;
-function tint(){const [b,o,c,sh]=QC[G.i];stage.style.setProperty('--qc',b);stage.style.setProperty('--qo',o);stage.style.setProperty('--coin',c);stage.style.setProperty('--qs',sh);stage.classList.toggle('final',G.i===5)}
+const pips=()=>G.unl?'':`<div class="pips" aria-hidden="true">${Array.from({length:6},(_,i)=>{const r=G.res[i];return `<i class="${r?(r.tier&&r.ok?'w':r.ok?'y':'n'):''}${i===G.i?' now':''}"></i>`}).join('')}</div>`;
+function tint(){const [b,o,c,sh]=QC[G.unl?G.i%5:G.i];stage.style.setProperty('--qc',b);stage.style.setProperty('--qo',o);stage.style.setProperty('--coin',c);stage.style.setProperty('--qs',sh);stage.classList.toggle('final',!G.unl&&G.i===5)}
 const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 function flash(k){if(calm)return;const f=$('#flash');f.className='';void f.offsetWidth;f.className='on '+k}
 function shake(){if(calm)return;const c=$('.card');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake')}
@@ -433,7 +497,7 @@ function toTop(){const c=$('.card'),y=c.getBoundingClientRect().top+scrollY-10;i
 function ripple(){if(calm)return;crowd.classList.remove('ripple');void crowd.offsetWidth;crowd.classList.add('ripple')}
 function bob(){clearInterval(bobT);if(calm)return;bobT=setInterval(()=>{for(let i=0;i<3;i++){const p=ppl[Math.floor(Math.random()*100)];p.classList.remove('bob');void p.offsetWidth;p.classList.add('bob')}},380)}
 
-function start(practice){clearInterval(cd);clearInterval(bobT);G={set:build(practice?Math.floor(Math.random()*1e9):8191+day*7919),i:0,res:[],practice};ask()}
+function start(unl){clearInterval(cd);clearInterval(bobT);G={set:unl?buildUnl(Math.floor(Math.random()*1e9)):build(8191+day*7919),i:0,res:[],practice:unl,unl};ask()}
 
 // 3-2-1 lead-in, then the options and the clock
 function ask(){
@@ -538,7 +602,7 @@ function fly(from,to,txt,done){
 // One-screen debrief: verdict + points up top, details in tabs
 function reveal(g,t){
   const x=G.set[G.i],a=x.pct,d=Math.abs(g-a),c=G.cur,kp=c.ok?50:0,rp=c.ok?readPts(d):Math.round(readPts(d)/2),deep=c.ok?deepPts(a):0,tb=t?t.bonus:0;
-  const base=kp+rp+deep+tb,mult=G.i===5?2:1,pts=base*mult,right=x.opts[x.ans];
+  const base=kp+rp+deep+tb,mult=!G.unl&&G.i===5?2:1,pts=base*mult,right=x.opts[x.ans];
   const gs=x.guesses,closer=Math.round(gs.filter(v=>Math.abs(v-a)>d).length/gs.length*100);
   const prevTotal=total();
   G.res.push({ok:c.ok,g,a,d,kp,rp,deep,tb,tier:t?t.id:null,pts,q:x.q,ans:right,closer});
@@ -573,7 +637,7 @@ function reveal(g,t){
   </div>
   <div class="tabp" data-p="1" role="tabpanel" hidden><div class="picks">${order.map(({o,k,v})=>{const isR=k===x.ans,isY=k===c.k;return `<div class="row"><span>${o}${isR?'<em class="ch a">Answer</em>':''}${isY?'<em class="ch y">You</em>':''}</span><div class="bar"><i class="${isR?'a':isY?'y':''}" style="width:${v}%"></i></div><b>${v}%</b></div>`}).join('')}</div></div>
   <div class="tabp" data-p="2" role="tabpanel" hidden><p class="factt">${x.fact}</p></div>
-  <button class="btn stick" id="nx">${G.i<5?'Next question':'See results'}</button>`;
+  <button class="btn stick" id="nx">${G.i<G.set.length-1?'Next question':'See results'}</button>${G.unl&&G.i<G.set.length-1?'<button class="link" id="ex">End run and see results</button>':''}`;
   const tabs=[...stage.querySelectorAll('.tab')],panes=[...stage.querySelectorAll('.tabp')];
   tabs.forEach(b=>b.onclick=()=>{tabs.forEach(o=>o.setAttribute('aria-selected',o===b));panes.forEach(p=>p.hidden=p.dataset.p!==b.dataset.t);beep(640,.03,.02)});
   const tot=$('#tot'),hp=$('#hp');
@@ -581,7 +645,7 @@ function reveal(g,t){
   if(calm){tot.textContent='+'+pts;land()}
   else{const t0=performance.now(),dur=600+Math.min(pts,300);(function step(n){const p=Math.min(1,(n-t0)/dur),v=Math.round(pts*(1-Math.pow(1-p,3)));tot.textContent='+'+v;if(p<1)requestAnimationFrame(step);else{$('#cw').classList.add('done');if(pts>=100)beep(1320,.2,.05);if(pts>0)fly(tot,hp,'+'+pts,land);else land()}})(t0)}
   toTop();
-  const nx=$('#nx');nx.onclick=()=>{G.i++;G.i<6?ask():finish()};nx.focus({preventScroll:true});
+  const nx=$('#nx');nx.onclick=()=>{G.i++;G.i<G.set.length?ask():finish()};const ex=$('#ex');if(ex)ex.onclick=finish;nx.focus({preventScroll:true});
 }
 
 // Share marks: reward emoji when within 5, otherwise which way you missed
@@ -598,9 +662,10 @@ function persona(lean){
 
 function finish(){
   const R=G.res,sum=f=>R.reduce((s,r)=>s+f(r),0),score=total(),kp=sum(r=>r.kp),rp=sum(r=>r.rp);
-  const rec={score,c:R.filter(r=>r.ok).length,rd:R.filter(r=>r.d<=5).length,avg:Math.round(sum(r=>r.d)/6),bias:Math.round(sum(r=>r.g-r.a)/6),kp,rp,bonus:score-kp-rp,relaxed:!!S.relaxed,
+  const rec={score,c:R.filter(r=>r.ok).length,rd:R.filter(r=>r.d<=5).length,avg:Math.round(sum(r=>r.d)/R.length),bias:Math.round(sum(r=>r.g-r.a)/R.length),kp,rp,bonus:score-kp-rp,relaxed:!!S.relaxed,
     tiers:R.map(r=>r.tier),ansRow:R.map(ansMark).join(''),crowdRow:R.map(crowdMark).join(''),qs:R.map(({q,ok,g,a,d,pts,ans,tier,closer})=>({q,ok,g,a,d,pts,ans,tier,closer}))};
   let froze=false;
+  if(G.unl){S.useen=[...new Set([...(S.useen||[]),...G.set.slice(0,R.length).map(x=>x.q)])];if(S.useen.length>=UNL.length)S.useen=[];const ppq=Math.round(score/R.length);rec.unl=true;rec.prevBest=S.ubest||null;if(!S.ubest||ppq>S.ubest.ppq)S.ubest={ppq,score,n:R.length};save()}
   if(!G.practice&&!S.days[day]){
     if(S.last===day-1)S.streak=(S.streak||0)+1;
     else if(S.last===day-2&&S.freezeWeek!==week){S.streak=(S.streak||0)+1;S.freezeWeek=week;froze=true}
@@ -631,22 +696,24 @@ function results(r,practice,froze){
   const aRow=r.ansRow||qs.map(ansMark).join(''),cRow=r.crowdRow||qs.map(crowdMark).join('');
   const rd=r.rd!=null?r.rd:qs.filter(x=>x.d<=5).length;
   const brag=top?`\n${top.emoji} ${top.name}${topN>1?' ×'+topN:''}!`:rare&&rare.a<30?`\n⭐ Knew one only ${rare.a}% got`:'';
-  const share=`Hunch #${no}${practice?' (practice)':''}${r.relaxed?' (relaxed)':''} · ${r.score} pts\nKnew ${r.c}/6 · Read ${rd}/6\n${aRow}\n${cRow}${brag}\n${P?P[0]:dayRank(r.avg)}`;
+  const N=qs.length||6,U=!!r.unl,ub=S.ubest;
+  const share=`Hunch ${U?'Unlimited':'#'+no}${r.relaxed?' (relaxed)':''} · ${r.score} pts${U?' · '+N+' questions':''}\nKnew ${r.c}/${N} · Read ${rd}/${N}\n${aRow}\n${cRow}${brag}\n${P?P[0]:dayRank(r.avg)}`;
   const days=Object.values(S.days),played=days.length,avgAll=played?Math.round(days.reduce((s,d)=>s+d.score,0)/played):0;
   const wk=[];for(let i=6;i>=0;i--){const dd=day-i,dt=new Date(today);dt.setDate(dt.getDate()-i);wk.push({lab:dt.toLocaleDateString('en-GB',{weekday:'narrow'}),v:S.days[dd]?S.days[dd].score:0,now:i===0})}
   const hi=Math.max(600,...wk.map(w=>w.v));
   const counts=TIERS.map(t=>({t,n:won.filter(id=>id===t.id).length})).filter(o=>o.n);
-  stage.innerHTML=`<div class="top"><span>${practice?'Practice result':"Today's result"}</span><span>Knew ${r.c}/6 · Read ${rd}/6</span></div>
-  <div class="big score" id="sc">${calm?r.score:0}</div><p class="rank stamp" style="animation-delay:.9s">${top?top.name+(topN>1?' ×'+topN:'')+' · ':''}${dayRank(r.avg)}</p>
+  stage.innerHTML=`<div class="top"><span>${U?'Unlimited run':"Today's result"}</span><span>Knew ${r.c}/${N} · Read ${rd}/${N}</span></div>
+  <div class="big score" id="sc">${calm?r.score:0}</div><p class="rank stamp" style="animation-delay:.9s">${U?Math.round(r.score/N)+' pts a question · ':''}${top?top.name+(topN>1?' ×'+topN:'')+' · ':''}${dayRank(r.avg)}</p>
   <button class="btn" id="cp">Copy result</button>
   ${qs.length?`<div class="tiles" aria-hidden="true">${qs.map((x,i)=>`<i class="tl ${x.ok?'k':'x'}" style="animation-delay:${.15+i*.08}s">${x.ok?'✓':'✗'}</i>`).join('')}${qs.map((x,i)=>{const tr=x.tier?tierById(x.tier):null;return `<i class="tl ${tr?'tier-'+tr.id:'m'}" style="animation-delay:${.65+i*.08}s">${tr?'±'+x.d:(x.g>x.a?'▲':'▼')+x.d}</i>`}).join('')}</div>`:''}
   <pre id="sh"></pre>
-  ${r.kp!=null?`<div class="split" role="img" aria-label="Score split"><i style="flex:${r.kp};background:var(--ink)"></i><i style="flex:${r.rp};background:var(--you)"></i><i style="flex:${r.bonus};background:var(--gold)"></i><i style="flex:${Math.max(0,600-r.kp-r.rp)};background:var(--empty)"></i></div>
+  ${r.kp!=null?`<div class="split" role="img" aria-label="Score split"><i style="flex:${r.kp};background:var(--ink)"></i><i style="flex:${r.rp};background:var(--you)"></i><i style="flex:${r.bonus};background:var(--gold)"></i><i style="flex:${Math.max(0,N*100-r.kp-r.rp)};background:var(--empty)"></i></div>
   <div class="legend"><span style="--d:var(--ink)">Knowledge ${r.kp}</span><span style="--d:var(--you)">Crowd reading ${r.rp}</span><span style="--d:var(--gold)">Bonuses ${r.bonus}</span></div>`:''}
-  <h3>Rewards today</h3>
-  ${counts.length?`<div class="rw">${counts.map(({t,n})=>`<span class="pill tier-${t.id}">${t.name}${n>1?' ×'+n:''}</span>`).join('')}</div>`:`<p class="note" style="margin:0">None today. Get the answer right and your crowd guess within 5% for a Bullseye.</p>`}
+  <h3>${U?'Rewards this run':'Rewards today'}</h3>
+  ${counts.length?`<div class="rw">${counts.map(({t,n})=>`<span class="pill tier-${t.id}">${t.name}${n>1?' ×'+n:''}</span>`).join('')}</div>`:`<p class="note" style="margin:0">None ${U?'this run':'today'}. Get the answer right and your crowd guess within 5% for a Bullseye.</p>`}
   <h3>Highlights</h3><div class="hls">${hl.map(([t,s])=>`<div class="hl"><b>${t}</b>${s}</div>`).join('')}</div>
   ${qs.length?`<h3>Question by question</h3><ol class="qlist">${qs.map(x=>`<li><span class="m${x.ok?'':' x'}">${x.ok?'✓':'✗'}</span><span><span class="t">${x.q}</span><small>${x.ans} · you said ${x.g}%, crowd ${x.a}%${x.tier?' · '+tierById(x.tier).name:''}</small></span><span class="s">${x.pts}</span></li>`).join('')}</ol>`:''}
+  ${U&&ub?`<p class="note">Best unlimited run: <b>${ub.ppq} pts a question</b> over ${ub.n} questions${r.prevBest&&ub.ppq>r.prevBest.ppq?' (new best!)':''}.</p>`:''}
   <h3>Your stats</h3>
   <div class="stats"><div><b>${played}</b>Played</div><div><b>${S.streak||0}</b>Streak</div><div><b>${S.best||0}</b>Best</div><div><b>${avgAll}</b>Average</div></div>
   <p class="note" style="margin-top:8px">Streak freeze ${S.freezeWeek===week?'used this week':'ready'}: miss one day a week and your streak survives.</p>
@@ -654,8 +721,8 @@ function results(r,practice,froze){
   <div class="cab">${TIERS.map(t=>`<div class="${S.cab[t.id]?'tier-'+t.id:'off'}"><b>${S.cab[t.id]||0}</b>${t.name}</div>`).join('')}</div>
   <h3>Last 7 days</h3>
   <div class="week" role="img" aria-label="Scores for the last seven days">${wk.map(w=>`<div class="${w.now?'now':''}"><span>${w.v||''}</span><i style="height:${Math.round(w.v/hi*80)}px"></i>${w.lab}</div>`).join('')}</div>
-  <button class="btn alt" id="pr2">Practice round</button>
-  <p class="note">Next Hunch in <span id="cd"></span>. Crowd data in this prototype is sample data.</p>`;
+  <button class="btn alt" id="pr2">${U?'Play unlimited again':'Play unlimited'}</button>
+  <p class="note">Next Hunch in <span id="cd"></span>. Crowd percentages are estimates until real players exist.</p>`;
   $('#sh').textContent=share;
   bob();
   if(!calm){const sc=$('#sc'),t0=performance.now();(function step(n){const p=Math.min(1,(n-t0)/900);sc.textContent=Math.round(r.score*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(step);else beep(1047,.25,.06)})(t0);if(top&&!practice)setTimeout(()=>confetti(50),900)}
