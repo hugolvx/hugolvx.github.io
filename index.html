@@ -596,8 +596,13 @@
         if (!m) continue;
         const wx = c * cell + cell * 0.5, x = wx - off;
         if (m.includes("lake")) lake(L, wx + (m === "cottage+lake" ? 260 : 0), off, n, t);
-        if (m.includes("cottage")) cottage(x, L.y(wx), H * 0.045, L.color, n, c);
-        if (m === "windmill") windmill(x, L.y(wx), H * 0.07, L.color, t);
+        if (m.includes("cottage")) cottage(x, L.y(wx), H * 0.045, L.color, (lights.get(c) ?? true) ? n : -1, c);
+        if (m === "windmill") {
+          const mill = mills.get(c) || { a: hash(c) * 6, boost: 0 };
+          mill.a += frameDt / 1000 * (0.9 + mill.boost); mill.boost *= Math.exp(-frameDt / 1000 * 0.5);
+          mills.set(c, mill);
+          windmill(x, L.y(wx), H * 0.07, L.color, mill.a);
+        }
         if (m === "viaduct") viaduct(L, wx, off, n, t, c);
       }
     }
@@ -620,6 +625,19 @@
         ctx.moveTo(x - len / 2 + sh, yy); ctx.lineTo(x + len / 2 + sh, yy);
       }
       ctx.stroke();
+      // ripples where it was clicked
+      const tn = performance.now() / 1000;
+      ctx.strokeStyle = "rgba(255,240,220,0.8)"; ctx.lineWidth = 1;
+      for (const rp of ripples) {
+        const rx = rp.wx - off, e = tn - rp.t0;
+        if (Math.abs(rx - x) > w) continue;
+        for (const lag of [0, 0.35]) {
+          const ee = e - lag; if (ee <= 0) continue;
+          ctx.globalAlpha = Math.max(0, 1 - ee / 1.8) * 0.8;
+          ctx.beginPath(); ctx.ellipse(rx, rp.y, 6 + ee * 70, (6 + ee * 70) * 0.18, 0, 0, 6.283); ctx.stroke();
+        }
+      }
+      ctx.globalAlpha = 1;
       // darker rim so it sits in the ground
       ctx.globalAlpha = 0.5; ctx.strokeStyle = L.color; ctx.lineWidth = h * 0.5;
       ctx.beginPath(); ctx.ellipse(x, y, w / 2, h, 0, 0, 6.283); ctx.stroke();
@@ -634,21 +652,21 @@
       ctx.rect(x + s * 0.35, y - s * 1.3, s * 0.18, s * 0.4);          // chimney
       ctx.fill();
       // lit window, warmer at night
-      const on = 0.35 + 0.65 * n, wx = x - s * 0.32, wy = y - s * 0.5;
-      ctx.fillStyle = `rgba(255,205,130,${(0.5 + 0.5 * on).toFixed(2)})`;
+      const off = n < 0, on = off ? 0 : 0.35 + 0.65 * n, wx = x - s * 0.32, wy = y - s * 0.5;
+      ctx.fillStyle = off ? "rgba(20,14,30,0.9)" : `rgba(255,205,130,${(0.5 + 0.5 * on).toFixed(2)})`;
       ctx.fillRect(wx - s * 0.13, wy - s * 0.13, s * 0.26, s * 0.24);
       if (hash(c * 2.9) > 0.4) ctx.fillRect(x + s * 0.18, wy - s * 0.13, s * 0.26, s * 0.24);
       ctx.globalAlpha = on;
       ctx.drawImage(winImg, wx - s, wy - s, s * 2, s * 2);
       ctx.globalAlpha = 1;
     }
-    function windmill(x, y, s, col, t) {
+    function windmill(x, y, s, col, a0) {
       if (x < -s * 2 || x > W + s * 2) return;
       ctx.fillStyle = col;
       ctx.beginPath();
       ctx.moveTo(x - s * 0.22, y + 4); ctx.lineTo(x - s * 0.12, y - s); ctx.lineTo(x + s * 0.12, y - s); ctx.lineTo(x + s * 0.22, y + 4);
       ctx.closePath(); ctx.fill();
-      const hx = x, hy = y - s * 0.98, a0 = t * 0.9;
+      const hx = x, hy = y - s * 0.98;
       ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.5, s * 0.05);
       ctx.beginPath();
       for (let k = 0; k < 4; k++) {
@@ -688,7 +706,8 @@
       ctx.stroke();
       // a train crosses now and then, windows lit as it gets dark
       if (!train || train.c !== c) train = { c, p: -0.6, v: 0.11 + hash(c) * 0.05, cars: 4 + Math.floor(hash(c * 1.9) * 4) };
-      train.p += train.v / 60;
+      train.p += (train.v + (train.boost || 0)) / 60;
+      if (train.boost) { train.boost *= 0.985; if (Math.random() < train.boost * 0.5) emit("spark", a - off + train.p * span, deck, 1, { speed: 80, life: 0.5, g: 300, size: 3 }); }
       if (train.p > 1.8) train.p = -0.6 - hash(train.p * 99) * 1.5;
       const carW = aw * 0.55, carH = H * 0.012, gap = carW * 0.08;
       ctx.save();
@@ -705,6 +724,226 @@
       }
       ctx.restore();
     }
+
+    function treeAt(L, li, c) {
+      const { cell, size, density } = L.trees;
+      const forest = noise(c * 0.08 + li * 50);
+      if (hash(c + li * 1000) > density * forest * 1.6) return null;
+      const wx = c * cell + hash(c * 3.1 + li) * cell;
+      if (L.marks && clearing(L.marks, wx)) return null;
+      return { wx, s: H * size * (0.6 + hash(c * 7.7 + li) * 0.7), kind: hash(c * 5.3 + li) };
+    }
+
+    /* ---------- click reactions ---------- */
+    const treeHit = new Map(), mills = new Map(), lights = new Map();
+    const parts = [], waves = [], ripples = [], zips = [], flashes = new Map();
+    let flare = 0, frameDt = 16, sunPos = null, moonPos = null, curN = 0;
+    function treeAngle(st, t) {
+      const e = t - st.t0;
+      if (st.fall) {
+        const p = Math.min(1, e / 0.9);
+        return st.dir * (1.52 * p * p - (p === 1 ? 0 : 0) + (p === 1 ? Math.sin(Math.min(1, (e - 0.9) / 0.3) * Math.PI) * -0.05 : 0));
+      }
+      return e < 1.8 ? Math.sin(e * 17) * 0.13 * Math.exp(-e * 2.6) * st.dir : 0;
+    }
+    function emit(kind, x, y, n, o = {}) {
+      for (let i = 0; i < n && parts.length < 450; i++) {
+        const a = (o.dir ?? -Math.PI / 2) + (Math.random() - 0.5) * (o.spread ?? 6.283);
+        const sp = (o.speed ?? 120) * (0.4 + Math.random() * 0.8);
+        parts.push({ kind, x: x + (Math.random() - 0.5) * (o.jx || 0), y: y + (Math.random() - 0.5) * (o.jy || 0),
+          vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0, max: (o.life ?? 1) * (0.6 + Math.random() * 0.6),
+          g: o.g ?? 0, size: (o.size ?? 3) * (0.6 + Math.random() * 0.8), rot: Math.random() * 6.283,
+          vr: (Math.random() - 0.5) * 8, col: o.col || "#fff", delay: (o.delay || 0) + (o.stagger || 0) * Math.random() });
+      }
+    }
+    function drawParts(dt) {
+      const s = dt / 1000;
+      for (let i = parts.length - 1; i >= 0; i--) {
+        const p = parts[i];
+        if (p.delay > 0) { p.delay -= s; continue; }
+        p.life += s;
+        if (p.life > p.max) { parts.splice(i, 1); continue; }
+        const k = 1 - p.life / p.max;
+        if (p.kind === "ring") {
+          ctx.globalAlpha = k * 0.5; ctx.strokeStyle = p.col; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.ellipse(p.x, p.y, p.size + p.life * 110, (p.size + p.life * 110) * 0.35, 0, 0, 6.283); ctx.stroke();
+          continue;
+        }
+        p.vy += p.g * s; p.x += p.vx * s; p.y += p.vy * s; p.rot += p.vr * s;
+        if (p.kind === "leaf") { p.vx += (wind * 40 - p.vx) * s * 1.5; if (p.vy > 55) p.vy = 55; }
+        if (p.kind === "spark" || p.kind === "ember") {
+          ctx.globalAlpha = Math.min(1, k * 1.4);
+          const r = p.size * (0.6 + k);
+          ctx.drawImage(fly, p.x - r, p.y - r, r * 2, r * 2);
+          if (p.kind === "spark") { ctx.fillStyle = "#fff6d8"; ctx.fillRect(p.x - 0.8, p.y - 0.8, 1.6, 1.6); }
+        } else if (p.kind === "leaf") {
+          ctx.globalAlpha = Math.min(1, k * 2); ctx.fillStyle = p.col;
+          ctx.beginPath(); ctx.ellipse(p.x, p.y, p.size, p.size * 0.45, p.rot, 0, 6.283); ctx.fill();
+        } else if (p.kind === "drop") {
+          ctx.globalAlpha = k * 0.7; ctx.strokeStyle = "rgba(205,220,255,1)"; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 0.03, p.y - p.vy * 0.03); ctx.stroke();
+        } else if (p.kind === "meteor") {
+          ctx.globalAlpha = k; ctx.strokeStyle = "rgba(255,250,235,1)"; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 0.14, p.y - p.vy * 0.14); ctx.stroke();
+          ctx.drawImage(fly, p.x - 6, p.y - 6, 12, 12);
+        } else {                                   // dust, smoke
+          ctx.globalAlpha = k * (p.kind === "smoke" ? 0.3 : 0.4); ctx.fillStyle = p.col;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (1 + (1 - k) * 2.2), 0, 6.283); ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+    const offOf = li => cam * layers[li].speed * 10;
+    const leafCol = () => curN < 0.5 ? "#c98a6a" : "#7f86b8";
+    function wave(d, e) {                        // a ring of wind running out through the grass
+      if (e > 2.5) return 0;
+      const r = e * 380, k = Math.exp(-((Math.abs(d) - r) ** 2) / 3200) * Math.exp(-e * 1.2);
+      return Math.sign(d) * k;
+    }
+
+    function poke(x, y) {
+      const t = performance.now() / 1000;
+      // fireflies
+      for (const f of flies) {
+        if (f.sx !== undefined && Math.hypot(f.sx - x, f.sy - y) < 24) {
+          f.flash = 1;
+          emit("spark", f.sx, f.sy, 14, { speed: 110, life: 0.8, g: 60, size: 5 });
+          return;
+        }
+      }
+      // wires and poles on the near field
+      const L4 = layers[4], off4 = offOf(4), gap = 620;
+      const c = Math.floor((x + off4) / gap);
+      for (const cc of [c, c + 1]) {
+        const px = cc * gap - off4, base = L4.y(cc * gap) + 4, top = base - H * 0.2;
+        if (Math.abs(x - px) < 16 && y > top - 6 && y < base) {
+          emit("spark", px, top + 8, 26, { speed: 220, life: 0.9, g: 420, size: 5 });
+          flashes.set(cc, t); flashes.set(cc - 1, t);
+          for (const d of [-12, 12]) { zips.push({ c: cc, d, u: 0, dir: 1 }); zips.push({ c: cc - 1, d, u: 1, dir: -1 }); }
+          return;
+        }
+      }
+      {
+        const ax = c * gap - off4, bx = ax + gap, ay = L4.y(c * gap) + 4 - H * 0.2 + 8, by = L4.y((c + 1) * gap) + 4 - H * 0.2 + 8;
+        for (const d of [-12, 12]) {
+          const u = (x - ax - d) / (bx - ax);
+          if (u < 0 || u > 1) continue;
+          const wy = (1 - u) ** 2 * ay + 2 * u * (1 - u) * (ay + H * 0.045) + u * u * by;
+          if (Math.abs(y - wy) < 12) {
+            emit("spark", x, wy, 22, { speed: 180, life: 0.8, g: 420, size: 4.5 });
+            flashes.set(c, t);
+            zips.push({ c, d, u, dir: 1 }, { c, d, u, dir: -1 });
+            return;
+          }
+        }
+      }
+      // the near field: a gust through the grass, fireflies scatter, embers rise
+      if (y >= L4.y(x + off4) - 6) {
+        waves.push({ x4: x + off4, xf: x + cam * 13, t0: t });
+        if (waves.length > 5) waves.shift();
+        for (const f of flies) {
+          if (f.sx === undefined) continue;
+          const dx = f.sx - x, dy = f.sy - y, d = Math.hypot(dx, dy);
+          if (d < 260) { const k = (260 - d) / 260 * 420 / (d || 1); f.vx += dx * k; f.vy += dy * k; f.flash = Math.max(f.flash || 0, 0.6); }
+        }
+        emit("ember", x, y, 10, { dir: -Math.PI / 2, spread: 1.6, speed: 70, life: 1.8, g: -12, size: 6, jx: 30 });
+        return;
+      }
+      // near hills: cottages, lakes, trees
+      const L3 = layers[3], off3 = offOf(3);
+      const hitTree = (L, li, off, wide) => {
+        const cell = L.trees.cell, c0 = Math.floor((x + off - 80) / cell), c1 = Math.ceil((x + off + 80) / cell);
+        let best = null, bd = 1e9;
+        for (let cc = c0; cc <= c1; cc++) {
+          const T = treeAt(L, li, cc);
+          if (!T) continue;
+          const tx = T.wx - off, ty = L.y(T.wx), key = li + ":" + cc, st = treeHit.get(key);
+          if (st && st.fall) continue;
+          const inside = Math.abs(x - tx) < T.s * 0.6 + wide && y > ty - T.s * 1.7 - wide && y < ty + 6 + wide;
+          const d = Math.abs(x - tx) + Math.abs(y - (ty - T.s * 0.8)) * 0.5;
+          if (inside && d < bd) { bd = d; best = { key, tx, ty, T, li }; }
+        }
+        if (!best) return false;
+        const st = treeHit.get(best.key), dir = x < best.tx ? 1 : -1;
+        const fall = st && t - st.t0 < 2.2;            // a second click while it's still swaying fells it
+        treeHit.set(best.key, { t0: t, dir, fall, wx: best.T.wx, li });
+        const top = best.ty - best.T.s * 1.1;
+        emit("leaf", best.tx, top, fall ? 16 : 9, { speed: 60, life: 2.4, g: 40, size: Math.max(2, best.T.s * 0.08), col: leafCol(), jx: best.T.s * 0.6, jy: best.T.s * 0.5 });
+        if (fall) emit("dust", best.tx + dir * best.T.s * 1.3, best.ty, 10, { speed: 40, life: 1.2, g: -8, size: 4, col: "#b99aa8", delay: 0.8, spread: 3, dir: -Math.PI / 2, jx: best.T.s });
+        return true;
+      };
+      for (const cc of [Math.floor((x + off3) / MARK.near), Math.floor((x + off3) / MARK.near) - 1, Math.floor((x + off3) / MARK.near) + 1]) {
+        const m = markAt("near", cc);
+        if (!m) continue;
+        const wx = cc * MARK.near + MARK.near * 0.5, cx = wx - off3, cy = L3.y(wx), s = H * 0.045;
+        if (m.includes("cottage") && Math.abs(x - cx) < s * 0.95 && y > cy - s * 1.45 && y < cy + 6) {
+          lights.set(cc, !(lights.get(cc) ?? true));
+          emit("smoke", cx + s * 0.44, cy - s * 1.3, 8, { dir: -Math.PI / 2, spread: 0.6, speed: 30, life: 2.6, g: -6, size: 3, col: "#c8bfd0", stagger: 1.2 });
+          return;
+        }
+        if (m.includes("lake")) {
+          const lwx = wx + (m === "cottage+lake" ? 260 : 0), lx = lwx - off3, ly = L3.y(lwx) + H * 0.012;
+          if (Math.abs(x - lx) < H * 0.16 && Math.abs(y - ly) < H * 0.03) {
+            ripples.push({ wx: x + off3, y: ly, t0: t });
+            if (ripples.length > 6) ripples.shift();
+            emit("drop", x, ly, 8, { dir: -Math.PI / 2, spread: 1.2, speed: 90, life: 0.6, g: 300 });
+            return;
+          }
+        }
+      }
+      if (hitTree(L3, 3, off3, 0)) return;
+      if (y >= L3.y(x + off3)) { if (!hitTree(L3, 3, off3, 40)) emit("dust", x, y, 8, { speed: 30, life: 1.2, g: -6, size: 3, col: "#b99aa8" }); return; }
+      // far hills: windmills, the viaduct, trees
+      const L2 = layers[2], off2 = offOf(2);
+      for (const cc of [Math.floor((x + off2) / MARK.far), Math.floor((x + off2) / MARK.far) - 1, Math.floor((x + off2) / MARK.far) + 1]) {
+        const m = markAt("far", cc);
+        if (!m) continue;
+        const wx = cc * MARK.far + MARK.far * 0.5, cx = wx - off2, gy = L2.y(wx), s = H * 0.07;
+        if (m === "windmill" && Math.abs(x - cx) < s * 0.85 && y > gy - s * 1.8 && y < gy + 6) {
+          const mill = mills.get(cc) || { a: 0, boost: 0 };
+          mill.boost = Math.min(mill.boost + 7, 22); mills.set(cc, mill);
+          emit("leaf", cx, gy - s, 6, { speed: 90, life: 1.4, size: 2, col: leafCol() });
+          return;
+        }
+        if (m === "viaduct") {
+          const span = MARK.far * 0.3, a = wx - span / 2 - off2, deck = Math.min(L2.y(wx - span / 2), L2.y(wx + span / 2)) - H * 0.006;
+          if (x > a && x < a + span && y > deck - H * 0.03 && y < deck + H * 0.08) {
+            if (train && train.c === cc) {
+              if (train.p < -0.1 || train.p > 1.4) train.p = -0.15;
+              train.boost = Math.min((train.boost || 0) + 0.5, 1.2);
+            }
+            emit("spark", x, deck, 18, { speed: 140, life: 0.7, g: 380, size: 4 });
+            return;
+          }
+        }
+      }
+      if (hitTree(L2, 2, off2, 0)) return;
+      if (y >= L2.y(x + off2)) { if (!hitTree(L2, 2, off2, 30)) emit("dust", x, y, 8, { speed: 25, life: 1.2, g: -5, size: 3, col: "#b99aa8" }); return; }
+      // mountains: an echo ring and a little rockfall
+      if (y >= layers[1].y(x + offOf(1)) || y >= layers[0].y(x + offOf(0))) {
+        emit("ring", x, y, 1, { speed: 0, life: 1.4, size: 6, col: "rgba(255,230,220,1)" });
+        emit("ring", x, y, 1, { speed: 0, life: 1.4, size: 6, col: "rgba(255,230,220,1)", delay: 0.25 });
+        emit("dust", x, y, 10, { dir: Math.PI / 2, spread: 1.4, speed: 30, life: 1.4, g: 30, size: 2.5, col: "#d8bccb" });
+        return;
+      }
+      // sky: birds, sun, moon, clouds, otherwise a shooting star
+      if (birds && x > birds.x - 20 && x < birds.x + birds.n * 22 + 20 && Math.abs(y - birds.y - 20) < 45) { birds.scared = t; return; }
+      if (sunPos && curN < 0.9 && Math.hypot(x - sunPos.x, y - sunPos.y) < sunPos.r * 3) { flare = 1; emit("spark", sunPos.x, sunPos.y, 16, { speed: 160, life: 1, size: 5 }); return; }
+      if (moonPos && curN > 0.1 && Math.hypot(x - moonPos.x, y - moonPos.y) < moonPos.r) { flare = 1; emit("ember", moonPos.x, moonPos.y, 14, { speed: 90, life: 1.6, size: 4 }); return; }
+      for (const cl of clouds) {
+        if (x > cl.x + cl.w * 0.12 && x < cl.x + cl.w * 0.88 && y > cl.y + cl.h * 0.25 && y < cl.y + cl.h * 0.8) {
+          cl.push = 70;
+          emit("drop", x, cl.y + cl.h * 0.6, 40, { dir: Math.PI / 2 + 0.15, spread: 0.1, speed: 380, life: 1.1, g: 200, jx: cl.w * 0.5, stagger: 1.4 });
+          return;
+        }
+      }
+      emit("meteor", x, y, 1, { dir: 2.55, spread: 0.2, speed: 650, life: 0.9 });
+    }
+    addEventListener("pointerdown", e => {
+      if (!running || reduced || useVideo) return;
+      if (e.target.closest && e.target.closest("a, button, input, .music, #enter")) return;
+      poke(e.clientX, e.clientY);
+    });
 
     // trees as silhouettes
     function tree(x, y, s, kind) {
@@ -747,8 +986,15 @@
       const t = now / 1000;
       cam += dt * 0.06;        // travel speed
       if (running) sceneT += dt / 1000;
+      frameDt = dt; flare *= 0.93;
+      for (const [k, st] of treeHit) {
+        if (!st.fall && t - st.t0 > 2.4) treeHit.delete(k);
+        else if (st.fall && st.wx - offOf(st.li) < -400) treeHit.delete(k);
+      }
+      while (waves.length && t - waves[0].t0 > 2.5) waves.shift();
+      while (ripples.length && t - ripples[0].t0 > 2.2) ripples.shift();
       wind = Math.sin(t * 0.5) * 0.5 + Math.sin(t * 1.3) * 0.2;
-      const n = nightAt(sceneT);
+      const n = nightAt(sceneT); curN = n;
 
       // music: overall loudness and a kick on the bass
       if (mfx.analyser && !audio.paused) {
@@ -786,19 +1032,24 @@
         ctx.globalAlpha = 1;
         ctx.fillStyle = "rgba(255,245,215,0.95)";
         ctx.beginPath(); ctx.arc(sx, sy, sunR, 0, 6.283); ctx.fill();
+        if (flare > 0.02 && n < 0.9) { ctx.globalAlpha = flare; const fs = sunR * (6 + 10 * flare); ctx.drawImage(glowImg, sx - fs, sy - fs, fs * 2, fs * 2); ctx.globalAlpha = 1; }
       }
+      sunPos = n < 0.98 ? { x: sx, y: sy, r: sunR } : null;
       if (n > 0.02) {
         const ms = Math.min(W, H) * (0.26 + mfx.level * 0.03);
         const mx2 = W * 0.26, my2 = H * 0.2 + (1 - n) * H * 0.45;
         ctx.globalAlpha = n;
         ctx.drawImage(moonImg, mx2 - ms / 2, my2 - ms / 2, ms, ms);
+        if (flare > 0.02 && n > 0.1) { ctx.globalAlpha = flare * n * 0.8; const fs = ms * (0.4 + flare * 0.5); ctx.drawImage(moonImg, mx2 - fs, my2 - fs, fs * 2, fs * 2); }
         ctx.globalAlpha = 1;
-      }
+        moonPos = { x: mx2, y: my2, r: ms * 0.2 };
+      } else moonPos = null;
 
       // clouds drift (dim at night)
       ctx.globalAlpha = 1 - 0.65 * n;
       for (const c of clouds) {
-        c.x -= (c.v + 6) * dt / 1000;
+        c.x -= (c.v + 6 + (c.push || 0)) * dt / 1000;
+        if (c.push) c.push *= 0.985;
         if (c.x < -c.w) { c.x = W + Math.random() * 200; c.y = H * (0.06 + Math.random() * 0.34); }
         ctx.drawImage(c.img, c.x, c.y, c.w, c.h);
       }
@@ -811,12 +1062,13 @@
         nextBirds = 9000 + Math.random() * 9000;
       }
       if (birds) {
-        birds.x -= dt * 0.06;
+        birds.x -= dt * (birds.scared ? 0.2 : 0.06);
+        if (birds.scared) birds.y -= dt * 0.05;
         ctx.strokeStyle = "rgba(30,20,40,0.8)"; ctx.lineWidth = 1.4; ctx.lineCap = "round";
         ctx.beginPath();
         for (let i = 0; i < birds.n; i++) {
           const bx = birds.x + i * 22 + (i % 2) * 6, by = birds.y + Math.abs(i - birds.n / 2) * 9 + Math.sin(t * 2 + i) * 3;
-          const f = Math.sin(t * 9 + i * 1.7) * 4;
+          const f = Math.sin(t * (birds.scared ? 22 : 9) + i * 1.7) * 4;
           ctx.moveTo(bx - 6, by - f); ctx.quadraticCurveTo(bx - 2, by - 1, bx, by);
           ctx.quadraticCurveTo(bx + 2, by - 1, bx + 6, by - f);
         }
@@ -839,13 +1091,15 @@
           const { cell, size, density } = L.trees;
           const c0 = Math.floor((off - 60) / cell), c1 = Math.ceil((off + W + 60) / cell);
           for (let c = c0; c <= c1; c++) {
-            const forest = noise(c * 0.08 + li * 50);
-            if (hash(c + li * 1000) > density * forest * 1.6) continue;
-            const wx = c * cell + hash(c * 3.1 + li) * cell;
-            if (L.marks && clearing(L.marks, wx)) continue;
-            const sx2 = wx - off;
-            const s = H * size * (0.6 + hash(c * 7.7 + li) * 0.7);
-            tree(sx2, L.y(wx), s, hash(c * 5.3 + li));
+            const T = treeAt(L, li, c);
+            if (!T) continue;
+            const sx2 = T.wx - off, ty = L.y(T.wx), st = treeHit.get(li + ":" + c);
+            const a = st ? treeAngle(st, t) : 0;
+            if (a) {                                   // rotate about the trunk's base
+              ctx.save(); ctx.translate(sx2, ty + 2); ctx.rotate(a); ctx.translate(-sx2, -ty - 2);
+              tree(sx2, ty, T.s, T.kind);
+              ctx.restore();
+            } else tree(sx2, ty, T.s, T.kind);
           }
         }
         ctx.fill();
@@ -868,7 +1122,8 @@
           for (let c = c0; c <= c1; c++) {
             const wx = c * cell, x = wx - off, y = L.y(wx) + 1;
             const h = L.grass * (0.4 + hash(c * 1.3) * 1.2);
-            const sw = (wind + Math.sin(t * 2 + c * 0.3) * 0.3) * h * 0.5 - h * 0.2;
+            let g = 0; for (const wv of waves) g += wave(wx - wv.x4, t - wv.t0);
+            const sw = (wind + Math.sin(t * 2 + c * 0.3) * 0.3) * h * 0.5 - h * 0.2 + g * h * 0.9;
             ctx.moveTo(x, y); ctx.quadraticCurveTo(x + sw * 0.3, y - h * 0.5, x + sw, y - h);
           }
           ctx.stroke();
@@ -884,7 +1139,7 @@
             const wx = c * gap, x = wx - off, base = L.y(wx) + 4, top = base - H * 0.2;
             ctx.moveTo(x, base); ctx.lineTo(x, top);
             ctx.moveTo(x - 14, top + 8); ctx.lineTo(x + 14, top + 8);
-            tops.push([x, top + 8]);
+            tops.push([x, top + 8, c]);
           }
           ctx.stroke();
           ctx.lineWidth = 0.9; ctx.strokeStyle = "rgba(19,12,27,0.75)";
@@ -896,6 +1151,31 @@
             }
           }
           ctx.stroke();
+          // clicked spans glow for a moment, and a spark runs along the wire
+          const tn = performance.now() / 1000;
+          for (let i = 0; i < tops.length - 1; i++) {
+            const ft = flashes.get(tops[i][2]);
+            if (ft === undefined) continue;
+            const e = tn - ft;
+            if (e > 0.6) { flashes.delete(tops[i][2]); continue; }
+            const [ax, ay] = tops[i], [bx, by] = tops[i + 1];
+            ctx.strokeStyle = `rgba(255,220,160,${(0.8 * (1 - e / 0.6)).toFixed(2)})`; ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            for (const d of [-12, 12]) { ctx.moveTo(ax + d, ay); ctx.quadraticCurveTo((ax + bx) / 2 + d, ay + H * 0.045, bx + d, by); }
+            ctx.stroke();
+          }
+          for (let i = zips.length - 1; i >= 0; i--) {
+            const z = zips[i], k = tops.findIndex(q => q[2] === z.c);
+            z.u += z.dir * frameDt / 1000 * 1.6;
+            if (k < 0 || k >= tops.length - 1 || z.u < 0 || z.u > 1) {
+              if (k >= 0 && k < tops.length - 1) { const [ex, ey] = tops[k + (z.u > 1 ? 1 : 0)]; emit("spark", ex + z.d, ey, 6, { speed: 120, life: 0.5, g: 400, size: 3.5 }); }
+              zips.splice(i, 1); continue;
+            }
+            const [ax, ay] = tops[k], [bx, by] = tops[k + 1], u = z.u;
+            const zx = ax + z.d + (bx - ax) * u, zy = (1 - u) ** 2 * ay + 2 * u * (1 - u) * (ay + H * 0.045) + u * u * by;
+            ctx.globalAlpha = 1; ctx.drawImage(fly, zx - 9, zy - 9, 18, 18);
+            if (Math.random() < 0.3) emit("spark", zx, zy, 1, { speed: 50, life: 0.4, g: 300, size: 2.5 });
+          }
         }
       }
 
@@ -903,13 +1183,19 @@
       for (const f of flies) {
         f.a += (Math.random() - 0.5) * 0.15;
         f.wx += Math.cos(f.a) * 0.3;
-        let x = ((f.wx - cam * 5) % (W + 100) + (W + 100)) % (W + 100) - 50;
-        const y = horizon + H * 0.2 + f.y * H * 0.18 + Math.sin(t + f.p) * 6;
-        const gl = 0.5 + 0.5 * Math.sin(t * 2.2 + f.p), r = 2 + gl * 9 + mfx.pulse * 7;
+        const ds = dt / 1000;
+        f.ox = ((f.ox || 0) + (f.vx || 0) * ds) * 0.995; f.oy = ((f.oy || 0) + (f.vy || 0) * ds) * 0.995;
+        f.vx = (f.vx || 0) * 0.94; f.vy = (f.vy || 0) * 0.94; f.flash = (f.flash || 0) * 0.95;
+        let x = ((f.wx - cam * 5) % (W + 100) + (W + 100)) % (W + 100) - 50 + f.ox;
+        const y = horizon + H * 0.2 + f.y * H * 0.18 + Math.sin(t + f.p) * 6 + f.oy;
+        f.sx = x; f.sy = y;
+        const gl = Math.max(0.5 + 0.5 * Math.sin(t * 2.2 + f.p), f.flash), r = 2 + gl * 9 + mfx.pulse * 7 + f.flash * 8;
         ctx.globalAlpha = Math.min(1, (0.6 + 0.4 * n) * gl + mfx.pulse * 0.5);
         ctx.drawImage(fly, x - r, y - r, r * 2, r * 2);
       }
       ctx.globalAlpha = 1;
+
+      drawParts(dt);
 
       // foreground grass rushing past
       ctx.strokeStyle = "#07040b"; ctx.lineWidth = 3.2; ctx.lineCap = "round";
@@ -919,7 +1205,8 @@
       for (let c = c0; c <= c1; c++) {
         const x = c * cell - off + hash(c * 2.7) * 4, y = H + 4;
         const h = H * 0.05 + hash(c * 9.1) * H * 0.1 * (0.5 + noise(c * 0.05));
-        const sw = (wind * 0.8 + Math.sin(t * 1.7 + c * 0.2) * 0.25) * h * 0.4 - h * 0.15;
+        let g = 0; for (const wv of waves) g += wave(c * cell - wv.xf, t - wv.t0);
+        const sw = (wind * 0.8 + Math.sin(t * 1.7 + c * 0.2) * 0.25) * h * 0.4 - h * 0.15 + g * h * 0.6;
         ctx.moveTo(x, y); ctx.quadraticCurveTo(x + sw * 0.3, y - h * 0.5, x + sw, y - h);
       }
       ctx.stroke();
