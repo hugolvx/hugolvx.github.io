@@ -333,6 +333,7 @@
       entered = true;
       if (e) e.preventDefault();
       justStarted = true; setTimeout(() => justStarted = false, 400);
+      initAudioFX();
       start();                                   // a click counts as permission to play sound
       document.body.classList.add("entered");
       if (window.__startScene) window.__startScene();
@@ -343,10 +344,31 @@
 
     toggle.addEventListener("click", () => {
       if (justStarted) return;
+      initAudioFX();
       if (audio.paused) { audio.play().catch(() => {}); started = true; music.classList.remove("waiting"); }
       else audio.pause();
     });
     vol.addEventListener("input", () => { target = +vol.value; audio.volume = target; });
+    /* music -> scene: a quiet analyser so the landscape can move with the song */
+    const mfx = { level: 0, pulse: 0, analyser: null, bins: null };
+    let fxTried = false;
+    function initAudioFX() {                 // call from a click so the browser allows it
+      if (fxTried || reduced) return;
+      fxTried = true;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        const ac = new AC();
+        ac.resume().then(() => {
+          if (ac.state !== "running") return;          // never route audio through a stopped context
+          const an = ac.createAnalyser();
+          an.fftSize = 256; an.smoothingTimeConstant = 0.6;
+          ac.createMediaElementSource(audio).connect(an);
+          an.connect(ac.destination);
+          mfx.analyser = an; mfx.bins = new Uint8Array(an.frequencyBinCount);
+        }).catch(() => {});
+      } catch {}
+    }
     const songEl = document.getElementById("song");
     function playTrack(i) {
       track = (i + TRACKS.length) % TRACKS.length;
@@ -413,6 +435,8 @@
     const ctx = cv.getContext("2d", { alpha: false });
     const sky = document.createElement("canvas");
     const sctx = sky.getContext("2d");
+    const nsky = document.createElement("canvas");
+    const nctx = nsky.getContext("2d");
     let W, H, horizon, stars, clouds;
 
     // deterministic noise so the landscape is endless and never repeats exactly
@@ -436,10 +460,51 @@
     const layers = [
       { speed: 0.035, color: "#8d5f86", y: x => horizon - ridge(x * 0.0018) * H * 0.26 + H * 0.02 },
       { speed: 0.08,  color: "#5e3d68", y: x => horizon - fbm(x * 0.0032 + 40) * H * 0.16 + H * 0.035, haze: true },
-      { speed: 0.18,  color: "#3a2647", y: x => horizon + H * 0.05 - fbm(x * 0.0026 + 90) * H * 0.09, trees: { cell: 16, size: 0.035, density: 0.55 } },
-      { speed: 0.36,  color: "#23172e", y: x => horizon + H * 0.12 - fbm(x * 0.0035 + 150) * H * 0.07, trees: { cell: 26, size: 0.06, density: 0.5 } },
+      { speed: 0.18,  color: "#3a2647", y: x => horizon + H * 0.05 - fbm(x * 0.0026 + 90) * H * 0.09, trees: { cell: 16, size: 0.035, density: 0.55 }, marks: "far" },
+      { speed: 0.36,  color: "#23172e", y: x => horizon + H * 0.12 - fbm(x * 0.0035 + 150) * H * 0.07, trees: { cell: 26, size: 0.06, density: 0.5 }, marks: "near" },
       { speed: 0.75,  color: "#130c1b", y: x => horizon + H * 0.23 - fbm(x * 0.0022 + 210) * H * 0.035, grass: 10, poles: true },
     ];
+
+    // night colours for each layer (the scene blends towards these as it gets dark)
+    const NIGHT = ["#2c2f5c", "#20234a", "#161a39", "#0e1029", "#07071a"];
+    const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+    for (let i = 0; i < layers.length; i++) { layers[i].day = rgb(layers[i].color); layers[i].night = rgb(NIGHT[i]); }
+    const mix = (a, b, k) => `rgb(${Math.round(a[0] + (b[0] - a[0]) * k)},${Math.round(a[1] + (b[1] - a[1]) * k)},${Math.round(a[2] + (b[2] - a[2]) * k)})`;
+    const smooth = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+    // dusk holds, fades to night, night holds, back to dusk. Seconds since entering.
+    const CYCLE = 110;
+    const nightAt = s => {
+      const c = s % CYCLE;
+      if (c < 25) return 0;
+      if (c < 45) return smooth((c - 25) / 20);
+      if (c < 90) return 1;
+      return 1 - smooth((c - 90) / 20);
+    };
+
+    // pre-rendered sprites: crescent moon, soft glow, lit window
+    const sprite = (w, h, draw) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d")); return c; };
+    const moonImg = sprite(160, 160, m => {
+      const g = m.createRadialGradient(80, 80, 0, 80, 80, 80);
+      g.addColorStop(0, "rgba(220,230,255,0.35)"); g.addColorStop(0.3, "rgba(200,215,255,0.12)"); g.addColorStop(1, "rgba(200,215,255,0)");
+      m.fillStyle = g; m.fillRect(0, 0, 160, 160);
+      const d = sprite(160, 160, k => {
+        k.fillStyle = "#f4f1ff"; k.beginPath(); k.arc(80, 80, 22, 0, 6.283); k.fill();
+        k.globalCompositeOperation = "destination-out";
+        k.beginPath(); k.arc(92, 72, 20, 0, 6.283); k.fill();
+      });
+      m.shadowColor = "rgba(230,235,255,0.9)"; m.shadowBlur = 14;
+      m.drawImage(d, 0, 0);
+    });
+    const glowImg = sprite(128, 128, m => {
+      const g = m.createRadialGradient(64, 64, 0, 64, 64, 64);
+      g.addColorStop(0, "rgba(255,225,170,0.9)"); g.addColorStop(0.3, "rgba(255,190,140,0.35)"); g.addColorStop(1, "rgba(255,170,130,0)");
+      m.fillStyle = g; m.fillRect(0, 0, 128, 128);
+    });
+    const winImg = sprite(32, 32, m => {
+      const g = m.createRadialGradient(16, 16, 0, 16, 16, 16);
+      g.addColorStop(0, "rgba(255,200,120,0.85)"); g.addColorStop(0.4, "rgba(255,170,90,0.3)"); g.addColorStop(1, "rgba(255,170,90,0)");
+      m.fillStyle = g; m.fillRect(0, 0, 32, 32);
+    });
 
     // The scene is soft, so it's drawn at a lower internal resolution and
     // stretched to fit. Q drops further automatically if the device struggles.
@@ -448,9 +513,20 @@
       W = innerWidth; H = innerHeight;
       Q = Math.min(Q, 1, Math.sqrt(900000 / (W * H)));
       horizon = H * 0.6;
-      for (const c of [cv, sky]) { c.width = Math.round(W * Q); c.height = Math.round(H * Q); }
+      for (const c of [cv, sky, nsky]) { c.width = Math.round(W * Q); c.height = Math.round(H * Q); }
       ctx.setTransform(Q, 0, 0, Q, 0, 0);
       sctx.setTransform(Q, 0, 0, Q, 0, 0);
+      nctx.setTransform(Q, 0, 0, Q, 0, 0);
+
+      const ng = nctx.createLinearGradient(0, 0, 0, horizon + H * 0.1);
+      ng.addColorStop(0, "#03041a");
+      ng.addColorStop(0.45, "#0b1035");
+      ng.addColorStop(0.8, "#1c2556");
+      ng.addColorStop(1, "#33386a");
+      nctx.fillStyle = ng; nctx.fillRect(0, 0, W, H);
+      const mg = nctx.createRadialGradient(W * 0.26, H * 0.2, 0, W * 0.26, H * 0.2, Math.max(W, H) * 0.5);
+      mg.addColorStop(0, "rgba(150,170,255,0.18)"); mg.addColorStop(1, "rgba(150,170,255,0)");
+      nctx.fillStyle = mg; nctx.fillRect(0, 0, W, H);
 
       const g = sctx.createLinearGradient(0, 0, 0, horizon + H * 0.1);
       g.addColorStop(0, "#1a1c4d");
@@ -471,7 +547,7 @@
       sctx.fillStyle = glow; sctx.fillRect(0, 0, W, H);
 
       stars = Array.from({ length: Math.floor(W * H / 9000) }, () => ({
-        x: Math.random() * W, y: Math.random() * H * 0.32,
+        x: Math.random() * W, y: Math.random() * H * 0.5,
         r: Math.random() * 1.1 + 0.2, p: Math.random() * 6.28, s: 0.5 + Math.random() * 1.5
       }));
 
@@ -496,6 +572,138 @@
         x.fillStyle = gr; x.beginPath(); x.arc(px, py, r, 0, 6.283); x.fill();
       }
       return { img: c, w, h: h * 2.3, x: Math.random() * (W + w) - w * 0.6, y: H * (0.06 + Math.random() * 0.34), v: 4 + Math.random() * 8 };
+    }
+
+    // landmarks now and then: cottages and lakes on the near hills, windmills and a
+    // viaduct with a passing train on the far hills. Placed by world position, so they
+    // come and go as the scene travels.
+    const MARK = { near: 2600, far: 2300 };
+    function markAt(kind, c) {
+      const r = hash(c * 13.7 + (kind === "near" ? 5 : 77));
+      if (kind === "near") return r < 0.22 ? "cottage+lake" : r < 0.42 ? "cottage" : r < 0.6 ? "lake" : null;
+      return r < 0.3 ? "windmill" : r < 0.55 ? "viaduct" : null;
+    }
+    function clearing(kind, wx) {
+      const cell = MARK[kind], c = Math.floor(wx / cell), m = markAt(kind, c);
+      if (!m || m === "lake") return false;
+      const cx = c * cell + cell * 0.5, half = m === "viaduct" ? cell * 0.16 : m === "windmill" ? 60 : 80;
+      return Math.abs(wx - cx) < half;
+    }
+    function landmarks(L, li, off, n, t) {
+      const cell = MARK[L.marks], c0 = Math.floor((off - cell) / cell), c1 = Math.ceil((off + W + cell) / cell);
+      for (let c = c0; c <= c1; c++) {
+        const m = markAt(L.marks, c);
+        if (!m) continue;
+        const wx = c * cell + cell * 0.5, x = wx - off;
+        if (m.includes("lake")) lake(L, wx + (m === "cottage+lake" ? 260 : 0), off, n, t);
+        if (m.includes("cottage")) cottage(x, L.y(wx), H * 0.045, L.color, n, c);
+        if (m === "windmill") windmill(x, L.y(wx), H * 0.07, L.color, t);
+        if (m === "viaduct") viaduct(L, wx, off, n, t, c);
+      }
+    }
+    function lake(L, wx, off, n, t) {
+      const w = H * 0.32, x = wx - off, y = L.y(wx) + H * 0.012, h = H * 0.018;
+      if (x < -w || x > W + w) return;
+      ctx.save();
+      ctx.beginPath(); ctx.ellipse(x, y, w / 2, h, 0, 0, 6.283); ctx.clip();
+      // reflect the band of sky just above the horizon
+      ctx.globalAlpha = 0.85;
+      if (n < 1) ctx.drawImage(sky, 0, (horizon - H * 0.25) * Q, W * Q, H * 0.25 * Q, 0, y + h, W, -H * 0.25);
+      if (n > 0) { ctx.globalAlpha = 0.85 * n; ctx.drawImage(nsky, 0, (horizon - H * 0.25) * Q, W * Q, H * 0.25 * Q, 0, y + h, W, -H * 0.25); }
+      ctx.globalAlpha = 1;
+      // shimmer
+      ctx.strokeStyle = n < 0.5 ? "rgba(255,225,190,0.45)" : "rgba(210,220,255,0.4)"; ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let k = 0; k < 7; k++) {
+        const yy = y - h * 0.6 + k * h * 0.22, sh = Math.sin(t * 1.5 + k * 2.1) * w * 0.08;
+        const len = w * (0.12 + hash(k * 3.3 + wx) * 0.2);
+        ctx.moveTo(x - len / 2 + sh, yy); ctx.lineTo(x + len / 2 + sh, yy);
+      }
+      ctx.stroke();
+      // darker rim so it sits in the ground
+      ctx.globalAlpha = 0.5; ctx.strokeStyle = L.color; ctx.lineWidth = h * 0.5;
+      ctx.beginPath(); ctx.ellipse(x, y, w / 2, h, 0, 0, 6.283); ctx.stroke();
+      ctx.restore();
+    }
+    function cottage(x, y, s, col, n, c) {
+      if (x < -s * 3 || x > W + s * 3) return;
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.rect(x - s * 0.7, y - s * 0.75, s * 1.4, s * 0.75 + 6);
+      ctx.moveTo(x - s * 0.85, y - s * 0.7); ctx.lineTo(x, y - s * 1.35); ctx.lineTo(x + s * 0.85, y - s * 0.7);
+      ctx.rect(x + s * 0.35, y - s * 1.3, s * 0.18, s * 0.4);          // chimney
+      ctx.fill();
+      // lit window, warmer at night
+      const on = 0.35 + 0.65 * n, wx = x - s * 0.32, wy = y - s * 0.5;
+      ctx.fillStyle = `rgba(255,205,130,${(0.5 + 0.5 * on).toFixed(2)})`;
+      ctx.fillRect(wx - s * 0.13, wy - s * 0.13, s * 0.26, s * 0.24);
+      if (hash(c * 2.9) > 0.4) ctx.fillRect(x + s * 0.18, wy - s * 0.13, s * 0.26, s * 0.24);
+      ctx.globalAlpha = on;
+      ctx.drawImage(winImg, wx - s, wy - s, s * 2, s * 2);
+      ctx.globalAlpha = 1;
+    }
+    function windmill(x, y, s, col, t) {
+      if (x < -s * 2 || x > W + s * 2) return;
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(x - s * 0.22, y + 4); ctx.lineTo(x - s * 0.12, y - s); ctx.lineTo(x + s * 0.12, y - s); ctx.lineTo(x + s * 0.22, y + 4);
+      ctx.closePath(); ctx.fill();
+      const hx = x, hy = y - s * 0.98, a0 = t * 0.9;
+      ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.5, s * 0.05);
+      ctx.beginPath();
+      for (let k = 0; k < 4; k++) {
+        const a = a0 + k * Math.PI / 2, ex = hx + Math.cos(a) * s * 0.75, ey = hy + Math.sin(a) * s * 0.75;
+        ctx.moveTo(hx, hy); ctx.lineTo(ex, ey);
+      }
+      ctx.stroke();
+      ctx.lineWidth = Math.max(2.5, s * 0.1);                          // sails
+      ctx.beginPath();
+      for (let k = 0; k < 4; k++) {
+        const a = a0 + k * Math.PI / 2, b = a + 0.18;
+        ctx.moveTo(hx + Math.cos(b) * s * 0.3, hy + Math.sin(b) * s * 0.3);
+        ctx.lineTo(hx + Math.cos(b) * s * 0.72, hy + Math.sin(b) * s * 0.72);
+      }
+      ctx.stroke();
+    }
+    function viaduct(L, wx, off, n, t, c) {
+      const span = MARK.far * 0.3, a = wx - span / 2, b = wx + span / 2;
+      if (b - off < -20 || a - off > W + 20) return;
+      const deck = Math.min(L.y(a), L.y(b)) - H * 0.006, th = H * 0.006;
+      const arches = 6, aw = span / arches;
+      ctx.fillStyle = L.color;
+      ctx.beginPath();
+      ctx.rect(a - off, deck, span, th);
+      for (let k = 0; k <= arches; k++) {
+        const px = a - off + k * aw, ground = L.y(a + k * aw) + 4;
+        ctx.rect(px - aw * 0.09, deck, aw * 0.18, ground - deck);
+      }
+      ctx.fill();
+      // arch curves between the piers
+      ctx.strokeStyle = L.color; ctx.lineWidth = Math.max(1.5, th * 0.8);
+      ctx.beginPath();
+      for (let k = 0; k < arches; k++) {
+        const x0 = a - off + k * aw + aw * 0.09, x1 = x0 + aw * 0.82;
+        ctx.moveTo(x0, deck + th + aw * 0.28); ctx.quadraticCurveTo((x0 + x1) / 2, deck + th - aw * 0.05, x1, deck + th + aw * 0.28);
+      }
+      ctx.stroke();
+      // a train crosses now and then, windows lit as it gets dark
+      if (!train || train.c !== c) train = { c, p: -0.6, v: 0.11 + hash(c) * 0.05, cars: 4 + Math.floor(hash(c * 1.9) * 4) };
+      train.p += train.v / 60;
+      if (train.p > 1.8) train.p = -0.6 - hash(train.p * 99) * 1.5;
+      const carW = aw * 0.55, carH = H * 0.012, gap = carW * 0.08;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(a - off, deck - carH * 2, span, carH * 2); ctx.clip();
+      const head = a - off + train.p * span;
+      ctx.fillStyle = L.color;
+      ctx.beginPath();
+      for (let k = 0; k < train.cars; k++) ctx.rect(head - k * (carW + gap) - carW, deck - carH, carW, carH);
+      ctx.fill();
+      ctx.fillStyle = `rgba(255,215,150,${(0.25 + 0.75 * n).toFixed(2)})`;
+      for (let k = 0; k < train.cars; k++) {
+        const cx0 = head - k * (carW + gap) - carW;
+        for (let w = 1; w < 6; w++) ctx.fillRect(cx0 + w * carW / 6 - carH * 0.2, deck - carH * 0.7, carH * 0.4, carH * 0.35);
+      }
+      ctx.restore();
     }
 
     // trees as silhouettes
@@ -525,6 +733,7 @@
       f.fillStyle = g; f.fillRect(0, 0, 32, 32); }
 
     let cam = 0, last = performance.now(), wind = 0, birds = null, nextBirds = 3000;
+    let sceneT = 0, bassAvg = 0, train = null;
     const flies = Array.from({ length: 16 }, () => ({ wx: Math.random() * 3000, y: Math.random(), p: Math.random() * 6.28, a: Math.random() * 6.28 }));
 
     let running = false, slow = 0;
@@ -537,29 +746,63 @@
       }
       const t = now / 1000;
       cam += dt * 0.06;        // travel speed
+      if (running) sceneT += dt / 1000;
       wind = Math.sin(t * 0.5) * 0.5 + Math.sin(t * 1.3) * 0.2;
+      const n = nightAt(sceneT);
 
-      ctx.drawImage(sky, 0, 0, W, H);
+      // music: overall loudness and a kick on the bass
+      if (mfx.analyser && !audio.paused) {
+        mfx.analyser.getByteFrequencyData(mfx.bins);
+        let bass = 0, all = 0;
+        for (let i = 1; i < 7; i++) bass += mfx.bins[i];
+        for (let i = 1; i < 64; i++) all += mfx.bins[i];
+        bass /= 6 * 255; all /= 63 * 255;
+        bassAvg = bassAvg * 0.96 + bass * 0.04;
+        mfx.level += (Math.min(1, all * 2.2) - mfx.level) * 0.15;
+        const kick = Math.max(0, bass - bassAvg * 1.12) * 6;
+        mfx.pulse = Math.max(mfx.pulse * 0.9, Math.min(1, kick));
+      } else { mfx.level *= 0.95; mfx.pulse *= 0.9; }
 
-      // stars
+      if (n < 1) ctx.drawImage(sky, 0, 0, W, H);
+      if (n > 0) { ctx.globalAlpha = n; ctx.drawImage(nsky, 0, 0, W, H); ctx.globalAlpha = 1; }
+
+      // stars: faint at dusk, bright at night
       ctx.fillStyle = "#fff";
+      const starLim = H * (0.32 + 0.18 * n), starK = 0.45 + 0.75 * n;
       for (const s of stars) {
-        ctx.globalAlpha = (0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * s.s + s.p))) * (1 - s.y / (H * 0.32));
-        ctx.fillRect(s.x, s.y, s.r, s.r);
+        if (s.y > starLim) continue;
+        ctx.globalAlpha = Math.min(1, (0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * s.s + s.p))) * (1 - s.y / starLim) * starK);
+        ctx.fillRect(s.x, s.y, s.r + n * 0.4, s.r + n * 0.4);
       }
       ctx.globalAlpha = 1;
 
-      // sun disc
-      const sx = W * 0.66, sy = horizon - H * 0.07;
-      ctx.fillStyle = "rgba(255,245,215,0.95)";
-      ctx.beginPath(); ctx.arc(sx, sy, Math.min(W, H) * 0.035, 0, 6.283); ctx.fill();
+      // sun sets behind the hills, moon rises
+      const sx = W * 0.66, sy = horizon - H * 0.07 + n * H * 0.3;
+      const sunR = Math.min(W, H) * 0.035;
+      if (n < 0.98) {
+        ctx.globalAlpha = 0.45 * (1 - n) + mfx.level * 0.35 + mfx.pulse * 0.25;     // glow breathes with the song
+        const gs = sunR * (7 + mfx.level * 4);
+        ctx.drawImage(glowImg, sx - gs, sy - gs, gs * 2, gs * 2);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = "rgba(255,245,215,0.95)";
+        ctx.beginPath(); ctx.arc(sx, sy, sunR, 0, 6.283); ctx.fill();
+      }
+      if (n > 0.02) {
+        const ms = Math.min(W, H) * (0.26 + mfx.level * 0.03);
+        const mx2 = W * 0.26, my2 = H * 0.2 + (1 - n) * H * 0.45;
+        ctx.globalAlpha = n;
+        ctx.drawImage(moonImg, mx2 - ms / 2, my2 - ms / 2, ms, ms);
+        ctx.globalAlpha = 1;
+      }
 
-      // clouds drift
+      // clouds drift (dim at night)
+      ctx.globalAlpha = 1 - 0.65 * n;
       for (const c of clouds) {
         c.x -= (c.v + 6) * dt / 1000;
         if (c.x < -c.w) { c.x = W + Math.random() * 200; c.y = H * (0.06 + Math.random() * 0.34); }
         ctx.drawImage(c.img, c.x, c.y, c.w, c.h);
       }
+      ctx.globalAlpha = 1;
 
       // birds now and then
       nextBirds -= dt;
@@ -585,6 +828,7 @@
       for (let li = 0; li < layers.length; li++) {
         const L = layers[li];
         const off = cam * L.speed * 10;
+        L.color = mix(L.day, L.night, n);
         ctx.fillStyle = L.color;
         ctx.beginPath();
         ctx.moveTo(0, H);
@@ -598,19 +842,22 @@
             const forest = noise(c * 0.08 + li * 50);
             if (hash(c + li * 1000) > density * forest * 1.6) continue;
             const wx = c * cell + hash(c * 3.1 + li) * cell;
+            if (L.marks && clearing(L.marks, wx)) continue;
             const sx2 = wx - off;
             const s = H * size * (0.6 + hash(c * 7.7 + li) * 0.7);
             tree(sx2, L.y(wx), s, hash(c * 5.3 + li));
           }
         }
         ctx.fill();
+        if (L.marks) landmarks(L, li, off, n, t);
 
-        // haze after the mid mountains for depth
+        // haze after the mid mountains for depth (pink at dusk, blue mist at night)
         if (L.haze) {
           const hz = ctx.createLinearGradient(0, horizon - H * 0.06, 0, horizon + H * 0.12);
-          hz.addColorStop(0, "rgba(255,160,140,0)");
-          hz.addColorStop(0.5, "rgba(255,150,140,0.28)");
-          hz.addColorStop(1, "rgba(255,150,140,0)");
+          const hc = n < 0.5 ? "255,150,140" : "120,140,220", ha = 0.28 * (n < 0.5 ? 1 - n * 1.4 : (n - 0.5) * 0.9);
+          hz.addColorStop(0, `rgba(${hc},0)`);
+          hz.addColorStop(0.5, `rgba(${hc},${Math.max(0, ha).toFixed(3)})`);
+          hz.addColorStop(1, `rgba(${hc},0)`);
           ctx.fillStyle = hz; ctx.fillRect(0, horizon - H * 0.06, W, H * 0.18);
         }
 
@@ -658,8 +905,8 @@
         f.wx += Math.cos(f.a) * 0.3;
         let x = ((f.wx - cam * 5) % (W + 100) + (W + 100)) % (W + 100) - 50;
         const y = horizon + H * 0.2 + f.y * H * 0.18 + Math.sin(t + f.p) * 6;
-        const gl = 0.5 + 0.5 * Math.sin(t * 2.2 + f.p), r = 2 + gl * 9;
-        ctx.globalAlpha = 0.85 * gl;
+        const gl = 0.5 + 0.5 * Math.sin(t * 2.2 + f.p), r = 2 + gl * 9 + mfx.pulse * 7;
+        ctx.globalAlpha = Math.min(1, (0.6 + 0.4 * n) * gl + mfx.pulse * 0.5);
         ctx.drawImage(fly, x - r, y - r, r * 2, r * 2);
       }
       ctx.globalAlpha = 1;
