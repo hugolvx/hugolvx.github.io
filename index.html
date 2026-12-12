@@ -392,6 +392,57 @@
       playTrack(track + 1);
     });
 
+    /* ---------- everything on the page answers a click ---------- */
+    function burst(x, y, n = 12, spread = 60) {
+      if (reduced) return;
+      for (let i = 0; i < n; i++) {
+        const em = document.createElement("span");
+        em.className = "ember";
+        em.style.left = x - 2 + "px"; em.style.top = y - 2 + "px";
+        document.body.appendChild(em);
+        const a = Math.random() * 6.283, d = spread * (0.4 + Math.random() * 0.8);
+        em.animate([
+          { transform: "translate(0,0) scale(1.3)", opacity: 1 },
+          { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d + 18}px) scale(0.2)`, opacity: 0 }
+        ], { duration: 650 + Math.random() * 450, easing: "cubic-bezier(.15,.7,.3,1)" }).onfinish = () => em.remove();
+      }
+    }
+    const jiggle = (el, frames, ms = 600) => { if (!reduced && el.animate) el.animate(frames, { duration: ms, easing: "cubic-bezier(.2,1.4,.4,1)" }); };
+    const ui = (sel, fn) => document.querySelectorAll(sel).forEach(el => el.addEventListener("pointerdown", e => fn(el, e)));
+    // name: the clicked letter flips and sparks, the rest ripple after it
+    ui(".name .ch", (el, e) => {
+      jiggle(el, [{ transform: "none" }, { transform: "translateY(-22px) rotate(360deg) scale(1.35)", color: "#ffd9a8" }, { transform: "none" }], 750);
+      const all = [...document.querySelectorAll(".name .ch")], i = all.indexOf(el);
+      all.forEach((c, j) => { if (j !== i) setTimeout(() => jiggle(c, [{ transform: "none" }, { transform: "translateY(-8px)" }, { transform: "none" }], 450), Math.abs(j - i) * 70); });
+      burst(e.clientX, e.clientY, 14, 50);
+    });
+    ui(".loc", (el, e) => {                     // the pin drops in and bounces
+      jiggle(el.querySelector("svg"), [{ transform: "translateY(-18px)" }, { transform: "translateY(0)" }, { transform: "translateY(-6px)" }, { transform: "none" }], 700);
+      burst(e.clientX, e.clientY, 8, 30);
+    });
+    ui(".socials a", (el, e) => {
+      jiggle(el, [{ transform: "none" }, { transform: "scale(1.35) rotate(-14deg)" }, { transform: "none" }], 500);
+      burst(e.clientX, e.clientY, 16, 55);
+    });
+    ui(".views", (el, e) => {                   // the eye blinks
+      jiggle(el.querySelector("svg"), [{ transform: "scaleY(1)" }, { transform: "scaleY(0.1)" }, { transform: "scaleY(1)" }, { transform: "scaleY(0.1)" }, { transform: "scaleY(1)" }], 500);
+      jiggle(el.querySelector("span"), [{ transform: "none" }, { transform: "scale(1.4)" }, { transform: "none" }], 450);
+      burst(e.clientX, e.clientY, 8, 30);
+    });
+    ui(".projects", (el, e) => {                // "coming soon" gets impatient
+      jiggle(el.querySelector(".soon"), [{ transform: "none" }, { transform: "translateX(-7px) rotate(-3deg)" }, { transform: "translateX(6px) rotate(3deg)" }, { transform: "translateX(-3px)" }, { transform: "none" }], 500);
+      el.querySelectorAll(".soon i").forEach((d, k) => setTimeout(() => jiggle(d, [{ transform: "none", opacity: 1 }, { transform: "translateY(-12px)", opacity: 1 }, { transform: "none", opacity: 1 }], 400), k * 90));
+      burst(e.clientX, e.clientY, 10, 40);
+    });
+    ui(".music button", (el, e) => {
+      jiggle(el, [{ transform: "none" }, { transform: "scale(0.8)" }, { transform: "none" }], 350);
+      burst(e.clientX, e.clientY, 10, 35);
+    });
+    // the cursor itself pulses on every click
+    addEventListener("pointerdown", () => {
+      if (!reduced) cursor.animate([{ scale: "1" }, { scale: "2.4" }, { scale: "1" }], { duration: 380, easing: "ease-out" });
+    });
+
     /* ---------- cursor: firefly that drifts after the mouse ---------- */
     const cursor = document.getElementById("cursor");
     let mx = -100, my = -100, fx = -100, fy = -100, lastEmber = 0;
@@ -737,7 +788,36 @@
     /* ---------- click reactions ---------- */
     const treeHit = new Map(), mills = new Map(), lights = new Map();
     const parts = [], waves = [], ripples = [], zips = [], flashes = new Map();
-    let flare = 0, frameDt = 16, sunPos = null, moonPos = null, curN = 0;
+    let flare = 0, frameDt = 16, sunPos = null, moonPos = null, curN = 0, shake = 0;
+    const eruptions = [];
+    const lavaImg = sprite(32, 32, m => {
+      const g = m.createRadialGradient(16, 16, 0, 16, 16, 16);
+      g.addColorStop(0, "rgba(255,240,180,1)"); g.addColorStop(0.3, "rgba(255,120,40,0.75)"); g.addColorStop(1, "rgba(200,40,20,0)");
+      m.fillStyle = g; m.fillRect(0, 0, 32, 32);
+    });
+    // crater glow and lava running down both slopes
+    function drawEruptions(L, li, off, t) {
+      for (const e of eruptions) {
+        if (e.li !== li) continue;
+        const age = t - e.t0, x = e.wx - off, y = L.y(e.wx), fade = Math.max(0, 1 - age / 7);
+        if (fade <= 0 || x < -300 || x > W + 300) continue;
+        const gs = H * 0.08 * (1 + Math.sin(t * 9) * 0.08);
+        ctx.globalAlpha = fade; ctx.drawImage(lavaImg, x - gs, y - gs, gs * 2, gs * 2);
+        const len = Math.min(age * 55, H * 0.25);
+        ctx.strokeStyle = `rgba(255,${Math.round(110 + 60 * fade)},40,${(0.9 * fade).toFixed(2)})`; ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (const side of [-1, 1]) {
+          ctx.moveTo(x, y + 1);
+          for (let d = 5; d <= len; d += 5) { const wx = e.wx + side * d * 0.7; ctx.lineTo(wx - off + Math.sin(d * 0.2 + side) * 2, L.y(wx) + 2); }
+        }
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        if (age < 2.6 && parts.length < 420) {                       // keeps spitting for a moment
+          if (Math.random() < 0.6) emit("lava", x, y, 1, { dir: -Math.PI / 2, spread: 0.8, speed: 260, life: 1.6, g: 300, size: 5 });
+          if (Math.random() < 0.25) emit("smoke", x, y, 1, { dir: -Math.PI / 2, spread: 0.4, speed: 55, life: 4, g: -8, size: 8, col: "#2a1d27" });
+        }
+      }
+    }
     function treeAngle(st, t) {
       const e = t - st.t0;
       if (st.fall) {
@@ -771,7 +851,11 @@
         }
         p.vy += p.g * s; p.x += p.vx * s; p.y += p.vy * s; p.rot += p.vr * s;
         if (p.kind === "leaf") { p.vx += (wind * 40 - p.vx) * s * 1.5; if (p.vy > 55) p.vy = 55; }
-        if (p.kind === "spark" || p.kind === "ember") {
+        if (p.kind === "lava") {
+          ctx.globalAlpha = Math.min(1, k * 1.6);
+          const r = p.size * (0.7 + k * 0.6);
+          ctx.drawImage(lavaImg, p.x - r, p.y - r, r * 2, r * 2);
+        } else if (p.kind === "spark" || p.kind === "ember") {
           ctx.globalAlpha = Math.min(1, k * 1.4);
           const r = p.size * (0.6 + k);
           ctx.drawImage(fly, p.x - r, p.y - r, r * 2, r * 2);
@@ -920,10 +1004,16 @@
       if (hitTree(L2, 2, off2, 0)) return;
       if (y >= L2.y(x + off2)) { if (!hitTree(L2, 2, off2, 30)) emit("dust", x, y, 8, { speed: 25, life: 1.2, g: -5, size: 3, col: "#b99aa8" }); return; }
       // mountains: an echo ring and a little rockfall
-      if (y >= layers[1].y(x + offOf(1)) || y >= layers[0].y(x + offOf(0))) {
-        emit("ring", x, y, 1, { speed: 0, life: 1.4, size: 6, col: "rgba(255,230,220,1)" });
-        emit("ring", x, y, 1, { speed: 0, life: 1.4, size: 6, col: "rgba(255,230,220,1)", delay: 0.25 });
-        emit("dust", x, y, 10, { dir: Math.PI / 2, spread: 1.4, speed: 30, life: 1.4, g: 30, size: 2.5, col: "#d8bccb" });
+      for (const li of [1, 0]) {
+        const L = layers[li], off = offOf(li);
+        if (y < L.y(x + off)) continue;
+        let px = x, py = L.y(x + off);              // erupt from the nearest summit
+        for (let sx = x - 110; sx <= x + 110; sx += 4) { const yy = L.y(sx + off); if (yy < py) { py = yy; px = sx; } }
+        eruptions.push({ li, wx: px + off, t0: t, k: li === 0 ? 0.8 : 1 });
+        if (eruptions.length > 4) eruptions.shift();
+        shake = 1;
+        emit("lava", px, py, 46, { dir: -Math.PI / 2, spread: 1.1, speed: 340, life: 2, g: 300, size: 6 });
+        emit("smoke", px, py, 12, { dir: -Math.PI / 2, spread: 0.5, speed: 60, life: 4, g: -10, size: 8, col: "#2a1d27", stagger: 0.6 });
         return;
       }
       // sky: birds, sun, moon, clouds, otherwise a shooting star
@@ -932,8 +1022,8 @@
       if (moonPos && curN > 0.1 && Math.hypot(x - moonPos.x, y - moonPos.y) < moonPos.r) { flare = 1; emit("ember", moonPos.x, moonPos.y, 14, { speed: 90, life: 1.6, size: 4 }); return; }
       for (const cl of clouds) {
         if (x > cl.x + cl.w * 0.12 && x < cl.x + cl.w * 0.88 && y > cl.y + cl.h * 0.25 && y < cl.y + cl.h * 0.8) {
-          cl.push = 70;
-          emit("drop", x, cl.y + cl.h * 0.6, 40, { dir: Math.PI / 2 + 0.15, spread: 0.1, speed: 380, life: 1.1, g: 200, jx: cl.w * 0.5, stagger: 1.4 });
+          cl.push = 160;
+          emit("smoke", x, y, 14, { dir: Math.PI, spread: 1.2, speed: 90, life: 1.6, size: 6, col: "#f3d6d6", jy: 20 });
           return;
         }
       }
@@ -941,7 +1031,7 @@
     }
     addEventListener("pointerdown", e => {
       if (!running || reduced || useVideo) return;
-      if (e.target.closest && e.target.closest("a, button, input, .music, #enter")) return;
+      if (e.target.closest && e.target.closest("a, button, input, .music, #enter, .name, .loc, .views, .projects, .socials")) return;
       poke(e.clientX, e.clientY);
     });
 
@@ -987,6 +1077,10 @@
       cam += dt * 0.06;        // travel speed
       if (running) sceneT += dt / 1000;
       frameDt = dt; flare *= 0.93;
+      shake *= 0.9;
+      const shk = shake > 0.02 ? shake * 9 : 0;
+      ctx.setTransform(Q, 0, 0, Q, (Math.random() - 0.5) * shk * Q, (Math.random() - 0.5) * shk * Q);
+      while (eruptions.length && t - eruptions[0].t0 > 7) eruptions.shift();
       for (const [k, st] of treeHit) {
         if (!st.fall && t - st.t0 > 2.4) treeHit.delete(k);
         else if (st.fall && st.wx - offOf(st.li) < -400) treeHit.delete(k);
@@ -1103,6 +1197,7 @@
           }
         }
         ctx.fill();
+        if (li < 2 && eruptions.length) drawEruptions(L, li, off, t);
         if (L.marks) landmarks(L, li, off, n, t);
 
         // haze after the mid mountains for depth (pink at dusk, blue mist at night)
