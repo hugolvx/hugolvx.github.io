@@ -65,6 +65,25 @@
     .music input::-webkit-slider-thumb { -webkit-appearance: none; width: 11px; height: 11px; border-radius: 50%; background: #fff; }
     .music input::-moz-range-thumb { width: 11px; height: 11px; border: 0; border-radius: 50%; background: #fff; }
 
+    /* effects toggle (top right) */
+    .fxbtn {
+      position: fixed; top: 16px; right: 16px; z-index: 5;
+      width: 46px; height: 46px; border: 0; border-radius: 12px;
+      background: rgba(255, 255, 255, 0.16); color: #fff;
+      display: grid; place-items: center;
+      opacity: 0; transition: opacity 0.8s 0.6s, background 0.2s;
+    }
+    body.entered .fxbtn { opacity: 1; }
+    .fxbtn:hover { background: rgba(255, 255, 255, 0.24); }
+    .fxbtn svg { width: 20px; height: 20px; fill: #fff; filter: drop-shadow(0 0 5px rgba(255,214,170,0.9)); transition: opacity 0.2s, filter 0.2s; }
+    .fxbtn .slash { stroke: #fff; stroke-width: 2.2; stroke-linecap: round; opacity: 0; transition: opacity 0.2s; }
+    body.fx-off .fxbtn svg { filter: none; }
+    body.fx-off .fxbtn .star { opacity: 0.45; }
+    body.fx-off .fxbtn .slash { opacity: 1; }
+    .fxbtn[data-tip] { position: fixed; }   /* the tooltip rule would otherwise make it relative */
+    .fxbtn[data-tip]::after { bottom: auto; top: calc(100% + 6px); left: auto; right: 0; transform: translateY(-3px); }
+    .fxbtn[data-tip]:hover::after { transform: none; }
+
     /* entry screen */
     #enter {
       position: fixed; inset: 0; z-index: 50;
@@ -228,6 +247,10 @@
     </div>
   </div>
 
+  <button class="fxbtn" id="fxbtn" data-tip="effects on" aria-label="Turn effects off" aria-pressed="true">
+    <svg viewBox="0 0 24 24"><path class="star" d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9zM19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9zM5 15l.7 1.8 1.8.7-1.8.7L5 20l-.7-1.8-1.8-.7 1.8-.7z"/><line class="slash" x1="3" y1="3" x2="21" y2="21"/></svg>
+  </button>
+
   <main>
     <div class="profile">
       <div class="name" id="name">
@@ -260,6 +283,25 @@
   <script>
   (() => {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    /* ---------- effects toggle: click reactions and music-reactive glow, remembered per browser ---------- */
+    let fxOn = true;
+    try { fxOn = localStorage.getItem("fx") !== "off"; } catch {}
+    const fxBtn = document.getElementById("fxbtn");
+    const showFx = () => {
+      document.body.classList.toggle("fx-off", !fxOn);
+      fxBtn.setAttribute("aria-pressed", fxOn);
+      fxBtn.setAttribute("aria-label", fxOn ? "Turn effects off" : "Turn effects on");
+      fxBtn.dataset.tip = fxOn ? "effects on" : "effects off";
+    };
+    showFx();
+    let onFxOff = () => {};
+    fxBtn.addEventListener("click", () => {
+      fxOn = !fxOn;
+      try { localStorage.setItem("fx", fxOn ? "on" : "off"); } catch {}
+      showFx();
+      if (!fxOn) onFxOff();
+    });
 
     /* ---------- tab title: moon going through its phases ---------- */
     const moons = ["🌑","🌒","🌓","🌔","🌕","🌖","🌗","🌘"];
@@ -408,7 +450,7 @@
       }
     }
     const jiggle = (el, frames, ms = 600) => { if (!reduced && el.animate) el.animate(frames, { duration: ms, easing: "cubic-bezier(.2,1.4,.4,1)" }); };
-    const ui = (sel, fn) => document.querySelectorAll(sel).forEach(el => el.addEventListener("pointerdown", e => fn(el, e)));
+    const ui = (sel, fn) => document.querySelectorAll(sel).forEach(el => el.addEventListener("pointerdown", e => { if (fxOn) fn(el, e); }));
     // name: the clicked letter flips and sparks, the rest ripple after it
     ui(".name .ch", (el, e) => {
       jiggle(el, [{ transform: "none" }, { transform: "translateY(-22px) rotate(360deg) scale(1.35)", color: "#ffd9a8" }, { transform: "none" }], 750);
@@ -440,7 +482,7 @@
     });
     // the cursor itself pulses on every click
     addEventListener("pointerdown", () => {
-      if (!reduced) cursor.animate([{ scale: "1" }, { scale: "2.4" }, { scale: "1" }], { duration: 380, easing: "ease-out" });
+      if (!reduced && fxOn) cursor.animate([{ scale: "1" }, { scale: "2.4" }, { scale: "1" }], { duration: 380, easing: "ease-out" });
     });
 
     /* ---------- cursor: firefly that drifts after the mouse ---------- */
@@ -1029,9 +1071,10 @@
       }
       emit("meteor", x, y, 1, { dir: 2.55, spread: 0.2, speed: 650, life: 0.9 });
     }
+    onFxOff = () => { parts.length = 0; eruptions.length = 0; zips.length = 0; waves.length = 0; ripples.length = 0; flashes.clear(); flare = 0; shake = 0; };
     addEventListener("pointerdown", e => {
-      if (!running || reduced || useVideo) return;
-      if (e.target.closest && e.target.closest("a, button, input, .music, #enter, .name, .loc, .views, .projects, .socials")) return;
+      if (!running || reduced || useVideo || !fxOn) return;
+      if (e.target.closest && e.target.closest("a, button, input, .music, #enter, .name, .loc, .views, .projects, .socials, .fxbtn")) return;
       poke(e.clientX, e.clientY);
     });
 
@@ -1091,7 +1134,7 @@
       const n = nightAt(sceneT); curN = n;
 
       // music: overall loudness and a kick on the bass
-      if (mfx.analyser && !audio.paused) {
+      if (mfx.analyser && !audio.paused && fxOn) {
         mfx.analyser.getByteFrequencyData(mfx.bins);
         let bass = 0, all = 0;
         for (let i = 1; i < 7; i++) bass += mfx.bins[i];
