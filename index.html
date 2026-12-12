@@ -231,7 +231,9 @@
       display: flex; gap: 8px; padding: 6px; border-radius: 16px;
       opacity: 0; transition: opacity 0.8s 0.8s;
     }
-    body.entered .arsenal { opacity: 1; }
+    .arsenal { display: none; }                   /* secret: type T U N G to bring it out */
+    body.armed .arsenal { display: flex; }
+    body.entered.armed .arsenal { opacity: 1; }
     body.fx-off .arsenal { display: none; }
     .arsenal button {
       width: 42px; height: 42px; border: 0; border-radius: 12px; display: grid; place-items: center;
@@ -1029,14 +1031,32 @@
     /* ---------- arsenal: what a click on the scene does ---------- */
     let tool = "poke";
     const dock = document.getElementById("arsenal");
+    // the arsenal stays hidden until someone types T U N G (again to put it away); remembered for the visit
+    let armed = false, typed = "";
+    const setArmed = on => {
+      armed = on; document.body.classList.toggle("armed", on);
+      try { on ? sessionStorage.setItem("tung", 1) : sessionStorage.removeItem("tung"); } catch {}
+      if (!on) pickTool("poke");
+      if (typeof renderAch === "function") renderAch();
+      const el = document.getElementById("ach");             // a quick note in the toast spot
+      document.getElementById("achName").textContent = on ? "Arsenal unlocked" : "Arsenal put away";
+      document.getElementById("achLine").textContent = on ? "Keys 1 to 6 pick a weapon. Type it again to hide." : "Type it again any time.";
+      el.classList.add("show"); clearTimeout(setArmed.t); setArmed.t = setTimeout(() => el.classList.remove("show"), 2600);
+    };
+    addEventListener("keydown", e => {
+      if (e.ctrlKey || e.metaKey || e.altKey || (e.target.closest && e.target.closest("input, textarea"))) return;
+      typed = (typed + e.key.toLowerCase()).slice(-4);
+      if (typed === "tung") { typed = ""; setArmed(!armed); }
+    });
     const pickTool = name => {
       tool = name;
       dock.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.tool === name));
     };
     dock.querySelectorAll("button").forEach(b => b.addEventListener("click", () => pickTool(b.dataset.tool)));
+    try { if (sessionStorage.getItem("tung")) { armed = true; document.body.classList.add("armed"); } } catch {}
     addEventListener("keydown", e => {
       const i = "123456".indexOf(e.key);
-      if (i >= 0 && document.body.classList.contains("entered") && fxOn) pickTool(["poke", "meteor", "missile", "bomb", "life", "nuke"][i]);
+      if (i >= 0 && armed && document.body.classList.contains("entered") && fxOn) pickTool(["poke", "meteor", "missile", "bomb", "life", "nuke"][i]);
     });
 
     /* ---------- secret achievements for wrecking things ---------- */
@@ -1075,7 +1095,8 @@
     const achBtn = document.getElementById("achbtn"), achPanel = document.getElementById("achPanel");
     const STAR = '<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z"/></svg>';
     function renderAch() {
-      const keys = Object.keys(ACH), found = keys.filter(k => achState.got[k]).length;
+      const WEAPON = ["meteor", "nuke", "life"];
+      const keys = Object.keys(ACH).filter(k => armed || achState.got[k] || !WEAPON.includes(k)), found = keys.filter(k => achState.got[k]).length;
       document.getElementById("achCount").textContent = found ? found : "";
       document.getElementById("achTotal").textContent = `${found} of ${keys.length}`;
       document.getElementById("achFill").style.width = (found / keys.length * 100) + "%";
@@ -1102,7 +1123,8 @@
       if (achBusy || !achQueue.length) return;
       achBusy = true;
       const k = achQueue.shift(), d = ACH[k], el = document.getElementById("ach");
-      const found = Object.keys(achState.got).length, all = Object.keys(ACH).length;
+      const vis = Object.keys(ACH).filter(k => armed || achState.got[k] || !["meteor", "nuke", "life"].includes(k));
+      const found = vis.filter(k => achState.got[k]).length, all = vis.length;
       document.getElementById("achName").innerHTML = "";
       document.getElementById("achName").append(d[1], Object.assign(document.createElement("em"), { textContent: `${found}/${all}` }));
       document.getElementById("achLine").textContent = "You " + d[2] + ".";
@@ -1905,7 +1927,7 @@
     addEventListener("pointerdown", e => {
       if (!running || reduced || useVideo || !fxOn) return;
       if (e.target.closest && e.target.closest("a, button, input, .music, #enter, .name, .loc, .views, .projects, .socials, .fxbtn, .arsenal, .achbtn, .achpanel")) return;
-      if (tool !== "poke") useTool(tool, e.clientX, e.clientY);
+      if (armed && tool !== "poke") useTool(tool, e.clientX, e.clientY);
       else poke(e.clientX, e.clientY);
     });
 
