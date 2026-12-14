@@ -142,6 +142,10 @@
       opacity: 0; transform: scale(0.97);
     }
     body.entered .profile { animation: show 1s ease forwards 0.35s; }
+    .profile::before {                            /* a soft pool of shade so the text reads over smoke and sunsets */
+      content: ""; position: absolute; inset: -60px -90px; z-index: -1; pointer-events: none;
+      background: radial-gradient(closest-side, rgba(12,8,24,0.38), rgba(12,8,24,0.16) 55%, rgba(12,8,24,0));
+    }
     @keyframes show { to { opacity: 1; transform: none; } }
 
     .name h1 {
@@ -219,7 +223,13 @@
     .pcard {
       display: flex; align-items: center; gap: 14px; margin-top: 10px;
       color: #fff; text-decoration: none; text-align: left;
+      padding: 10px 16px 10px 10px; border-radius: 16px;
+      background: rgba(255, 255, 255, 0.08);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 10px 30px rgba(10, 5, 20, 0.25);
+      -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+      transition: background 0.25s, box-shadow 0.25s, transform 0.3s cubic-bezier(.2,1.6,.4,1);
     }
+    .pcard:hover { background: rgba(255, 255, 255, 0.13); transform: translateY(-2px); box-shadow: inset 0 0 0 1px rgba(255, 220, 180, 0.3), 0 0 26px rgba(255, 160, 110, 0.22), 0 14px 34px rgba(10, 5, 20, 0.3); }
     .pcard img {
       width: 118px; height: auto; border-radius: 10px; display: block; flex-shrink: 0;
       box-shadow: 0 0 0 1px rgba(255,230,200,0.25), 0 0 18px rgba(255,170,120,0.35), 0 8px 24px rgba(10,5,20,0.5);
@@ -799,6 +809,7 @@
       const mg = nctx.createRadialGradient(W * 0.26, H * 0.2, 0, W * 0.26, H * 0.2, Math.max(W, H) * 0.5);
       mg.addColorStop(0, "rgba(150,170,255,0.18)"); mg.addColorStop(1, "rgba(150,170,255,0)");
       nctx.fillStyle = mg; nctx.fillRect(0, 0, W, H);
+      paintMilkyWay(nctx);
 
       const g = sctx.createLinearGradient(0, 0, 0, horizon + H * 0.1);
       g.addColorStop(0, "#1a1c4d");
@@ -824,6 +835,75 @@
       }));
 
       clouds = Array.from({ length: 5 }, (_, i) => makeCloud(i));
+    }
+
+    // a faint band of the Milky Way across the night sky: a soft glow, thousands of tiny stars and dark dust lanes
+    function paintMilkyWay(c) {
+      const len = Math.hypot(W, H) * 1.2, bw = Math.max(W, H) * 0.11;
+      c.save();
+      c.beginPath(); c.rect(0, 0, W, horizon); c.clip();
+      c.translate(W * 0.62, H * 0.12); c.rotate(0.42);
+      for (const [k, a] of [[2.4, 0.04], [1.2, 0.06], [0.55, 0.07]]) {
+        const g = c.createLinearGradient(0, -bw * k, 0, bw * k);
+        g.addColorStop(0, "rgba(170,180,255,0)"); g.addColorStop(0.5, `rgba(200,195,255,${a})`); g.addColorStop(1, "rgba(170,180,255,0)");
+        c.fillStyle = g; c.fillRect(-len / 2, -bw * k, len, bw * k * 2);
+      }
+      const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
+      for (let i = 0, n = Math.floor(W * H / 260); i < n; i++) {
+        const x = (Math.random() - 0.5) * len, y = gauss() * bw * 1.1, r = Math.random() < 0.93 ? 0.6 : 1.1;
+        c.fillStyle = `rgba(${225 + Math.random() * 30 | 0},${225 + Math.random() * 30 | 0},255,${(0.15 + Math.random() * 0.45) * (1 - Math.abs(y) / (bw * 1.8))})`;
+        c.fillRect(x, y, r, r);
+      }
+      c.globalCompositeOperation = "multiply";            // dust lanes break up the glow
+      for (let i = 0; i < 18; i++) {
+        const x = (Math.random() - 0.5) * len, y = gauss() * bw * 0.35, rx = bw * (0.3 + Math.random() * 0.6);
+        const g = c.createRadialGradient(x, y, 0, x, y, rx);
+        g.addColorStop(0, "rgba(70,70,120,0.22)"); g.addColorStop(1, "rgba(255,255,255,0)");
+        c.fillStyle = g; c.beginPath(); c.ellipse(x, y, rx, rx * 0.35, 0, 0, 6.283); c.fill();
+      }
+      c.restore();
+    }
+
+    // northern lights: a pre-drawn curtain, sliced into strips that sway like a ribbon
+    const auroraImg = (hue) => sprite(64, 256, m => {
+      for (let x = 0; x < 64; x++) {                    // vertical rays of slightly different strength
+        const k = 0.8 + 0.2 * Math.sin(x * 0.4);
+        const g = m.createLinearGradient(0, 0, 0, 256);
+        g.addColorStop(0, `hsla(${hue + 60},80%,70%,0)`);
+        g.addColorStop(0.45, `hsla(${hue + 40},80%,65%,${0.18 * k})`);
+        g.addColorStop(0.82, `hsla(${hue},90%,62%,${0.75 * k})`);
+        g.addColorStop(0.9, `hsla(${hue - 10},95%,75%,${0.9 * k})`);
+        g.addColorStop(1, `hsla(${hue},90%,60%,0)`);
+        m.fillStyle = g; m.fillRect(x, 0, 1, 256);
+      }
+    });
+    const AURORA = [
+      { img: auroraImg(140), y: 0.06, h: 0.3, f1: 0.0042, f2: 0.011, sp: 0.22, a: 0.55, x0: 0.18, x1: 0.95 },
+      { img: auroraImg(285), y: 0.02, h: 0.24, f1: 0.0031, f2: 0.009, sp: -0.17, a: 0.28, x0: 0.4, x1: 1.05 },
+    ];
+    // drawn small into its own canvas (strips overwrite each other there, so no bright seams), then added to the sky in one go
+    const auCv = document.createElement("canvas"), auCtx = auCv.getContext("2d");
+    function drawAurora(t, n) {
+      if (n < 0.05) return;
+      const tt = reduced ? 0 : t, aw = Math.max(80, Math.round(W / 5)), ah = Math.max(60, Math.round(H / 4));
+      if (auCv.width !== aw || auCv.height !== ah) { auCv.width = aw; auCv.height = ah; }
+      auCtx.clearRect(0, 0, aw, ah);
+      auCtx.globalCompositeOperation = "lighter";
+      for (const A of AURORA) {
+        const x0 = Math.round(aw * A.x0), x1 = Math.round(aw * A.x1);
+        for (let x = x0; x < x1; x++) {
+          const X = x * 5;                                                            // position in screen pixels
+          const e = Math.sin(((x - x0) / (x1 - x0)) * Math.PI);
+          const wave = Math.sin(X * A.f1 + tt * A.sp) * H * 0.05 + Math.sin(X * A.f2 - tt * A.sp * 2.3) * H * 0.018;
+          const hh = H * A.h * (0.7 + 0.3 * Math.sin(X * 0.006 + tt * 0.4));
+          auCtx.globalAlpha = A.a * e * (0.65 + 0.35 * Math.sin(X * 0.02 + tt * 0.9));
+          auCtx.drawImage(A.img, 58 - Math.abs(((x * 0.6) % 116) - 58), 0, 5, 256, x, (H * A.y + wave + H * A.h - hh) / 4, 1, hh / 4);
+        }
+      }
+      auCtx.globalAlpha = 1;
+      ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = n;
+      ctx.drawImage(auCv, 0, 0, W, H);
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
     }
 
     function makeCloud(i) {
@@ -2035,6 +2115,7 @@
         ctx.fillRect(s.x, s.y, s.r + n * 0.4, s.r + n * 0.4);
       }
       ctx.globalAlpha = 1;
+      drawAurora(t, n);
 
       // sun sets behind the hills, moon rises
       const sx = W * 0.66, sy = horizon - H * 0.07 + n * H * 0.3;
