@@ -60,6 +60,21 @@ header h1:hover .mark i{animation-iteration-count:infinite}
 @keyframes markhop{0%,55%,100%{transform:none}25%{transform:translateY(-6px)}}
 #crowd.wave .p{animation:hop2 .5s cubic-bezier(.3,.7,.4,1) both;animation-delay:calc(var(--col)*38ms + var(--row)*55ms)}
 .card{box-shadow:0 0 0 1px var(--line),0 6px 0 var(--edge),0 24px 60px -24px color-mix(in srgb,var(--ink) 30%,transparent)}
+#meta .swatch{display:inline-flex;align-items:center;gap:3px;margin-left:6px;vertical-align:-1px}
+#meta .swatch i{width:10px;height:10px;border-radius:50%;box-shadow:inset 0 0 0 1px color-mix(in srgb,#000 12%,transparent)}
+#meta .swatch em{font-style:normal;margin-left:4px}
+.mark i:nth-child(2){background:var(--day,var(--you))}
+#go{box-shadow:4px 4px 0 var(--day,var(--coral))}
+/* the crowd reacts to your answer */
+#crowd.cheer .p.r{animation:cheer .42s cubic-bezier(.3,.7,.4,1) 3 alternate both;animation-delay:calc(var(--col)*18ms)}
+@keyframes cheer{to{transform:translateY(-26%) scale(1.06)}}
+#crowd .p{transition:transform .5s ease,filter .5s ease}
+#crowd.slump .p{transform:translateY(10%) scaleY(.9) rotate(calc((var(--col) - 9.5)*.5deg));filter:saturate(.55) brightness(.92);transition-delay:calc(var(--col)*12ms)}
+/* spotlight sweep before the final ×2 question */
+#spot{position:fixed;inset:0;z-index:30;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--gold) 22%,transparent) 0 120px,transparent 190px,rgba(14,11,8,.5) 320px) 0 0/300% 100% no-repeat}
+#spot.on{animation:sweep 2.1s cubic-bezier(.45,0,.3,1) both}
+@keyframes sweep{0%{opacity:0;background-position:100% 0}15%{opacity:1}55%{background-position:0 0}80%{opacity:1;background-position:50% 0}100%{opacity:0;background-position:50% 0}}
+.btn.share{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 2px var(--line),0 5px 0 var(--edge);margin-top:10px}
 @media (hover:hover){.opt:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 6px 0 color-mix(in srgb,var(--qc,#2d55f5) 50%,#000)}
 .btn:not(:disabled):hover{filter:brightness(1.06)}}
 .opt:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 color-mix(in srgb,var(--qc,#2d55f5) 50%,#000)}
@@ -328,7 +343,7 @@ details[open] summary::before{transform:rotate(90deg)}
 </div></dialog>
 
 <footer style="max-width:560px;margin:0 auto;padding:0 16px 32px;text-align:center"><a href="../" style="display:inline-flex;align-items:center;min-height:44px;color:var(--soft);font-weight:700;font-size:14px;text-decoration:none">← back to hugolv.tech</a></footer>
-<div id="flash" aria-hidden="true"></div><div id="glow" aria-hidden="true"></div>
+<div id="flash" aria-hidden="true"></div><div id="glow" aria-hidden="true"></div><div id="spot" aria-hidden="true"></div>
 <script>
 {
 // [question, [correct, ...wrong (most tempting first)], % correct, fact]
@@ -568,7 +583,7 @@ const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
 const day=Math.max(0,Math.round((today-new Date(2026,11,12))/864e5)),no=day+1,week=Math.floor(day/7);
-$('#meta').textContent=`#${no} · ${today.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}`;
+
 
 const KEY='hunch.v1';let S={};
 try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
@@ -635,11 +650,25 @@ const deepPts=a=>a<40?Math.round(40-a):0;
 let G,timer,lt,cd,fill,bobT,lastTick,lastStep;
 // Each question gets its own colour world: [panel, text on panel, coin]
 const QC=[['#5468a8','#f8f4ec','#e6c067','#df8670'],['#df8670','#2f2d2b','#f8f4ec','#5468a8'],['#e6c067','#2f2d2b','#f8f4ec','#df8670'],['#6f9a92','#f8f4ec','#e6c067','#5468a8'],['#8d6f93','#f8f4ec','#e6c067','#df8670'],['#2f2d2b','#f8f4ec','#e6c067','#df8670']];
+// Each daily Hunch gets its own colour theme (unlimited keeps the house colours above)
+const Lt='#f8f4ec',Dk='#2f2d2b',Gd='#e6c067';
+const THEMES=[
+  {name:'House',qc:QC},
+  {name:'Harbour',qc:[['#2f6f8f',Lt,Gd,'#e9c46a'],['#7cc3cf',Dk,Lt,'#2f6f8f'],['#e9c46a',Dk,Lt,'#264653'],['#264653',Lt,Gd,'#7cc3cf'],['#4f9d8f',Lt,Gd,'#264653'],['#1d3557',Lt,Gd,'#e9c46a']]},
+  {name:'Berry',qc:[['#8e3b5f',Lt,Gd,'#f2c14e'],['#e58fa8',Dk,Lt,'#8e3b5f'],['#f2c14e',Dk,Lt,'#8e3b5f'],['#5b3a6b',Lt,Gd,'#e58fa8'],['#c75c5c',Lt,Gd,'#5b3a6b'],['#2b1d2f',Lt,Gd,'#e58fa8']]},
+  {name:'Forest',qc:[['#3f6e4f',Lt,Gd,'#e0b04f'],['#a3c585',Dk,Lt,'#3f6e4f'],['#e0b04f',Dk,Lt,'#6b4f3a'],['#6b4f3a',Lt,Gd,'#a3c585'],['#4f7f7a',Lt,Gd,'#e0b04f'],['#1f2f24',Lt,Gd,'#a3c585']]},
+  {name:'Sunset',qc:[['#e07a4f',Dk,Lt,'#6a4c93'],['#f4d35e',Dk,Lt,'#b5487a'],['#b5487a',Lt,Gd,'#f4d35e'],['#6a4c93',Lt,Gd,'#e07a4f'],['#f2a65a',Dk,Lt,'#6a4c93'],['#2d1e2f',Lt,Gd,'#e07a4f']]},
+  {name:'Lagoon',qc:[['#3e7cb1',Lt,Gd,'#f1b5a0'],['#f1b5a0',Dk,Lt,'#3e7cb1'],['#5aa98f',Lt,Gd,'#7b5ea7'],['#7b5ea7',Lt,Gd,'#5aa98f'],['#e8a33d',Dk,Lt,'#3e7cb1'],['#2a2438',Lt,Gd,'#f1b5a0']]},
+  {name:'Retro',qc:[['#d1495b',Lt,Gd,'#00798c'],['#edae49',Dk,Lt,'#d1495b'],['#00798c',Lt,Gd,'#edae49'],['#30638e',Lt,Gd,'#d1495b'],['#66a182',Dk,Lt,'#30638e'],['#003d5b',Lt,Gd,'#edae49']]}
+];
+const THEME=THEMES[day%THEMES.length];
+$('#meta').innerHTML=`#${no} · ${today.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})} <span class="swatch" aria-label="Today's colours: ${THEME.name}">${THEME.qc.map(c=>`<i style="background:${c[0]}"></i>`).join('')}<em>${THEME.name}</em></span>`;
+document.documentElement.style.setProperty('--day',THEME.qc[0][0]);
 const total=()=>G.res.reduce((s,r)=>s+r.pts,0);
 const label=()=>G.unl?`Unlimited · ${G.i+1} of ${G.set.length}`:G.i===5?'Final question · double points':`Question ${G.i+1} of 6`;
 const head=(p=total())=>`<div class="top"><span>${label()}</span><span id="hp">${p} pts</span></div>`;
 const pips=()=>G.unl?'':`<div class="pips" aria-hidden="true">${Array.from({length:6},(_,i)=>{const r=G.res[i];return `<i class="${r?(r.tier&&r.ok?'w':r.ok?'y':'n'):''}${i===G.i?' now':''}"></i>`}).join('')}</div>`;
-function tint(){const [b,o,c,sh]=QC[G.unl?G.i%5:G.i];stage.style.setProperty('--qc',b);stage.style.setProperty('--qo',o);stage.style.setProperty('--coin',c);stage.style.setProperty('--qs',sh);stage.classList.toggle('final',!G.unl&&G.i===5)}
+function tint(){const [b,o,c,sh]=G.unl?QC[G.i%5]:THEME.qc[G.i];stage.style.setProperty('--qc',b);stage.style.setProperty('--qo',o);stage.style.setProperty('--coin',c);stage.style.setProperty('--qs',sh);stage.classList.toggle('final',!G.unl&&G.i===5)}
 const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 const GLOW={wait:'var(--you)',good:'#6f9a92',bad:'var(--coral)',gold:'var(--gold)'};
 function glow(k,o){const g=$('#glow');if(!g)return;if(!k){g.classList.remove('on');return}g.style.setProperty('--gc',`color-mix(in srgb,${GLOW[k]} 32%,transparent)`);g.style.setProperty('--go',o);g.classList.add('on')}
@@ -653,7 +682,8 @@ function start(unl){clearInterval(cd);clearInterval(bobT);G={set:unl?buildUnl(Ma
 
 // 3-2-1 lead-in, then the options and the clock
 function ask(){
-  const x=G.set[G.i];paint(null,null);ripple();clearInterval(timer);clearTimeout(lt);tint();glow(null);
+  const x=G.set[G.i];crowd.classList.remove('cheer','slump');paint(null,null);ripple();clearInterval(timer);clearTimeout(lt);tint();glow(null);
+  if(!G.unl&&G.i===5&&!calm){const sp=$('#spot');sp.classList.remove('on');void sp.offsetWidth;sp.classList.add('on')}
   stage.innerHTML=head()+pips()+`<div class="qpanel enter"><div class="timer"><i id="tb"></i></div><p class="q">${x.q}</p><div id="ops"><div class="lead" id="ld" aria-live="polite">3</div></div></div>`;
   toTop();let n=3;beep(560,.06,.03);
   const tick=()=>{const ld=$('#ld');if(!ld)return;n--;if(n>0){ld.textContent=n;ld.style.animation='none';void ld.offsetWidth;ld.style.animation='';beep(560,.06,.03);lt=setTimeout(tick,420)}else showOpts()};
@@ -759,6 +789,7 @@ function reveal(g,t){
   const prevTotal=total();
   G.res.push({ok:c.ok,g,a,d,kp,rp,deep,tb,tier:t?t.id:null,pts,q:x.q,ans:right,closer});
   paintGap(g,a);if(!t)chime(c.ok);
+  if(!calm){crowd.classList.remove('cheer','slump');void crowd.offsetWidth;crowd.classList.add(c.ok?'cheer':'slump')}
   glow(t&&t.ok?'gold':c.ok?'good':'bad',1);clearTimeout(glow.t);glow.t=setTimeout(()=>glow(t&&t.ok?'gold':c.ok?'good':'bad',.45),1100);
   flash(t&&t.ok?'gold':c.ok?'good':'bad');if(!c.ok)shake();buzz(c.ok?25:[40,40,40]);
   const close=d<=15;
@@ -831,8 +862,51 @@ function finish(){
 }
 
 const cut=s=>s.length>46?s.slice(0,44).trim()+'…':s;
+
+// A 1080×1350 results card: score, the crowd grid showing how many players you out-read, and the question tiles
+function resultCanvas(r,U){
+  const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const qs=r.qs||[],N=qs.length||6,pal=U?QC:THEME.qc,F='"Archivo Black",Archivo,system-ui,sans-serif',B='Archivo,system-ui,sans-serif';
+  const rr=(X,Y,w,h,rad)=>{x.beginPath();x.roundRect?x.roundRect(X,Y,w,h,rad):x.rect(X,Y,w,h)};
+  x.fillStyle='#eee8dc';x.fillRect(0,0,W,H);
+  const g=x.createRadialGradient(W/2,0,0,W/2,0,900);g.addColorStop(0,'rgba(230,192,103,.22)');g.addColorStop(1,'rgba(230,192,103,0)');x.fillStyle=g;x.fillRect(0,0,W,H);
+  // card
+  x.fillStyle='#d8cebb';rr(64,72,W-128,H-150,48);x.fill();
+  x.fillStyle='#f8f4ec';rr(64,60,W-128,H-150,48);x.fill();
+  // title row
+  [0,1,2].forEach(i=>{x.fillStyle=i===1?pal[0][0]:'#2f2d2b';x.beginPath();x.arc(128+i*30,134,11,0,7);x.fill()});
+  x.fillStyle='#2f2d2b';x.font=`64px ${F}`;x.textBaseline='middle';x.fillText('Hunch',216,136);
+  x.font=`600 34px ${B}`;x.fillStyle='#77716a';x.textAlign='right';
+  x.fillText(U?'Unlimited':`#${no} · ${today.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}`,W-120,138);x.textAlign='left';
+  // score
+  x.textAlign='center';x.fillStyle='#2f2d2b';x.font=`220px ${F}`;x.fillText(String(r.score),W/2,330);
+  x.font=`700 38px ${B}`;x.fillStyle='#5468a8';x.fillText(`Knew ${r.c}/${N} · Read ${r.rd!=null?r.rd:qs.filter(q=>q.d<=5).length}/${N}`,W/2,470);
+  // crowd grid: you out-read P of 100 players
+  const cl=qs.filter(q=>q.closer!=null),P=cl.length?Math.round(cl.reduce((s,q)=>s+q.closer,0)/cl.length):0;
+  const gx=140,gy=540,cw=(W-280)/20,ch=cw*1.38;
+  for(let i=0;i<100;i++){const col=i%20,row=Math.floor(i/20),px=gx+col*cw+cw/2,py=gy+row*ch;
+    x.fillStyle=i<P?pal[0][0]:i===P?'#e6c067':'#d2d4de';
+    x.beginPath();x.arc(px,py+cw*.28,cw*.22,0,7);x.fill();
+    rr(px-cw*.4,py+cw*.56,cw*.8,cw*.5,[cw*.4,cw*.4,4,4]);x.fill()}
+  x.font=`600 34px ${B}`;x.fillStyle='#2f2d2b';
+  x.fillText(P>=100?'You read the crowd better than everyone':`You read the crowd better than ${P} of 100 players`,W/2,gy+5*ch+40);
+  // one tile per question, in that question's colour
+  const tw=Math.min(118,(W-280-(N-1)*16)/N),tx=W/2-(N*tw+(N-1)*16)/2,ty=gy+5*ch+100;
+  qs.forEach((q,i)=>{const [bg,fg]=pal[i%pal.length];x.fillStyle=bg;rr(tx+i*(tw+16),ty,tw,tw,22);x.fill();
+    x.fillStyle=fg;x.font=`${tw*.42}px ${F}`;x.fillText(q.ok?'✓':'✗',tx+i*(tw+16)+tw/2,ty+tw*.42);
+    x.font=`700 ${tw*.2}px ${B}`;x.fillText(q.tier?'±'+q.d:(q.g>q.a?'▲':'▼')+q.d,tx+i*(tw+16)+tw/2,ty+tw*.78)});
+  x.font=`700 40px ${B}`;x.fillStyle='#2f2d2b';x.fillText(dayRank(r.avg),W/2,ty+tw+80);
+  x.font=`600 30px ${B}`;x.fillStyle='#77716a';x.fillText('hugolv.tech/hunch',W/2,H-40);
+  return c;
+}
+async function shareImage(r,U,text){
+  const c=resultCanvas(r,U),blob=await new Promise(res=>c.toBlob(res,'image/png'));if(!blob)return;
+  const name=U?'hunch-unlimited.png':`hunch-${no}.png`,file=new File([blob],name,{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text});return}catch(e){if(e&&e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
 function results(r,practice,froze){
-  idle(r.score);clearTimeout(glow.t);glow((r.tiers||[]).some(Boolean)?'gold':r.c>=Math.ceil((r.qs||[]).length/2)?'good':'wait',.5);
+  crowd.classList.remove('cheer','slump');idle(r.score);clearTimeout(glow.t);glow((r.tiers||[]).some(Boolean)?'gold':r.c>=Math.ceil((r.qs||[]).length/2)?'good':'wait',.5);
   const qs=r.qs||[],won=(r.tiers||[]).filter(Boolean);
   const best=qs.length?qs.reduce((m,x)=>x.d<m.d?x:m):null;
   const rare=qs.filter(x=>x.ok).sort((p,q)=>p.a-q.a)[0];
@@ -858,6 +932,7 @@ function results(r,practice,froze){
   stage.innerHTML=`<div class="top"><span>${U?'Unlimited run':"Today's result"}</span><span>Knew ${r.c}/${N} · Read ${rd}/${N}</span></div>
   <div class="big score" id="sc">${calm?r.score:0}</div><p class="rank stamp" style="animation-delay:.9s">${U?Math.round(r.score/N)+' pts a question · ':''}${top?top.name+(topN>1?' ×'+topN:'')+' · ':''}${dayRank(r.avg)}</p>
   <button class="btn" id="cp">Copy result</button>
+  <button class="btn share" id="si">Share image</button>
   ${qs.length?`<div class="tiles" aria-hidden="true">${qs.map((x,i)=>`<i class="tl ${x.ok?'k':'x'}" style="animation-delay:${.15+i*.08}s">${x.ok?'✓':'✗'}</i>`).join('')}${qs.map((x,i)=>{const tr=x.tier?tierById(x.tier):null;return `<i class="tl ${tr?'tier-'+tr.id:'m'}" style="animation-delay:${.65+i*.08}s">${tr?'±'+x.d:(x.g>x.a?'▲':'▼')+x.d}</i>`}).join('')}</div>`:''}
   <pre id="sh"></pre>
   ${r.kp!=null?`<div class="split" role="img" aria-label="Score split"><i style="flex:${r.kp};background:var(--ink)"></i><i style="flex:${r.rp};background:var(--you)"></i><i style="flex:${r.bonus};background:var(--gold)"></i><i style="flex:${Math.max(0,N*100-r.kp-r.rp)};background:var(--empty)"></i></div>
@@ -882,6 +957,7 @@ function results(r,practice,froze){
   if(!calm){const sc=$('#sc'),t0=performance.now();(function step(n){const p=Math.min(1,(n-t0)/900);sc.textContent=Math.round(r.score*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(step);else beep(1047,.25,.06)})(t0);if(top&&!practice)setTimeout(()=>confetti(50),900)}
   $('#cp').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(share)}catch(_){const ta=document.createElement('textarea');ta.value=share;document.body.append(ta);ta.select();try{document.execCommand('copy')}catch(__){}ta.remove()}b.textContent='Copied'};
   $('#pr2').onclick=()=>start(true);
+  $('#si').onclick=async e=>{const b=e.currentTarget;b.disabled=true;try{await shareImage(r,U,share)}catch(_){}b.disabled=false};
   const dl=$('#dl');if(dl)dl.onclick=()=>{scrollTo({top:0});S.days[day]?results(S.days[day],false,false):start(false)};
   const tick=()=>{const n=new Date(),m=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1),s=Math.max(0,Math.floor((m-n)/1e3));const el=$('#cd');if(el)el.textContent=[s/3600,s/60%60,s%60].map(v=>String(Math.floor(v)).padStart(2,'0')).join(':')};
   clearInterval(cd);tick();cd=setInterval(tick,1000);
