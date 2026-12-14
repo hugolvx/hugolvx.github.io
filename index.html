@@ -224,13 +224,7 @@
     .pcard {
       display: flex; align-items: center; gap: 14px; margin-top: 10px;
       color: #fff; text-decoration: none; text-align: left;
-      padding: 10px 16px 10px 10px; border-radius: 16px;
-      background: rgba(255, 255, 255, 0.08);
-      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 10px 30px rgba(10, 5, 20, 0.25);
-      -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
-      transition: background 0.25s, box-shadow 0.25s, transform 0.3s cubic-bezier(.2,1.6,.4,1);
     }
-    .pcard:hover { background: rgba(255, 255, 255, 0.13); transform: translateY(-2px); box-shadow: inset 0 0 0 1px rgba(255, 220, 180, 0.3), 0 0 26px rgba(255, 160, 110, 0.22), 0 14px 34px rgba(10, 5, 20, 0.3); }
     .pcard img {
       width: 118px; height: auto; border-radius: 10px; display: block; flex-shrink: 0;
       box-shadow: 0 0 0 1px rgba(255,230,200,0.25), 0 0 18px rgba(255,170,120,0.35), 0 8px 24px rgba(10,5,20,0.5);
@@ -755,13 +749,14 @@
     const mix = (a, b, k) => `rgb(${Math.round(a[0] + (b[0] - a[0]) * k)},${Math.round(a[1] + (b[1] - a[1]) * k)},${Math.round(a[2] + (b[2] - a[2]) * k)})`;
     const smooth = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
     // dusk holds, fades to night, night holds, back to dusk. Seconds since entering.
-    const CYCLE = 110;
+    // quick: a short dusk, night arrives about 15s in and lasts a minute, then a brief sunset before it all comes round again
+    const CYCLE = 95;
     const nightAt = s => {
       const c = s % CYCLE;
-      if (c < 25) return 0;
-      if (c < 45) return smooth((c - 25) / 20);
-      if (c < 90) return 1;
-      return 1 - smooth((c - 90) / 20);
+      if (c < 6) return 0;
+      if (c < 18) return smooth((c - 6) / 12);
+      if (c < 78) return 1;
+      return 1 - smooth((c - 78) / 17);
     };
 
     // pre-rendered sprites: crescent moon, soft glow, lit window
@@ -836,6 +831,62 @@
       }));
 
       clouds = Array.from({ length: 5 }, (_, i) => makeCloud(i));
+    }
+
+    // soft beams fanning up from the low sun at dusk; the mountains drawn after them cut them off
+    function drawRays(sx, sy, t, n) {
+      const tt = reduced ? 0 : t, len = Math.max(W, H) * 0.55, k = (1 - n / 0.9);
+      ctx.globalCompositeOperation = "lighter";
+      for (let i = 0; i < 7; i++) {
+        const a = -Math.PI / 2 + (i - 3) * 0.3 + Math.sin(tt * 0.07 + i * 1.7) * 0.05;
+        const w = 0.02 + 0.014 * Math.sin(i * 2.3 + tt * 0.11);
+        const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, len);
+        g.addColorStop(0, `rgba(255,200,150,${(0.05 * k * (0.6 + 0.4 * Math.sin(tt * 0.5 + i * 2.1))).toFixed(3)})`); g.addColorStop(1, "rgba(255,170,130,0)");
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.moveTo(sx, sy);
+        ctx.lineTo(sx + Math.cos(a - w) * len, sy + Math.sin(a - w) * len);
+        ctx.lineTo(sx + Math.cos(a + w) * len, sy + Math.sin(a + w) * len);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.globalCompositeOperation = "source-over";
+    }
+
+    // the edge of each ridge catches the light: warm on the sunward side at dusk, silver near the moon at night
+    function rimLight(L, li, off, n, sunX, moon) {
+      const lx = n < 0.5 ? sunX : (moon ? moon.x : W * 0.26), reach = W * (0.55 - li * 0.08);
+      const col = n < 0.5 ? "255,196,150" : "190,205,255", a = (n < 0.5 ? 0.55 * (1 - n * 1.6) : 0.22 * (n - 0.5) * 2) * (1 - li * 0.25);
+      if (a <= 0.01) return;
+      const g = ctx.createLinearGradient(lx - reach, 0, lx + reach, 0);
+      g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(0.5, `rgba(${col},${a.toFixed(3)})`); g.addColorStop(1, `rgba(${col},0)`);
+      ctx.strokeStyle = g; ctx.lineWidth = 1.6 - li * 0.3;
+      ctx.beginPath();
+      const x0 = Math.max(0, lx - reach), x1 = Math.min(W + 8, lx + reach);
+      for (let x = x0 - (x0 % 6); x <= x1; x += 6) { const y = L.y(x + off) + 0.8; x === x0 - (x0 % 6) ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+      ctx.stroke();
+    }
+
+    // low mist that pools along the valleys and drifts a little slower than the land
+    const mistImg = sprite(1024, 96, m => {
+      for (let i = 0; i < 46; i++) {
+        const x = Math.random() * 1024, y = 50 + (Math.random() - 0.5) * 36, r = 25 + Math.random() * 90;
+        for (const dx of [-1024, 0, 1024]) {                                  // drawn three times so the strip tiles
+          const g = m.createRadialGradient(x + dx, y, 0, x + dx, y, r);
+          g.addColorStop(0, `rgba(255,255,255,${(0.08 + Math.random() * 0.12).toFixed(3)})`); g.addColorStop(1, "rgba(255,255,255,0)");
+          m.fillStyle = g; m.beginPath(); m.ellipse(x + dx, y, r, r * 0.32, 0, 0, 6.283); m.fill();
+        }
+      }
+    });
+    const mistTint = [sprite(1024, 96, m => { m.drawImage(mistImg, 0, 0); m.globalCompositeOperation = "source-in"; m.fillStyle = "#ffc2b8"; m.fillRect(0, 0, 1024, 96); }),
+                      sprite(1024, 96, m => { m.drawImage(mistImg, 0, 0); m.globalCompositeOperation = "source-in"; m.fillStyle = "#b8c6ff"; m.fillRect(0, 0, 1024, 96); })];
+    function drawMist(L, li, off, t, n) {
+      const tt = reduced ? 0 : t, mw = Math.max(W, 1024) * 0.9, mh = H * (li === 2 ? 0.09 : 0.11);
+      const base = horizon + H * (li === 2 ? 0.05 : 0.13), shift = (off * 0.85 + tt * 6 * (li - 1.5)) % mw;
+      for (const [img, a] of [[mistTint[0], 1 - n], [mistTint[1], n]]) {
+        if (a < 0.02) continue;
+        ctx.globalAlpha = a * (li === 2 ? 0.45 : 0.6) * (1 - n * 0.35) * (0.85 + 0.15 * Math.sin(tt * 0.3 + li));
+        for (let x = Math.round(-shift - mw); x < W; x += Math.round(mw)) ctx.drawImage(img, x, base - mh / 2, Math.round(mw), mh);
+      }
+      ctx.globalAlpha = 1;
     }
 
     // a faint band of the Milky Way across the night sky: a soft glow, thousands of tiny stars and dark dust lanes
@@ -2131,6 +2182,7 @@
         if (flare > 0.02 && n < 0.9) { ctx.globalAlpha = flare; const fs = sunR * (6 + 10 * flare); ctx.drawImage(glowImg, sx - fs, sy - fs, fs * 2, fs * 2); ctx.globalAlpha = 1; }
       }
       sunPos = n < 0.98 ? { x: sx, y: sy, r: sunR } : null;
+      if (n < 0.9) drawRays(sx, sy, t, n);
       if (n > 0.02) {
         const ms = Math.min(W, H) * (0.26 + mfx.level * 0.03);
         const mx2 = W * 0.26, my2 = H * 0.2 + (1 - n) * H * 0.45;
@@ -2218,6 +2270,8 @@
           ctx.fillStyle = L.color;
         }
         if (zones.length) { drawZones(t, li); ctx.fillStyle = L.color; }
+        if (li < 3) rimLight(L, li, off, n, sx, moonPos);
+        if (li === 2 || li === 3) drawMist(L, li, off, t, n);
         if (li < 2 && eruptions.length) drawEruptions(L, li, off, t);
         if (L.marks) landmarks(L, li, off, n, t);
         if (li === 3 && V.deer.length) drawDeer(L, off, t);
