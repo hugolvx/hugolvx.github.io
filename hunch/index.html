@@ -1,6 +1,11 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hunch</title>
+<meta name="description" content="Daily trivia where you also guess how many other players got each question right.">
+<meta property="og:type" content="website"><meta property="og:url" content="https://hugolv.tech/hunch/"><meta property="og:title" content="Hunch: daily trivia with a twist">
+<meta property="og:description" content="Six questions a day. Answer each one, then guess what percentage of players got it right.">
+<meta property="og:image" content="https://hugolv.tech/hunch/thumb.jpg"><meta property="og:image:width" content="480"><meta property="og:image:height" content="342"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 10'><circle cx='5' cy='5' r='4' fill='%232f2d2b'/><circle cx='15' cy='5' r='4' fill='%235468a8'/><circle cx='25' cy='5' r='4' fill='%232f2d2b'/></svg>">
 <meta name="claude:search" content="Hunch is a daily trivia game prototype. Players answer six timed multiple-choice questions, then guess what percentage of other players got each one right before a combined reveal shows both, with a chart of how everyone guessed and how the crowd answered. Named rewards such as Bullseye, Mind reader and Clairvoyant celebrate a right answer paired with a sharp crowd guess. Warm paper-and-ink styling with a grid of 100 little figures. Similar to Wordle-style daily quiz games with a shareable emoji result.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -350,6 +355,7 @@ const Q=[
 ];
 
 // Hand-picked daily sets, keyed by day number (0 = 12 Dec 2026). Same order for everyone.
+// Sets run to day 19 (31 Dec 2026). After that, days fall back to a seeded shuffle of the Q pool.
 // [question, [correct, ...wrong (most tempting first)], % correct, fact, wrong-answer weights]
 // % correct are calibrated estimates (common misconceptions pull traps below 25%), not real play data yet.
 const DAILY={
@@ -384,6 +390,134 @@ const DAILY={
 ["Which is the most visited art museum in the world?",["The Louvre","The Met","Vatican Museums","British Museum"],66,"The Louvre gets around 9 million visitors a year.",[36,34,30]],
 ["Which country has more lakes than the rest of the world combined?",["Canada","Finland","Russia","USA"],40,"Canada has around 880,000 lakes, over 60% of the world's total.",[52,32,16]],
 ["Roughly what share of Earth's water is fresh water?",["About 3%","About 10%","About 20%","About 30%"],45,"About 97% is salty sea water, and most of the fresh water is locked in ice.",[48,30,22]]
+],
+4:[ // Wed 16 Dec
+["Which country sends London a Christmas tree for Trafalgar Square every year?",["Norway","Sweden","Denmark","Finland"],52,"Oslo has sent a Norwegian spruce every year since 1947, as thanks for Britain's help in the Second World War.",[45,35,20]],
+["What is the capital of New Zealand?",["Wellington","Auckland","Christchurch","Queenstown"],58,"Auckland is bigger, but Wellington has been the capital since 1865.",[80,12,8]],
+["How many legs does a spider have?",["8","6","10","12"],90,"Insects have six. Spiders are arachnids, like scorpions and ticks.",[70,20,10]],
+["Measured from base to peak, which is the tallest mountain on Earth?",["Mauna Kea","Mount Everest","K2","Kilimanjaro"],18,"Mauna Kea in Hawaii rises about 10,200 m from the sea floor. Everest is only the highest above sea level.",[85,8,7]],
+["Who wrote the novel 1984?",["George Orwell","Aldous Huxley","Ray Bradbury","H. G. Wells"],74,"Orwell published it in 1949. Huxley wrote Brave New World.",[50,30,20]],
+["How many strings does a standard guitar have?",["6","5","7","8"],82,"In standard tuning they run E, A, D, G, B, E from low to high.",[45,35,20]]
+],
+5:[ // Thu 17 Dec
+["Which of Santa's reindeer has a red nose?",["Rudolph","Comet","Blitzen","Dasher"],94,"Rudolph first appeared in a 1939 booklet written for an American department store.",[40,35,25]],
+["What is the smallest planet in our solar system?",["Mercury","Mars","Pluto","Venus"],62,"Pluto was reclassified as a dwarf planet in 2006, which left Mercury as the smallest.",[45,40,15]],
+["Napoleon is famous for being short. Roughly how tall was he?",["About 1.69 m (5'7\")","About 1.57 m (5'2\")","About 1.50 m (4'11\")","About 1.80 m (5'11\")"],22,"He was about average for his time. The myth comes from French inches being longer than English ones, plus British cartoons.",[70,15,15]],
+["In which city is the Sagrada Família?",["Barcelona","Madrid","Seville","Valencia"],81,"Building began in 1882 and Gaudí took over a year later. It still isn't finished.",[55,25,20]],
+["Roughly how long does the Moon take to orbit Earth?",["About 27 days","About 30 days","About 24 days","About 365 days"],31,"One orbit takes 27.3 days. Full moon to full moon takes about 29.5, because Earth moves round the Sun meanwhile.",[70,20,10]],
+["Which country invented paper?",["China","Egypt","Greece","India"],70,"Paper making is credited to Cai Lun of China around 105 AD. Egyptian papyrus is a different material.",[60,20,20]]
+],
+6:[ // Fri 18 Dec
+["What colour is a giraffe's tongue?",["Blue-black","Pink","Red","Grey"],34,"The dark colour is thought to protect it from sunburn while the giraffe feeds.",[72,15,13]],
+["Which country is home to the kiwi bird?",["New Zealand","Australia","Papua New Guinea","South Africa"],88,"Kiwis can't fly, and they lay one of the biggest eggs for their body size of any bird.",[80,12,8]],
+["Which is the largest planet in the solar system?",["Jupiter","Saturn","Neptune","Uranus"],87,"More than 1,300 Earths would fit inside Jupiter.",[80,12,8]],
+["Which bird is there the most of in the world?",["Chicken","Sparrow","Pigeon","Starling"],21,"There are more than 20 billion chickens, a few for every person on Earth.",[50,30,20]],
+["Who painted the ceiling of the Sistine Chapel?",["Michelangelo","Leonardo da Vinci","Raphael","Botticelli"],76,"Michelangelo painted it between 1508 and 1512, mostly standing up rather than lying down.",[55,30,15]],
+["Which ocean is the deepest?",["Pacific","Atlantic","Indian","Arctic"],79,"The Mariana Trench in the Pacific goes down about 10,900 m.",[55,30,15]]
+],
+7:[ // Sat 19 Dec
+["In The Twelve Days of Christmas, what arrives on the fifth day?",["Five gold rings","Five calling birds","Five French hens","Five swans a-swimming"],72,"Every gift from day one to day seven is a bird, except the gold rings.",[45,35,20]],
+["What is the capital of Switzerland?",["Bern","Zurich","Geneva","Basel"],46,"Switzerland's constitution names no capital. Bern is the 'federal city' where the government sits.",[55,35,10]],
+["How many teeth does an adult human usually have?",["32","28","30","36"],68,"That includes four wisdom teeth, which plenty of people never get.",[60,25,15]],
+["Which bird stands beside the kangaroo on Australia's coat of arms?",["Emu","Kookaburra","Cockatoo","Black swan"],63,"The emu and the kangaroo hold up the shield together.",[45,30,25]],
+["Glass is mostly made from which material?",["Sand","Salt","Limestone","Clay"],83,"Most glass is about 70% silica, which comes from sand.",[40,35,25]],
+["Roughly what share of an adult's body is water?",["About 60%","About 80%","About 40%","About 90%"],48,"It varies with age and body fat. Babies are closer to 75%.",[65,20,15]]
+],
+8:[ // Sun 20 Dec
+["Which planet has the shortest day?",["Jupiter","Mercury","Saturn","Earth"],33,"Jupiter spins once in under 10 hours, despite being the biggest planet.",[55,30,15]],
+["What does a philatelist collect?",["Stamps","Coins","Butterflies","Postcards"],57,"Coin collectors are numismatists.",[50,30,20]],
+["Which city hosted the 2012 Summer Olympics?",["London","Beijing","Rio de Janeiro","Paris"],84,"London became the first city to host the Summer Games three times, after 1908 and 1948.",[45,30,25]],
+["How many sides does a UK 50p coin have?",["7","8","6","12"],63,"Its curved edges give it the same width all the way round, so it rolls smoothly and works in coin machines.",[55,25,20]],
+["Where are a cricket's ears?",["On its front legs","On its head","On its back","It has none"],27,"Crickets hear through small membranes just below the knees of their front legs.",[50,30,20]],
+["What is the capital of Morocco?",["Rabat","Casablanca","Marrakesh","Fez"],38,"Casablanca is the biggest city, but Rabat has been the capital since 1912.",[65,25,10]]
+],
+9:[ // Mon 21 Dec
+["21 December is the winter solstice in the Northern Hemisphere. What does that mean?",["It's the shortest day of the year","It's the coldest day of the year","Earth is furthest from the Sun","Day and night are the same length"],80,"Earth is actually closest to the Sun in early January. Seasons come from the tilt of the axis, not the distance.",[40,35,25]],
+["What is the main ingredient of hummus?",["Chickpeas","Tahini","Lentils","Fava beans"],82,"Hummus is simply the Arabic word for chickpea.",[45,35,20]],
+["Which British monarch reigned the longest?",["Elizabeth II","Victoria","George III","Henry VIII"],80,"Elizabeth II reigned for 70 years and 214 days. Victoria managed 63.",[75,15,10]],
+["Which country produces the most coffee?",["Brazil","Colombia","Vietnam","Ethiopia"],55,"Brazil grows about a third of the world's coffee. Vietnam is second.",[50,35,15]],
+["What was the first animal to orbit the Earth?",["A dog","A monkey","A chimpanzee","A fruit fly"],61,"Laika orbited on Sputnik 2 in 1957. Fruit flies had reached space ten years earlier, but didn't go into orbit.",[45,25,30]],
+["Which planet would float in water, if you had a big enough bath?",["Saturn","Jupiter","Neptune","Uranus"],52,"Saturn is less dense than water, at about 0.69 g per cubic centimetre.",[50,30,20]]
+],
+10:[ // Tue 22 Dec
+["Which country did the Christmas tree tradition come from?",["Germany","England","Norway","USA"],63,"Decorated trees spread from Germany. Queen Victoria's German husband, Albert, made them fashionable in Britain.",[40,35,25]],
+["Usually, how many hours behind London is New York?",["5","4","6","3"],76,"It's 5 hours except for a few weeks a year, because the two countries change their clocks on different dates.",[50,30,20]],
+["What is the tallest building in the world?",["Burj Khalifa","Shanghai Tower","Merdeka 118","One World Trade Center"],82,"The Burj Khalifa in Dubai is 828 m tall, more than two and a half Eiffel Towers.",[45,35,20]],
+["Which country's flag is neither a rectangle nor a square?",["Nepal","Switzerland","Vatican City","Bhutan"],41,"Nepal's flag is two stacked triangles. Switzerland and Vatican City have square flags.",[45,35,20]],
+["What is the chemical formula for table salt?",["NaCl","KCl","NaOH","CaCl₂"],71,"It's sodium chloride. Some low-salt alternatives use potassium chloride instead.",[45,35,20]],
+["Roughly how far away is the Moon?",["About 384,000 km","About 38,000 km","About 3.8 million km","About 150 million km"],47,"At that distance, every other planet in the solar system could fit side by side in the gap.",[45,30,25]]
+],
+11:[ // Wed 23 Dec
+["Rovaniemi, the official 'hometown of Santa Claus', is in which country?",["Finland","Norway","Sweden","Iceland"],58,"Rovaniemi sits right on the Arctic Circle, in Finnish Lapland.",[45,40,15]],
+["How many players does a football team have on the pitch?",["11","10","12","9"],90,"That includes the goalkeeper. A team needs at least seven to carry on a match.",[50,30,20]],
+["Before the 1600s, what colour were most farmed carrots?",["Purple","Orange","White","Red"],29,"Early carrots were mostly purple or yellow. Orange ones were bred later, most famously by Dutch growers.",[60,25,15]],
+["Which country has won the most Nobel Prizes?",["USA","UK","Germany","France"],60,"The US has over 400 laureates. The UK is a distant second.",[55,30,15]],
+["Which gas makes up most of the Sun?",["Hydrogen","Helium","Oxygen","Carbon"],66,"The Sun is about 73% hydrogen by mass, and its core fuses it into helium.",[70,20,10]],
+["Roughly how many times does your heart beat in a day?",["About 100,000","About 10,000","About 1 million","About 50,000"],41,"At around 70 beats a minute, that's about 100,000 a day and roughly 2.5 billion in a lifetime.",[40,25,35]]
+],
+12:[ // Thu 24 Dec
+["Which country did the Advent calendar come from?",["Germany","Austria","Denmark","Switzerland"],57,"The first printed Advent calendars appeared in Germany in the early 1900s.",[45,30,25]],
+["In A Christmas Carol, what is Scrooge's first name?",["Ebenezer","Jacob","Bob","Ezekiel"],84,"Jacob Marley was his business partner. Dickens wrote the book in about six weeks in 1843.",[40,40,20]],
+["How many points does a snowflake usually have?",["6","8","4","5"],69,"Water molecules lock into a hexagonal pattern as they freeze, which gives snowflakes six arms.",[55,30,15]],
+["Which song was the first ever played in space?",["Jingle Bells","Space Oddity","Fly Me to the Moon","Silent Night"],24,"In December 1965 the Gemini 6 astronauts played it on a smuggled harmonica and bells.",[45,35,20]],
+["What were mince pies originally filled with?",["Meat","Dried fruit","Apples","Cheese"],54,"Medieval mince pies held minced meat with fruit and spices. Today most contain only fruit and suet.",[60,25,15]],
+["Where were Christmas crackers invented?",["UK","France","Germany","USA"],70,"A London sweet maker, Tom Smith, came up with them in the 1840s, inspired by French bonbons.",[45,35,20]]
+],
+13:[ // Fri 25 Dec
+["In which modern country was St Nicholas born?",["Turkey","Greece","Italy","Netherlands"],31,"He was born in Patara and became bishop of Myra, both in today's Turkey. His bones are in Bari, Italy.",[40,35,25]],
+["Which Christmas film features Kevin McCallister?",["Home Alone","Elf","The Santa Clause","Jingle All the Way"],88,"Home Alone came out in 1990, when Macaulay Culkin was 10.",[50,30,20]],
+["How many gifts are given in total in The Twelve Days of Christmas?",["364","78","144","12"],21,"Add up every gift on every day and you get 364, one for nearly every day of the year.",[55,30,15]],
+["In which country is KFC a Christmas tradition?",["Japan","South Korea","USA","Philippines"],64,"Since an advert campaign in 1974, millions of Japanese families order KFC for Christmas, often weeks ahead.",[45,30,25]],
+["Which plant do people traditionally kiss under at Christmas?",["Mistletoe","Holly","Ivy","Poinsettia"],90,"Mistletoe grows on trees and takes water from them.",[50,30,20]],
+["What is the best-selling single of all time?",["White Christmas","Candle in the Wind 1997","All I Want for Christmas Is You","Last Christmas"],33,"Bing Crosby's recording is estimated to have sold over 50 million copies.",[55,35,10]]
+],
+14:[ // Sat 26 Dec
+["What is the hippo's closest living relative?",["Whale","Pig","Rhino","Elephant"],17,"Hippos and whales share an ancestor that lived around 55 million years ago.",[55,25,20]],
+["Lake Titicaca lies across the border of which two countries?",["Peru and Bolivia","Chile and Bolivia","Peru and Ecuador","Argentina and Chile"],58,"At about 3,800 m up, it's one of the highest large lakes in the world.",[45,35,20]],
+["What is the square root of 144?",["12","14","11","16"],91,"144 is also known as a gross: twelve dozen.",[40,35,25]],
+["Who came up with evolution by natural selection at the same time as Darwin?",["Alfred Russel Wallace","Gregor Mendel","Thomas Huxley","Charles Lyell"],34,"Their papers were presented together in 1858, a year before On the Origin of Species.",[40,35,25]],
+["Which sport uses the terms 'birdie' and 'eagle'?",["Golf","Badminton","Cricket","Tennis"],86,"An eagle is two under par. Three under is an albatross.",[70,20,10]],
+["Roughly what share of the world's people live in the Northern Hemisphere?",["About 90%","About 70%","About 50%","About 60%"],26,"Most of the land is north of the equator, and so are almost all the big population centres.",[50,25,25]]
+],
+15:[ // Sun 27 Dec
+["How long is a marathon?",["About 42 km","About 26 km","About 40 km","About 50 km"],64,"It's 42.195 km. The 26 people remember is the distance in miles.",[45,40,15]],
+["Which artist cut off part of his own ear?",["Vincent van Gogh","Paul Gauguin","Claude Monet","Edvard Munch"],89,"It happened in Arles in 1888, after a row with Gauguin.",[50,25,25]],
+["Which planet has the Great Red Spot?",["Jupiter","Mars","Saturn","Neptune"],76,"It's a storm wider than Earth that has been raging for at least 190 years.",[60,25,15]],
+["Which mammal has the longest pregnancy?",["Elephant","Blue whale","Giraffe","Rhino"],47,"African elephants carry their calves for about 22 months.",[55,25,20]],
+["How long is a football match, not counting stoppage time?",["90 minutes","80 minutes","100 minutes","60 minutes"],88,"Two halves of 45 minutes, with a 15-minute break in between.",[40,35,25]],
+["Which is hotter: the Sun's surface or Earth's inner core?",["About the same","The Sun's surface, by far","Earth's core, by far","The Sun's surface, slightly"],28,"Earth's inner core is thought to be around 5,200 °C, close to the Sun's surface at about 5,500 °C.",[50,25,25]]
+],
+16:[ // Mon 28 Dec
+["What is the capital of Vietnam?",["Hanoi","Ho Chi Minh City","Da Nang","Hue"],63,"Ho Chi Minh City, once called Saigon, is bigger, but Hanoi is the capital.",[75,15,10]],
+["Which organ produces insulin?",["Pancreas","Liver","Kidneys","Gallbladder"],77,"Insulin comes from clusters of cells in the pancreas called the islets of Langerhans.",[60,25,15]],
+["Which writer created Sherlock Holmes?",["Arthur Conan Doyle","Agatha Christie","Charles Dickens","Edgar Allan Poe"],85,"Holmes first appeared in A Study in Scarlet in 1887.",[50,25,25]],
+["Which is the driest place on Earth?",["Antarctica's Dry Valleys","The Sahara","The Atacama Desert","Death Valley"],24,"Parts of the Dry Valleys have seen no rain for millions of years. The Atacama is the driest place outside the poles.",[55,30,15]],
+["How many squares are on a chessboard?",["64","81","100","48"],83,"8 × 8 = 64. Count every square of every size and you get 204.",[45,30,25]],
+["Which bone is the only one not joined to any other bone?",["Hyoid","Stapes","Patella","Coccyx"],35,"The horseshoe-shaped hyoid sits in your throat and anchors your tongue.",[45,35,20]]
+],
+17:[ // Tue 29 Dec
+["What is the capital of Brazil?",["Brasília","Rio de Janeiro","São Paulo","Salvador"],55,"Brasília was built from scratch and became the capital in 1960.",[65,25,10]],
+["Roughly how fast does sound travel through air?",["About 343 m/s","About 1,000 m/s","About 3,000 m/s","About 30 m/s"],49,"That's about a kilometre every three seconds, which is why you can count the gap between lightning and thunder.",[40,35,25]],
+["Who discovered penicillin?",["Alexander Fleming","Louis Pasteur","Marie Curie","Joseph Lister"],82,"Fleming noticed mould killing bacteria on a dish in 1928.",[60,25,15]],
+["Goldfish supposedly have a three-second memory. How long can they really remember things?",["Months","3 seconds","About a minute","About a day"],37,"Goldfish have been trained to respond to sounds and lights and still remembered them months later.",[55,25,20]],
+["What is the largest island in the world?",["Greenland","Australia","New Guinea","Borneo"],66,"Australia counts as a continent, so Greenland takes the title.",[65,20,15]],
+["About how much of Earth's surface is covered by water?",["About 71%","About 50%","About 85%","About 60%"],62,"Nearly all of it is ocean. Lakes and rivers are a tiny fraction.",[35,30,35]]
+],
+18:[ // Wed 30 Dec
+["What is the capital of Nigeria?",["Abuja","Lagos","Kano","Ibadan"],42,"Lagos is the biggest city, but Abuja became the capital in 1991.",[80,12,8]],
+["Which bird is the national symbol of the USA?",["Bald eagle","Golden eagle","Wild turkey","Red-tailed hawk"],90,"Benjamin Franklin privately grumbled about the choice and praised the turkey instead.",[45,40,15]],
+["How many zeros are in a billion?",["9","12","6","10"],81,"Britain once meant a million million by a billion. It officially switched to the US meaning in 1974.",[55,30,15]],
+["What makes a bull charge at a matador's cape?",["The movement","The red colour","The noise of the crowd","The smell"],38,"Bulls can't tell red from green. They charge at the cape because it moves.",[75,15,10]],
+["Which composer was almost completely deaf when he wrote his Ninth Symphony?",["Beethoven","Mozart","Bach","Handel"],85,"At the premiere in 1824 he had to be turned round to see the audience applauding.",[45,30,25]],
+["How many countries make up the United Kingdom?",["4","3","5","2"],80,"England, Scotland, Wales and Northern Ireland.",[60,25,15]]
+],
+19:[ // Thu 31 Dec
+["Which country sees the new year first?",["Kiribati","New Zealand","Australia","Japan"],24,"Kiribati's Line Islands run on UTC+14, so midnight reaches them before anywhere else.",[60,25,15]],
+["What do Scots call New Year's Eve?",["Hogmanay","Burns Night","Ceilidh","Beltane"],79,"Burns Night is in January, a ceilidh is a dance and Beltane is in May.",[35,35,30]],
+["Which song is traditionally sung at midnight on New Year's Eve in the UK?",["Auld Lang Syne","Jerusalem","Danny Boy","God Save the King"],90,"Robert Burns wrote it down in 1788. The title means 'old long since'.",[40,35,25]],
+["What do people in Spain eat at midnight on New Year's Eve for luck?",["12 grapes","12 olives","Lentils","Churros"],59,"One grape for each chime of the clock. Getting all twelve down in time is the hard part.",[40,30,30]],
+["How long is a year, to the nearest hour?",["365 days 6 hours","Exactly 365 days","364 days 18 hours","366 days"],52,"It's about 365 days, 5 hours and 49 minutes, which is why we add a leap day most four years.",[65,20,15]],
+["Which planet takes the longest to go round the Sun?",["Neptune","Pluto","Uranus","Saturn"],51,"Neptune takes about 165 Earth years. Pluto takes longer, but it's a dwarf planet.",[50,35,15]]
 ]
 };
 
@@ -721,6 +855,7 @@ function results(r,practice,froze){
   <div class="cab">${TIERS.map(t=>`<div class="${S.cab[t.id]?'tier-'+t.id:'off'}"><b>${S.cab[t.id]||0}</b>${t.name}</div>`).join('')}</div>
   <h3>Last 7 days</h3>
   <div class="week" role="img" aria-label="Scores for the last seven days">${wk.map(w=>`<div class="${w.now?'now':''}"><span>${w.v||''}</span><i style="height:${Math.round(w.v/hi*80)}px"></i>${w.lab}</div>`).join('')}</div>
+  ${U?`<button class="btn" id="dl">${S.days[day]?"See today's result":"Play today's Hunch"}</button>`:''}
   <button class="btn alt" id="pr2">${U?'Play unlimited again':'Play unlimited'}</button>
   <p class="note">Next Hunch in <span id="cd"></span>. Crowd percentages are estimates until real players exist.</p>`;
   $('#sh').textContent=share;
@@ -728,6 +863,7 @@ function results(r,practice,froze){
   if(!calm){const sc=$('#sc'),t0=performance.now();(function step(n){const p=Math.min(1,(n-t0)/900);sc.textContent=Math.round(r.score*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(step);else beep(1047,.25,.06)})(t0);if(top&&!practice)setTimeout(()=>confetti(50),900)}
   $('#cp').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(share)}catch(_){const ta=document.createElement('textarea');ta.value=share;document.body.append(ta);ta.select();try{document.execCommand('copy')}catch(__){}ta.remove()}b.textContent='Copied'};
   $('#pr2').onclick=()=>start(true);
+  const dl=$('#dl');if(dl)dl.onclick=()=>{scrollTo({top:0});S.days[day]?results(S.days[day],false,false):start(false)};
   const tick=()=>{const n=new Date(),m=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1),s=Math.max(0,Math.floor((m-n)/1e3));const el=$('#cd');if(el)el.textContent=[s/3600,s/60%60,s%60].map(v=>String(Math.floor(v)).padStart(2,'0')).join(':')};
   clearInterval(cd);tick();cd=setInterval(tick,1000);
 }
@@ -745,7 +881,7 @@ applyTheme();
 
 // How to play
 const dlg=$('#guide'),rx=$('#rx');
-const openGuide=()=>{try{dlg.showModal()}catch(e){dlg.setAttribute('open','')}};
+const openGuide=()=>{try{dlg.showModal()}catch(e){dlg.setAttribute('open','')}$('#gok').focus({preventScroll:true})};
 const closeGuide=()=>{try{dlg.close()}catch(e){dlg.removeAttribute('open')}};
 $('#help').onclick=openGuide;$('#hw').onclick=openGuide;
 $('#gx').onclick=closeGuide;$('#gok').onclick=closeGuide;

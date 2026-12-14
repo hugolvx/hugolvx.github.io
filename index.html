@@ -47,6 +47,14 @@
       transition: width 0.3s ease;
     }
     @media (hover: hover) { .music:hover { width: 250px; } }
+    /* touch screens can't hover, so while a song plays show its name and the next button (phones ignore the volume slider anyway) */
+    @media (hover: none) {
+      .music.playing { width: 196px; }
+      .music .info { justify-content: center; }
+      .music .row { width: 136px; }
+      .music input { display: none; }
+      .music .next { width: 32px; height: 32px; display: grid; place-items: center; background: none; border: 0; }
+    }
     .music button {
       background: none; border: 0; color: #fff;
       width: 46px; height: 46px; flex-shrink: 0;
@@ -176,6 +184,7 @@
       text-shadow: none;
     }
     [data-tip]:hover::after { opacity: 1; transform: translate(-50%, 0); }
+    @media (hover: none) { [data-tip]::after { display: none; } }   /* taps leave hover stuck on phones, so no tooltips there */
 
     .views {
       margin-top: 18px;
@@ -305,6 +314,12 @@
       transition: transform 0.45s cubic-bezier(.2,1.4,.4,1), opacity 0.3s;
     }
     .ach.show { transform: translate(-50%, 0); opacity: 1; }
+    @media (max-width: 640px) {                  /* clear the music, trophy and effects buttons on phones */
+      .ach { top: 72px; max-width: calc(100vw - 32px); }
+      .ach b, .ach small { white-space: normal; }
+      .ach.show { transform: translate(-50%, 0); }
+      .achpanel { width: min(290px, calc(100vw - 32px)); }
+    }
     .ach svg { width: 46px; height: 20px; flex-shrink: 0; fill: #fff; filter: drop-shadow(0 0 5px rgba(255,214,170,0.9)); }
     .ach b { display: flex; align-items: baseline; gap: 8px; font-size: 13.5px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
     .ach small { display: block; font-size: 12px; font-weight: 500; opacity: 0.8; line-height: 1.3; white-space: nowrap; }
@@ -343,8 +358,8 @@
 </head>
 <body>
   <canvas id="scene"></canvas>
-  <!-- Optional: add a landscape video to the repo named bg.mp4 and it replaces the animated scene -->
-  <video id="bgvid" src="bg.mp4" muted loop playsinline preload="auto"></video>
+  <!-- Optional: add a landscape video to the repo named bg.mp4, then set USE_BG_VIDEO = true in the script, and it replaces the animated scene -->
+  <video id="bgvid" muted loop playsinline preload="auto"></video>
   <div class="shade"></div>
   <div id="enter" role="button" tabindex="0" aria-label="Enter">
     <div class="moon"></div>
@@ -391,8 +406,8 @@
     <button data-tool="meteor" data-tip="meteor (2)" aria-label="Meteor"><svg viewBox="0 0 24 24"><circle cx="16" cy="16" r="5"/><path d="M3 3l9.5 7.5M6 2.5l8 6.5M2.5 7l7 6" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg></button>
     <button data-tool="missile" data-tip="missile (3)" aria-label="Missile"><svg viewBox="0 0 24 24"><path d="M20.5 3.5c-4.5.2-8 2-10.6 5.4L7 12.8l4.2 4.2 3.9-2.9c3.4-2.6 5.2-6.1 5.4-10.6zM6 13.8l-3 .7 2.4-3.3zM10.2 18l-.7 3 3.3-2.4zM5.5 16.5l2 2-3.5 2z"/></svg></button>
     <button data-tool="bomb" data-tip="bomb (4)" aria-label="Bomb"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="14" r="7"/><path d="M14.5 8.5l2-2M17 4l1.5-1.5M19 6h2M18.5 3.5V2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg></button>
-    <button data-tool="nuke" data-tip="the big one (6)" aria-label="The big one" class="nuke"><svg viewBox="0 0 24 24"><path d="M12 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0M12 2a10 10 0 0 1 8.7 5l-5.2 3a4 4 0 0 0-3.5-2zM3.3 7A10 10 0 0 1 12 2v6a4 4 0 0 0-3.5 2zM8.5 14l-5.2 3A10 10 0 0 0 12 22v-6a4 4 0 0 1-3.5-2zM15.5 14a4 4 0 0 1-3.5 2v6a10 10 0 0 0 8.7-5z" fill-rule="evenodd"/></svg></button>
     <button data-tool="life" data-tip="life bomb (5)" aria-label="Life bomb" class="life"><svg viewBox="0 0 24 24"><path d="M5 19c0-8 5-14 15-15-.5 9.5-6 15-14 15zM5 19c3-4 6-7 10-9" stroke="#fff" stroke-width="0" /><path d="M6 18c2.5-3.5 5.5-6.3 9.5-8.5" stroke="rgba(0,0,0,.35)" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button>
+    <button data-tool="nuke" data-tip="the big one (6)" aria-label="The big one" class="nuke"><svg viewBox="0 0 24 24"><path d="M12 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0M12 2a10 10 0 0 1 8.7 5l-5.2 3a4 4 0 0 0-3.5-2zM3.3 7A10 10 0 0 1 12 2v6a4 4 0 0 0-3.5 2zM8.5 14l-5.2 3A10 10 0 0 0 12 22v-6a4 4 0 0 1-3.5-2zM15.5 14a4 4 0 0 1-3.5 2v6a10 10 0 0 0 8.7-5z" fill-rule="evenodd"/></svg></button>
   </div>
 
   <main>
@@ -624,6 +639,10 @@
     ui(".loc", (el, e) => {                     // the pin drops in and bounces
       jiggle(el.querySelector("svg"), [{ transform: "translateY(-18px)" }, { transform: "translateY(0)" }, { transform: "translateY(-6px)" }, { transform: "none" }], 700);
       burst(e.clientX, e.clientY, 8, 30);
+      // phones have no keyboard for T U N G, so four quick taps on the pin do the same
+      const t = performance.now();
+      el._taps = (el._taps || []).filter(v => t - v < 1600).concat(t);
+      if (el._taps.length >= 4) { el._taps = []; setArmed(!armed); }
     });
     ui(".socials a", (el, e) => {
       jiggle(el, [{ transform: "none" }, { transform: "scale(1.35) rotate(-14deg)" }, { transform: "none" }], 500);
@@ -676,6 +695,8 @@
     /* ---------- background ---------- */
     const video = document.getElementById("bgvid");
     let useVideo = false;
+    const USE_BG_VIDEO = false;               // there's no bg.mp4 yet, so don't request one on every visit
+    if (USE_BG_VIDEO) video.src = "bg.mp4";
     video.addEventListener("loadeddata", () => {
       useVideo = true;
       video.classList.add("ready");
@@ -1033,6 +1054,7 @@
     const dock = document.getElementById("arsenal");
     // the arsenal stays hidden until someone types T U N G (again to put it away); remembered for the visit
     let armed = false, typed = "";
+    const touchUI = matchMedia("(hover: none)").matches;
     const setArmed = on => {
       armed = on; document.body.classList.toggle("armed", on);
       try { on ? sessionStorage.setItem("tung", 1) : sessionStorage.removeItem("tung"); } catch {}
@@ -1040,7 +1062,7 @@
       if (typeof renderAch === "function") renderAch();
       const el = document.getElementById("ach");             // a quick note in the toast spot
       document.getElementById("achName").textContent = on ? "Arsenal unlocked" : "Arsenal put away";
-      document.getElementById("achLine").textContent = on ? "Keys 1 to 6 pick a weapon. Type it again to hide." : "Type it again any time.";
+      document.getElementById("achLine").textContent = touchUI ? (on ? "Tap a weapon below. Four taps on the pin hide it." : "Four taps on the pin bring it back.") : (on ? "Keys 1 to 6 pick a weapon. Type it again to hide." : "Type it again any time.");
       el.classList.add("show"); clearTimeout(setArmed.t); setArmed.t = setTimeout(() => el.classList.remove("show"), 2600);
     };
     addEventListener("keydown", e => {
