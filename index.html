@@ -877,13 +877,19 @@
       ctx.globalAlpha = 1;
     }
     // snow settles on the far peaks in winter
-    function snowCaps(L, li, off) {
+    function snowCaps(L, li, off) {             // only the high peaks get a cap, thicker the higher they reach
       const k = seasonW()[0];
       if (k < 0.02 || li > 1) return;
-      ctx.strokeStyle = `rgba(240,244,255,${(0.5 * k * (li ? 0.7 : 1)).toFixed(3)})`; ctx.lineWidth = li ? 2.2 : 3.2;
-      ctx.beginPath();
-      for (let x = 0; x <= W + 8; x += 6) { const y = L.y(x + off) + 1.4; x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
-      ctx.stroke();
+      const line = horizon - H * (li ? 0.085 : 0.15), top = [], bot = [];
+      for (let x = 0; x <= W + 8; x += 5) {
+        const y = L.y(x + off), d = Math.max(0, line - y);
+        top.push([x, y]); bot.push([x, y + Math.min(d * 0.45, H * 0.03) * (0.75 + 0.25 * noise((x + off) * 0.05))]);
+      }
+      ctx.fillStyle = `rgba(236,240,255,${(0.62 * k * (li ? 0.75 : 1) * (1 - curN * 0.35)).toFixed(3)})`;
+      ctx.beginPath(); ctx.moveTo(top[0][0], top[0][1]);
+      for (const [x, y] of top) ctx.lineTo(x, y);
+      for (let i = bot.length - 1; i >= 0; i--) ctx.lineTo(bot[i][0], bot[i][1]);
+      ctx.closePath(); ctx.fill();
     }
 
     // soft beams fanning up from the low sun at dusk; the mountains drawn after them cut them off
