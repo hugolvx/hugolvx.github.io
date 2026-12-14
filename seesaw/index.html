@@ -24,7 +24,10 @@ body{background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans
 header{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .logo{font-family:"Archivo Black",sans-serif;font-size:24px;display:flex;align-items:center;gap:8px;letter-spacing:-.3px}
 .hr{display:flex;align-items:center;gap:8px}
-.pill{font-weight:700;font-size:13px;padding:3px 10px;border-radius:99px;background:var(--card);border:2.5px solid var(--ink);box-shadow:3px 3px 0 var(--sh)}
+.pill{white-space:nowrap;font-weight:700;font-size:13px;padding:3px 10px;border-radius:99px;background:var(--card);border:2.5px solid var(--ink);box-shadow:3px 3px 0 var(--sh)}
+.lg{display:flex;align-items:center;gap:10px}
+a.icon{text-decoration:none}
+@media(max-width:400px){.logo{font-size:20px}.logo svg{display:none}.hr{gap:6px}.lg{gap:8px}}
 .icon{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;padding:0;cursor:pointer;color:var(--ink)}
 #ring{width:44px;height:44px}
 #q{font-family:"Archivo Black",sans-serif;font-size:clamp(19px,5.2vw,23px);line-height:1.2;padding:12px 16px;margin:0}
@@ -127,7 +130,7 @@ summary{font-weight:700;cursor:pointer}
 <body>
 <div class="app" id="app">
  <header>
-  <div class="logo"><svg width="28" height="22" viewBox="0 0 28 22" aria-hidden="true"><rect x="1" y="5" width="26" height="5" rx="2" fill="#df8670" stroke="currentColor" stroke-width="2" transform="rotate(-12 14 7)"/><path d="M14 10 L19.5 20 L8.5 20Z" fill="#e6c067" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Seesaw</div>
+  <div class="lg"><a class="icon box back" href="../" aria-label="Back to hugolv.tech" title="Back to hugolv.tech"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11 3 L5 9 L11 15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a><div class="logo"><svg width="28" height="22" viewBox="0 0 28 22" aria-hidden="true"><rect x="1" y="5" width="26" height="5" rx="2" fill="#df8670" stroke="currentColor" stroke-width="2" transform="rotate(-12 14 7)"/><path d="M14 10 L19.5 20 L8.5 20Z" fill="#e6c067" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Seesaw</div></div>
   <div class="hr">
    <span class="pill" id="round">Pair 1/5</span>
    <button class="icon box" id="help" aria-label="How to play" title="How to play" style="font-family:'Archivo Black';font-size:18px">?</button>
@@ -193,7 +196,7 @@ summary{font-weight:700;cursor:pointer}
   <li><svg viewBox="0 0 52 40" aria-hidden="true"><path d="M26 4 L18 13 M26 4 L34 13 M26 4 V36 M18 27 L26 36 L34 27" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Drag up or down</b><span>Set how many you think it takes. Letting go doesn't submit, so adjust freely.</span></div></li>
   <li><svg viewBox="0 0 52 40" aria-hidden="true"><g transform="rotate(12 26 26)"><rect x="2" y="23" width="48" height="5" rx="2" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/></g><path d="M26 28 L32 38 L20 38Z" fill="var(--gold)" stroke="var(--ink)" stroke-width="2"/><path d="M44 8 l4 -4 M46 14 l5 -1" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round"/></svg><div><b>Commit and watch it tip</b><span>The further off you are, the harder it slams. Within 10% it balances.</span></div></li>
  </ul>
- <p style="margin:0 0 14px;font-size:14px;color:var(--soft);font-weight:600">You have 20 seconds. Scores run from 5 to 100 per pair.</p>
+ <p style="margin:0 0 14px;font-size:14px;color:var(--soft);font-weight:600">Use − and + to fine-tune (hold to go faster). You have 20 seconds. Scores run from 5 to 100 per pair.</p>
  <button class="btn go" id="go">Play</button>
 </div></div>
 <canvas id="fx"></canvas>
@@ -225,9 +228,10 @@ const RM=matchMedia('(prefers-reduced-motion: reduce)');
 const NS='http://www.w3.org/2000/svg';
 
 // nice numbers: 1..9, then 10,12,15,20,25,30,40,50,60,75 per decade
-const NICE=[];for(let i=1;i<10;i++)NICE.push(i);
-for(let p=10;p<=1e9;p*=10)for(const m of[1,1.2,1.5,2,2.5,3,4,5,6,7.5])NICE.push(Math.round(m*p));
-const snap=v=>{let b=NICE[0],d=1e9;for(const n of NICE){const e=Math.abs(Math.log(n/v));if(e<d){d=e;b=n}}return b};
+// counts: every whole number below 100, then two significant figures (110, 120 ... 990, 1,000, 1,100 ...)
+const snap=v=>{if(v<1)return 1;if(v<99.5)return Math.round(v);const p=10**(Math.floor(Math.log10(v))-1);return Math.round(v/p)*p};
+const stepUp=n=>n<99?n+1:n+10**(Math.floor(Math.log10(n))-1);
+const stepDown=n=>{if(n<=100)return Math.max(1,n-1);const p=10**(Math.floor(Math.log10(n-1))-1);return n-p};
 const fmt=n=>n>=10||Number.isInteger(n)?Math.round(n).toLocaleString('en-GB'):n.toFixed(1);
 const short=n=>n>=1e6?(n/1e6)+'M':n>=1e3?(n/1e3)+'k':String(n);
 
@@ -293,8 +297,8 @@ function setCount(v,announce){
 }
 function step(d){
  if(state!=='play')return;
- const i=NICE.indexOf(count);const j=Math.max(0,Math.min(NICE.length-1,i+d));
- if(NICE[j]>=mn&&NICE[j]<=mx){setCount(NICE[j],true);if(!dragged){dragged=true;$('tagi').classList.remove('bob');$('cap').style.opacity=0}}
+ const nv=d>0?stepUp(count):stepDown(count);
+ if(nv>=mn&&nv<=mx&&nv!==count){setCount(nv,true);if(!dragged){dragged=true;$('tagi').classList.remove('bob');$('cap').style.opacity=0}}
 }
 function load(i){
  pi=i;P=PAIRS[i];
@@ -347,7 +351,15 @@ $('stage').addEventListener('pointermove',e=>{
 });
 const end=()=>{drag=null;$('stage').classList.remove('dragging')};
 $('stage').addEventListener('pointerup',end);$('stage').addEventListener('pointercancel',end);
-$('minus').onclick=()=>step(-1);$('plus').onclick=()=>step(1);
+// tap to step, hold to repeat (speeds up)
+for(const [id,d] of [['minus',-1],['plus',1]]){
+ const b=$(id);let tm=0;
+ const stop=()=>{clearTimeout(tm);tm=0};
+ b.addEventListener('pointerdown',e=>{if(b.disabled)return;e.preventDefault();step(d);let delay=380,n=0;
+  const rep=()=>{step(d);n++;delay=Math.max(35,110-n*6);tm=setTimeout(rep,delay)};tm=setTimeout(rep,delay)});
+ for(const ev of ['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,stop);
+ b.addEventListener('click',e=>{if(e.detail===0)step(d)});
+}
 $('commit').onclick=()=>{if(state==='play'){$('ring').classList.remove('ring-hot');commit()}else if(state==='done')next()};
 document.addEventListener('keydown',e=>{
  if(e.target.closest&&e.target.closest('details'))return;
