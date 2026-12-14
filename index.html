@@ -835,44 +835,122 @@
 
     // seasons roll round every ~3 minutes (not the real date): winter snow, spring blossom, summer, autumn leaves
     const SEASON = 45, KINDS = ["snow", "petal", null, "leaf"];
-    const seasonW = () => {                       // how much of each season is showing now, with 6s crossfades
-      const c = ((sceneT - sceneT0) % (SEASON * 4) + SEASON * 4) % (SEASON * 4), i = Math.floor(c / SEASON), f = c - i * SEASON;
+    // Enter (desktop only) jumps to the next season with a short crossfade; seasonShift keeps the cycle going from there
+    let seasonShift = 0, swap = null;
+    const baseW = () => {                         // how much of each season is showing now, with 6s crossfades
+      const c = ((sceneT - sceneT0 + seasonShift) % (SEASON * 4) + SEASON * 4) % (SEASON * 4), i = Math.floor(c / SEASON), f = c - i * SEASON;
       const w = [0, 0, 0, 0]; w[i] = 1;
       if (f > SEASON - 6) { const k = smooth((f - (SEASON - 6)) / 6); w[i] = 1 - k; w[(i + 1) % 4] = k; }
       return w;
     };
+    const SWAP = 2.5;
+    const seasonW = () => {
+      if (!swap) return baseW();
+      const k = smooth((sceneT - swap.t0) / SWAP);
+      if (k >= 1) {                               // settle into the start of the new season
+        const c = ((sceneT - sceneT0 + seasonShift) % (SEASON * 4) + SEASON * 4) % (SEASON * 4);
+        seasonShift += swap.to * SEASON + 0.5 - c; swap = null; return baseW();
+      }
+      return swap.from.map((v, i) => v * (1 - k) + (i === swap.to ? k : 0));
+    };
+    const SEASON_NAMES = ["Winter", "Spring", "Summer", "Autumn"];
+    const nextSeason = () => {
+      const w = seasonW(), cur = swap ? swap.to : w.indexOf(Math.max(...w)), to = (cur + 1) % 4;
+      swap = { from: w, to, t0: sceneT };
+      const el = document.getElementById("ach");
+      document.getElementById("achName").textContent = SEASON_NAMES[to];
+      document.getElementById("achLine").textContent = "Press Enter again for the next season.";
+      el.classList.add("show"); clearTimeout(setArmed.t); setArmed.t = setTimeout(() => el.classList.remove("show"), 1800);
+    };
+    let enteredAt = 0;
+    addEventListener("keydown", e => {
+      if (e.key !== "Enter" || e.repeat || !entered || touchUI || !matchMedia("(hover: hover)").matches) return;
+      if (!enteredAt) { enteredAt = performance.now(); return; }   // the Enter that opened the page
+      if (performance.now() - enteredAt < 600) return;
+      if (e.target.closest && e.target.closest("input, textarea, button, a, select, [contenteditable]")) return;
+      e.preventDefault(); nextSeason();
+    });
+    document.getElementById("enter").addEventListener("click", () => { enteredAt = enteredAt || performance.now(); });
+
+    // snow, petals and leaves drift down and land on one of the three near layers (picked by how close they are),
+    // rest there scrolling with the ground, then fade. Snow also builds a thin blanket along the ridges in winter.
     const flakes = [];
+    let snowSettle = 0;
     const PETAL = ["#ffc8dc", "#ffb3cd", "#ffe0ec"], LEAF = ["#e0782f", "#c9502a", "#e6a23c", "#a8442a"];
+    const LIFE = { snow: 6, petal: 11, leaf: 14 };
+    const laneOf = z => z < 0.8 ? 2 : z < 1.1 ? 3 : 4;
+    function drawFlake(f, x, y, n, a, flat) {
+      if (f.kind === "snow") {
+        ctx.globalAlpha = (0.55 + 0.35 * n) * a * (0.5 + 0.5 * f.z / 1.4); ctx.fillStyle = "#f4f6ff";
+        const r = 0.7 + f.z * 1.3;
+        ctx.beginPath(); flat ? ctx.ellipse(x, y, r * 1.5, r * 0.75, 0, 0, 6.283) : ctx.arc(x, y, r, 0, 6.283); ctx.fill();
+      } else {
+        ctx.globalAlpha = (0.85 - 0.35 * n) * a; ctx.fillStyle = f.c;
+        const sz = (f.kind === "petal" ? 3.2 : 4.6) * f.z;
+        ctx.save(); ctx.translate(x, y);
+        if (flat) { ctx.rotate(f.rest); ctx.scale(1, 0.45); } else { ctx.rotate(f.a); ctx.scale(1, Math.abs(Math.sin(f.a * 0.7)) * 0.8 + 0.2); }
+        ctx.beginPath(); ctx.ellipse(0, 0, sz * 1.6, sz, 0, 0, 6.283); ctx.fill();
+        ctx.restore();
+      }
+    }
     function drawSeason(t, ds, n) {
       if (reduced) return;
-      const w = seasonW(), want = Math.round(Math.min(220, W * H / 7000));
+      const w = seasonW(), want = Math.round(Math.min(300, W * H / 5200));
+      snowSettle += ((w[0] > 0.5 ? 1 : 0) - snowSettle) * Math.min(1, ds / (w[0] > 0.5 ? 14 : 5));
+      const offs = layers.map((_, i) => offOf(i));
       for (let i = flakes.length; i < want; i++) flakes.push({ dead: true });
       for (const f of flakes) {
-        if (f.dead || f.y > H + 20 || f.x < -40 || f.x > W + 40) {
+        if (f.land) {                             // resting: drawn with its layer, just age it here
+          if (sceneT - f.lt > LIFE[f.kind] || f.wx - offs[f.li] < -40) { f.land = false; f.dead = true; }
+          continue;
+        }
+        if (f.dead || f.x < -60 || f.x > W + 60 || f.y > H + 20) {
           // respawn as whatever the current season calls for (summer spawns nothing)
           let r = Math.random(), k = 0; while (k < 3 && r > w[k]) { r -= w[k]; k++; }
           const kind = KINDS[k];
           if (!kind || Math.random() > 0.035 + (f.dead ? 0.2 : 0) || Math.random() > (kind === "leaf" ? 0.45 : kind === "petal" ? 0.75 : 1)) { f.dead = true; continue; }
-          Object.assign(f, { dead: false, kind, x: Math.random() * (W + 200) - 100, y: -20 - Math.random() * 40,
-            z: 0.5 + Math.random() * 0.9, p: Math.random() * 6.28, spin: (Math.random() - 0.5) * 6, a: Math.random() * 6.28,
+          const z = 0.5 + Math.random() * 0.9;
+          Object.assign(f, { dead: false, land: false, kind, z, li: laneOf(z), x: Math.random() * (W + 200) - 100, y: -20 - Math.random() * 40,
+            p: Math.random() * 6.28, spin: (Math.random() - 0.5) * 6, a: Math.random() * 6.28,
             c: (kind === "petal" ? PETAL : LEAF)[Math.floor(Math.random() * 4) % 3] });
         }
         const fall = f.kind === "snow" ? 38 : f.kind === "petal" ? 30 : 55;
         f.y += fall * f.z * ds;
         f.x += (wind * 30 - 18 + Math.sin(t * 1.3 + f.p) * (f.kind === "snow" ? 10 : 34)) * f.z * ds;
         f.a += f.spin * ds;
-        const fade = Math.min(1, (H - f.y) / 60);
-        if (f.kind === "snow") {
-          ctx.globalAlpha = (0.55 + 0.35 * n) * fade; ctx.fillStyle = "#f4f6ff";
-          ctx.globalAlpha *= 0.5 + 0.5 * f.z / 1.4;
-          ctx.beginPath(); ctx.arc(f.x, f.y, 0.7 + f.z * 1.3, 0, 6.283); ctx.fill();
-        } else {
-          ctx.globalAlpha = (0.85 - 0.35 * n) * fade; ctx.fillStyle = f.c;
-          const sz = (f.kind === "petal" ? 3.2 : 4.6) * f.z;
-          ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.a); ctx.scale(1, Math.abs(Math.sin(f.a * 0.7)) * 0.8 + 0.2);
-          ctx.beginPath(); ctx.ellipse(0, 0, sz * 1.6, sz, 0, 0, 6.283); ctx.fill();
-          ctx.restore();
+        let gone = false;                         // slipped behind a nearer hill: it lands out of sight
+        for (let j = 4; j > f.li; j--) if (f.y > layers[j].y(f.x + offs[j])) { gone = true; break; }
+        if (gone) { f.dead = true; continue; }
+        const gy = layers[f.li].y(f.x + offs[f.li]);
+        if (f.y >= gy) {
+          f.land = true; f.lt = sceneT; f.wx = f.x + offs[f.li]; f.dy = Math.random() * (1 + f.li);
+          f.rest = (Math.random() - 0.5) * 0.5;
+          continue;
         }
+        drawFlake(f, f.x, f.y, n, 1, false);
+      }
+      ctx.globalAlpha = 1;
+    }
+    // called from the layer loop so nearer hills cover what has landed behind them
+    function drawLanded(L, li, off, n) {
+      if (reduced) return;
+      if (li >= 2 && snowSettle > 0.02) {        // a thin, uneven blanket of settled snow along the ground line
+        const top = [], bot = [];
+        for (let x = 0; x <= W + 8; x += 6) {
+          const y = L.y(x + off), th = (1.2 + li * 0.9) * snowSettle * (0.45 + 0.75 * noise((x + off) * 0.03 + li * 7));
+          top.push([x, y - 0.5]); bot.push([x, y + th]);
+        }
+        ctx.fillStyle = `rgba(232,238,255,${(snowSettle * (0.7 - curN * 0.25)).toFixed(3)})`;
+        ctx.beginPath(); ctx.moveTo(top[0][0], top[0][1]);
+        for (const [x, y] of top) ctx.lineTo(x, y);
+        for (let i = bot.length - 1; i >= 0; i--) ctx.lineTo(bot[i][0], bot[i][1]);
+        ctx.closePath(); ctx.fill();
+      }
+      for (const f of flakes) {
+        if (!f.land || f.li !== li) continue;
+        const x = f.wx - off; if (x < -20 || x > W + 20) continue;
+        const age = sceneT - f.lt, life = LIFE[f.kind], a = Math.min(1, (life - age) / 2.5);
+        drawFlake(f, x, L.y(f.wx) + f.dy, n, Math.max(0, a), true);
       }
       ctx.globalAlpha = 1;
     }
@@ -2355,6 +2433,7 @@
         }
         if (zones.length) { drawZones(t, li); ctx.fillStyle = L.color; }
         if (li < 2) snowCaps(L, li, off);
+        if (li >= 2) drawLanded(L, li, off, n);
         if (li < 3) rimLight(L, li, off, n, sx, moonPos);
         if (li === 2 || li === 3) drawMist(L, li, off, t, n);
         if (li < 2 && eruptions.length) drawEruptions(L, li, off, t);

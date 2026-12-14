@@ -648,27 +648,29 @@ function readPts(d){return Math.round(d<=5?50-d:d<=25?45-(d-5)*2:Math.max(0,5-(d
 const deepPts=a=>a<40?Math.round(40-a):0;
 
 let G,timer,lt,cd,fill,bobT,lastTick,lastStep;
-// Each question gets its own colour world: [panel, text on panel, coin]
-const QC=[['#5468a8','#f8f4ec','#e6c067','#df8670'],['#df8670','#2f2d2b','#f8f4ec','#5468a8'],['#e6c067','#2f2d2b','#f8f4ec','#df8670'],['#6f9a92','#f8f4ec','#e6c067','#5468a8'],['#8d6f93','#f8f4ec','#e6c067','#df8670'],['#2f2d2b','#f8f4ec','#e6c067','#df8670']];
-// Each daily Hunch gets its own colour theme (unlimited keeps the house colours above)
-const Lt='#f8f4ec',Dk='#2f2d2b',Gd='#e6c067';
+// One calm colour per game: every question shares the panel colour, and the final x2 question goes dark.
+// Each entry: [panel, text on panel, coin, panel shadow]
+const Lt='#f8f4ec',Gd='#e6c067';
+const world=(c,s,d)=>[...Array(5).fill([c,Lt,Gd,s]),[d,Lt,Gd,s]];
+const QC=world('#5468a8','#df8670','#2f2d2b');
+// Each daily Hunch gets its own colour (unlimited keeps the house blue above)
 const THEMES=[
   {name:'House',qc:QC},
-  {name:'Harbour',qc:[['#2f6f8f',Lt,Gd,'#e9c46a'],['#7cc3cf',Dk,Lt,'#2f6f8f'],['#e9c46a',Dk,Lt,'#264653'],['#264653',Lt,Gd,'#7cc3cf'],['#4f9d8f',Lt,Gd,'#264653'],['#1d3557',Lt,Gd,'#e9c46a']]},
-  {name:'Berry',qc:[['#8e3b5f',Lt,Gd,'#f2c14e'],['#e58fa8',Dk,Lt,'#8e3b5f'],['#f2c14e',Dk,Lt,'#8e3b5f'],['#5b3a6b',Lt,Gd,'#e58fa8'],['#c75c5c',Lt,Gd,'#5b3a6b'],['#2b1d2f',Lt,Gd,'#e58fa8']]},
-  {name:'Forest',qc:[['#3f6e4f',Lt,Gd,'#e0b04f'],['#a3c585',Dk,Lt,'#3f6e4f'],['#e0b04f',Dk,Lt,'#6b4f3a'],['#6b4f3a',Lt,Gd,'#a3c585'],['#4f7f7a',Lt,Gd,'#e0b04f'],['#1f2f24',Lt,Gd,'#a3c585']]},
-  {name:'Sunset',qc:[['#e07a4f',Dk,Lt,'#6a4c93'],['#f4d35e',Dk,Lt,'#b5487a'],['#b5487a',Lt,Gd,'#f4d35e'],['#6a4c93',Lt,Gd,'#e07a4f'],['#f2a65a',Dk,Lt,'#6a4c93'],['#2d1e2f',Lt,Gd,'#e07a4f']]},
-  {name:'Lagoon',qc:[['#3e7cb1',Lt,Gd,'#f1b5a0'],['#f1b5a0',Dk,Lt,'#3e7cb1'],['#5aa98f',Lt,Gd,'#7b5ea7'],['#7b5ea7',Lt,Gd,'#5aa98f'],['#e8a33d',Dk,Lt,'#3e7cb1'],['#2a2438',Lt,Gd,'#f1b5a0']]},
-  {name:'Retro',qc:[['#d1495b',Lt,Gd,'#00798c'],['#edae49',Dk,Lt,'#d1495b'],['#00798c',Lt,Gd,'#edae49'],['#30638e',Lt,Gd,'#d1495b'],['#66a182',Dk,Lt,'#30638e'],['#003d5b',Lt,Gd,'#edae49']]}
+  {name:'Harbour',qc:world('#2f6f8f','#e9c46a','#1d3557')},
+  {name:'Berry',qc:world('#8e3b5f','#e58fa8','#2b1d2f')},
+  {name:'Forest',qc:world('#3f6e4f','#e0b04f','#1f2f24')},
+  {name:'Clay',qc:world('#a55a3f','#f2a65a','#2d1e1f')},
+  {name:'Lagoon',qc:world('#3a7f7d','#f1b5a0','#1f3a3d')},
+  {name:'Plum',qc:world('#6a4c7d','#edae49','#2a2438')}
 ];
 const THEME=THEMES[day%THEMES.length];
-$('#meta').innerHTML=`#${no} · ${today.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})} <span class="swatch" aria-label="Today's colours: ${THEME.name}">${THEME.qc.map(c=>`<i style="background:${c[0]}"></i>`).join('')}<em>${THEME.name}</em></span>`;
+$('#meta').innerHTML=`#${no} · ${today.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})} <span class="swatch" aria-label="Today's colours: ${THEME.name}"><i style="background:${THEME.qc[0][0]}"></i><em>${THEME.name}</em></span>`;
 document.documentElement.style.setProperty('--day',THEME.qc[0][0]);
 const total=()=>G.res.reduce((s,r)=>s+r.pts,0);
 const label=()=>G.unl?`Unlimited · ${G.i+1} of ${G.set.length}`:G.i===5?'Final question · double points':`Question ${G.i+1} of 6`;
 const head=(p=total())=>`<div class="top"><span>${label()}</span><span id="hp">${p} pts</span></div>`;
 const pips=()=>G.unl?'':`<div class="pips" aria-hidden="true">${Array.from({length:6},(_,i)=>{const r=G.res[i];return `<i class="${r?(r.tier&&r.ok?'w':r.ok?'y':'n'):''}${i===G.i?' now':''}"></i>`}).join('')}</div>`;
-function tint(){const [b,o,c,sh]=G.unl?QC[G.i%5]:THEME.qc[G.i];stage.style.setProperty('--qc',b);stage.style.setProperty('--qo',o);stage.style.setProperty('--coin',c);stage.style.setProperty('--qs',sh);stage.classList.toggle('final',!G.unl&&G.i===5)}
+function tint(){const [b,o,c,sh]=G.unl?QC[0]:THEME.qc[G.i];stage.style.setProperty('--qc',b);stage.style.setProperty('--qo',o);stage.style.setProperty('--coin',c);stage.style.setProperty('--qs',sh);stage.classList.toggle('final',!G.unl&&G.i===5)}
 const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 const GLOW={wait:'var(--you)',good:'#6f9a92',bad:'var(--coral)',gold:'var(--gold)'};
 function glow(k,o){const g=$('#glow');if(!g)return;if(!k){g.classList.remove('on');return}g.style.setProperty('--gc',`color-mix(in srgb,${GLOW[k]} 32%,transparent)`);g.style.setProperty('--go',o);g.classList.add('on')}
