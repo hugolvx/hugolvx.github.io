@@ -135,6 +135,7 @@
       height: 100%;
       display: flex; align-items: center; justify-content: center;
       padding: 1rem;
+      overflow-x: clip;                           /* keep the shade below from widening the page on phones */
     }
     .profile {
       position: relative;
@@ -238,8 +239,28 @@
     .pinfo .play { margin-top: 4px; font-size: 13px; font-weight: 700; color: #ffd9a8; letter-spacing: 0.04em; }
     .pinfo .play i { font-style: normal; display: inline-block; transition: transform 0.25s; }
     .pcard:hover .play i { transform: translateX(4px); }
-    .pcard.main img { width: 150px; }
-    .pcard.main .pinfo b { font-size: 21px; }
+    .pitem.main .pcard img { width: 150px; }
+    .pitem.main .pinfo b { font-size: 21px; }
+    /* the blurb sits behind a small (i) so the card stays clean */
+    .pitem {
+      display: grid; grid-template-columns: auto auto auto; grid-template-areas: "img name i" "img play ." "desc desc desc";
+      align-items: center; justify-content: center; column-gap: 8px; margin-top: 10px; text-align: left;
+    }
+    .pitem .pcard, .pitem .pinfo { display: contents; }     /* let the image, name and play sit in the grid with the (i) */
+    .pitem .pcard img { grid-area: img; margin-right: 6px; }
+    .pitem .pinfo b { grid-area: name; align-self: end; }
+    .pitem .pinfo .play { grid-area: play; align-self: start; }
+    .pi {
+      grid-area: i; align-self: end; margin-bottom: 3px;
+      width: 20px; height: 20px; border-radius: 50%; padding: 0;
+      border: 1.5px solid rgba(255,255,255,0.55); background: transparent; color: rgba(255,255,255,0.8);
+      font: italic 700 12px/1 Georgia, serif; cursor: pointer; transition: background .2s, color .2s, border-color .2s, transform .25s cubic-bezier(.2,1.8,.4,1);
+    }
+    .pi:hover, .pi[aria-expanded="true"] { background: rgba(255,255,255,0.9); color: #2a1f33; border-color: transparent; transform: scale(1.08); }
+    .pdesc {
+      grid-area: desc; justify-self: center; max-width: 260px; margin: 8px 0 0; font-size: 12.5px; font-weight: 500; line-height: 1.4;
+      color: rgba(255,255,255,0.82); text-shadow: 0 1px 8px rgba(20,10,30,0.7); text-align: center; animation: drop .25s ease both;
+    }
     .more { margin-top: 14px; }
     .more summary {
       list-style: none; display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: 0.2em;
@@ -250,8 +271,8 @@
     .more summary:hover { color: #fff; text-shadow: 0 0 8px rgba(255,220,170,0.95); }
     .more summary i { font-style: normal; display: inline-block; transition: transform .25s; }
     .more[open] summary i { transform: rotate(180deg); }
-    .more[open] .pcard { animation: drop .35s cubic-bezier(.2,1.4,.4,1) both; }
-    .more[open] .pcard + .pcard { animation-delay: .06s; }
+    .more[open] .pitem { animation: drop .35s cubic-bezier(.2,1.4,.4,1) both; }
+    .more[open] .pitem + .pitem { animation-delay: .06s; }
     @keyframes drop { from { opacity: 0; transform: translateY(-8px); } }
 
     /* arsenal dock (bottom centre) */
@@ -260,7 +281,7 @@
       display: flex; gap: 8px; padding: 6px; border-radius: 16px;
       opacity: 0; transition: opacity 0.8s 0.8s;
     }
-    .arsenal { display: none; }                   /* secret: type T U N G to bring it out */
+    .arsenal { display: none; }                   /* secret: 15 clicks on the landscape bring it out */
     body.armed .arsenal { display: flex; }
     body.entered.armed .arsenal { opacity: 1; }
     body.fx-off .arsenal { display: none; }
@@ -268,6 +289,9 @@
       width: 42px; height: 42px; border: 0; border-radius: 12px; display: grid; place-items: center;
       background: rgba(255,255,255,0.14); transition: background 0.2s, transform 0.25s cubic-bezier(.2,1.8,.4,1), box-shadow 0.2s;
     }
+    .arsenal button.off { width: 30px; opacity: .6; margin-left: 2px; }
+    .arsenal button.off svg { width: 14px; height: 14px; }
+    .arsenal button.off:hover { opacity: 1; }
     .arsenal button:hover { background: rgba(255,255,255,0.24); transform: translateY(-2px); }
     .arsenal button.on { background: rgba(255,255,255,0.28); box-shadow: 0 0 0 1.5px rgba(255,220,170,0.8), 0 0 16px rgba(255,170,110,0.55); }
     .arsenal button.life.on { box-shadow: 0 0 0 1.5px rgba(170,255,170,0.9), 0 0 16px rgba(110,255,140,0.6); }
@@ -428,6 +452,7 @@
     <button data-tool="bomb" data-tip="bomb (4)" aria-label="Bomb"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="14" r="7"/><path d="M14.5 8.5l2-2M17 4l1.5-1.5M19 6h2M18.5 3.5V2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg></button>
     <button data-tool="life" data-tip="life bomb (5)" aria-label="Life bomb" class="life"><svg viewBox="0 0 24 24"><path d="M5 19c0-8 5-14 15-15-.5 9.5-6 15-14 15zM5 19c3-4 6-7 10-9" stroke="#fff" stroke-width="0" /><path d="M6 18c2.5-3.5 5.5-6.3 9.5-8.5" stroke="rgba(0,0,0,.35)" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button>
     <button data-tool="nuke" data-tip="the big one (6)" aria-label="The big one" class="nuke"><svg viewBox="0 0 24 24"><path d="M12 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0M12 2a10 10 0 0 1 8.7 5l-5.2 3a4 4 0 0 0-3.5-2zM3.3 7A10 10 0 0 1 12 2v6a4 4 0 0 0-3.5 2zM8.5 14l-5.2 3A10 10 0 0 0 12 22v-6a4 4 0 0 1-3.5-2zM15.5 14a4 4 0 0 1-3.5 2v6a10 10 0 0 0 8.7-5z" fill-rule="evenodd"/></svg></button>
+    <button id="arsenalOff" class="off" data-tip="put away" aria-label="Put the arsenal away"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg></button>
   </div>
 
   <main>
@@ -454,32 +479,32 @@
 
       <div class="projects">
         <div class="label">projects</div>
-        <a class="pcard main" href="unmarked/">
-          <img src="unmarked/thumb.jpg" alt="The Unmarked game screen: Thierry Henry linked to Lionel Messi on a metro-style line" width="480" height="342">
-          <span class="pinfo">
-            <b>unmarked</b>
-            <span>link two footballers through teammates, then find the route nobody else took</span>
-            <span class="play">play <i>→</i></span>
-          </span>
-        </a>
+        <div class="pitem main">
+          <a class="pcard" href="unmarked/">
+            <img src="unmarked/thumb.jpg" alt="The Unmarked game screen: Thierry Henry linked to Lionel Messi on a metro-style line" width="480" height="342">
+            <span class="pinfo"><b>unmarked</b><span class="play">play <i>→</i></span></span>
+          </a>
+          <button class="pi" type="button" aria-expanded="false" aria-controls="pd-unmarked" aria-label="About unmarked">i</button>
+          <p class="pdesc" id="pd-unmarked" hidden>link two footballers through teammates, then find the route nobody else took</p>
+        </div>
         <details class="more">
           <summary>more games <i>▾</i></summary>
-          <a class="pcard" href="hunch/">
-          <img src="hunch/thumb.jpg" alt="The Hunch game screen: a crowd of little figures above the first question" width="480" height="342">
-          <span class="pinfo">
-            <b>hunch</b>
-            <span>daily trivia where you also guess how the crowd did</span>
-            <span class="play">play <i>→</i></span>
-          </span>
-        </a>
-          <a class="pcard" href="seesaw/">
-          <img src="seesaw/thumb.jpg" alt="The Seesaw game screen: a dog on one end of a seesaw and a stack of cats on the other" width="480" height="342">
-          <span class="pinfo">
-            <b>seesaw</b>
-            <span>guess how many of one thing balance another, then watch it tip</span>
-            <span class="play">play <i>→</i></span>
-          </span>
-        </a>
+          <div class="pitem">
+            <a class="pcard" href="hunch/">
+              <img src="hunch/thumb.jpg" alt="The Hunch game screen: a crowd of little figures above the first question" width="480" height="342">
+              <span class="pinfo"><b>hunch</b><span class="play">play <i>→</i></span></span>
+            </a>
+            <button class="pi" type="button" aria-expanded="false" aria-controls="pd-hunch" aria-label="About hunch">i</button>
+            <p class="pdesc" id="pd-hunch" hidden>daily trivia where you also guess how the crowd did</p>
+          </div>
+          <div class="pitem">
+            <a class="pcard" href="seesaw/">
+              <img src="seesaw/thumb.jpg" alt="The Seesaw game screen: a dog on one end of a seesaw and a stack of cats on the other" width="480" height="342">
+              <span class="pinfo"><b>seesaw</b><span class="play">play <i>→</i></span></span>
+            </a>
+            <button class="pi" type="button" aria-expanded="false" aria-controls="pd-seesaw" aria-label="About seesaw">i</button>
+            <p class="pdesc" id="pd-seesaw" hidden>guess how many of one thing balance another, then watch it tip</p>
+          </div>
         </details>
       </div>
     </div>
@@ -678,10 +703,6 @@
     ui(".loc", (el, e) => {                     // the pin drops in and bounces
       jiggle(el.querySelector("svg"), [{ transform: "translateY(-18px)" }, { transform: "translateY(0)" }, { transform: "translateY(-6px)" }, { transform: "none" }], 700);
       burst(e.clientX, e.clientY, 8, 30);
-      // phones have no keyboard for T U N G, so four quick taps on the pin do the same
-      const t = performance.now();
-      el._taps = (el._taps || []).filter(v => t - v < 1600).concat(t);
-      if (el._taps.length >= 4) { el._taps = []; setArmed(!armed); }
     });
     ui(".socials a", (el, e) => {
       jiggle(el, [{ transform: "none" }, { transform: "scale(1.35) rotate(-14deg)" }, { transform: "none" }], 500);
@@ -692,8 +713,9 @@
       jiggle(el.querySelector("span"), [{ transform: "none" }, { transform: "scale(1.4)" }, { transform: "none" }], 450);
       burst(e.clientX, e.clientY, 8, 30);
     });
-    ui(".projects", (el, e) => {                // the project link shakes
-      jiggle(el.querySelector(".pcard img"), [{ transform: "none" }, { transform: "translateX(-7px) rotate(-3deg)" }, { transform: "translateX(6px) rotate(3deg)" }, { transform: "translateX(-3px)" }, { transform: "none" }], 500);
+    ui(".projects", (el, e) => {                // the card you pressed shakes (the (i) and the dropdown just sparkle)
+      const card = e.target.closest(".pcard");
+      if (card) jiggle(card.querySelector("img"), [{ transform: "none" }, { transform: "translateX(-7px) rotate(-3deg)" }, { transform: "translateX(6px) rotate(3deg)" }, { transform: "translateX(-3px)" }, { transform: "none" }], 500);
       burst(e.clientX, e.clientY, 10, 40);
     });
     ui(".music button", (el, e) => {
@@ -865,162 +887,6 @@
       }));
 
       clouds = Array.from({ length: 5 }, (_, i) => makeCloud(i));
-    }
-
-    // seasons roll round every ~3 minutes (not the real date): winter snow, spring blossom, summer, autumn leaves
-    const SEASON = 45, KINDS = ["snow", "petal", null, "leaf"];
-    // Enter (desktop only) jumps to the next season with a short crossfade; seasonShift keeps the cycle going from there
-    let seasonShift = 0, swap = null;
-    const baseW = () => {                         // how much of each season is showing now, with 6s crossfades
-      const c = ((sceneT - sceneT0 + seasonShift) % (SEASON * 4) + SEASON * 4) % (SEASON * 4), i = Math.floor(c / SEASON), f = c - i * SEASON;
-      const w = [0, 0, 0, 0]; w[i] = 1;
-      if (f > SEASON - 6) { const k = smooth((f - (SEASON - 6)) / 6); w[i] = 1 - k; w[(i + 1) % 4] = k; }
-      return w;
-    };
-    const SWAP = 2.5;
-    const seasonW = () => {
-      if (!swap) return baseW();
-      const k = smooth((sceneT - swap.t0) / SWAP);
-      if (k >= 1) {                               // settle into the start of the new season
-        const c = ((sceneT - sceneT0 + seasonShift) % (SEASON * 4) + SEASON * 4) % (SEASON * 4);
-        seasonShift += swap.to * SEASON + 0.5 - c; swap = null; return baseW();
-      }
-      return swap.from.map((v, i) => v * (1 - k) + (i === swap.to ? k : 0));
-    };
-    const SEASON_NAMES = ["Winter", "Spring", "Summer", "Autumn"];
-    const nextSeason = () => {
-      const w = seasonW(), cur = swap ? swap.to : w.indexOf(Math.max(...w)), to = (cur + 1) % 4;
-      swap = { from: w, to, t0: sceneT };
-      const el = document.getElementById("ach");
-      document.getElementById("achName").textContent = SEASON_NAMES[to];
-      document.getElementById("achLine").textContent = "Press Enter again for the next season.";
-      el.classList.add("show"); clearTimeout(setArmed.t); setArmed.t = setTimeout(() => el.classList.remove("show"), 1800);
-    };
-    let enteredAt = 0;
-    addEventListener("keydown", e => {
-      if (e.key !== "Enter" || e.repeat || !entered || touchUI || !matchMedia("(hover: hover)").matches) return;
-      if (!enteredAt) { enteredAt = performance.now(); return; }   // the Enter that opened the page
-      if (performance.now() - enteredAt < 600) return;
-      if (e.target.closest && e.target.closest("input, textarea, button, a, select, [contenteditable]")) return;
-      e.preventDefault(); nextSeason();
-    });
-    document.getElementById("enter").addEventListener("click", () => { enteredAt = enteredAt || performance.now(); });
-
-    // snow, petals and leaves drift down and land on one of the three near layers (picked by how close they are),
-    // rest there scrolling with the ground, then fade. Snow also builds a thin blanket along the ridges in winter.
-    const flakes = [];
-    let snowSettle = 0;
-    const PETAL = ["#ffc8dc", "#ffb3cd", "#ffe0ec"], LEAF = ["#e0782f", "#c9502a", "#e6a23c", "#a8442a"];
-    const LIFE = { snow: 6, petal: 7, leaf: 8 };
-    const laneOf = z => z < 0.8 ? 2 : z < 1.1 ? 3 : 4;
-    function drawFlake(f, x, y, n, a, flat) {
-      if (f.kind === "snow") {
-        ctx.globalAlpha = (0.45 + 0.3 * n) * a * (0.5 + 0.5 * f.z / 1.4); ctx.fillStyle = "#f4f6ff";
-        const r = 0.55 + f.z * 0.95;
-        ctx.beginPath(); flat ? ctx.ellipse(x, y, r * 1.5, r * 0.75, 0, 0, 6.283) : ctx.arc(x, y, r, 0, 6.283); ctx.fill();
-      } else {
-        ctx.globalAlpha = (0.8 - 0.35 * n) * a; ctx.fillStyle = f.c;
-        const sz = (f.kind === "petal" ? 2 : 2.5) * f.z;
-        ctx.save(); ctx.translate(x, y);
-        if (flat) { ctx.rotate(f.rest); ctx.scale(1, 0.45); } else { ctx.rotate(f.a); ctx.scale(1, Math.abs(Math.sin(f.a * 0.7)) * 0.8 + 0.2); }
-        ctx.beginPath(); ctx.ellipse(0, 0, sz * 1.6, sz, 0, 0, 6.283); ctx.fill();
-        ctx.restore();
-      }
-    }
-    function drawSeason(t, ds, n) {
-      if (reduced) return;
-      const w = seasonW(), want = Math.round(Math.min(240, W * H / 6000));
-      let fromTrees = 0;                          // leaves and petals in play (falling or resting); kept to a handful
-      for (const f of flakes) if (!f.dead && f.kind !== "snow") fromTrees++;
-      const treeCap = Math.round(14 + W / 40);
-      snowSettle += ((w[0] > 0.5 ? 1 : 0) - snowSettle) * Math.min(1, ds / (w[0] > 0.5 ? 14 : 5));
-      const offs = layers.map((_, i) => offOf(i));
-      for (let i = flakes.length; i < want; i++) flakes.push({ dead: true });
-      for (const f of flakes) {
-        if (f.land) {                             // resting: drawn with its layer, just age it here
-          if (sceneT - f.lt > LIFE[f.kind] || f.wx - offs[f.li] < -40) { f.land = false; f.dead = true; }
-          continue;
-        }
-        if (f.dead || f.x < -60 || f.x > W + 60 || f.y > H + 20) {
-          // respawn as whatever the current season calls for (summer spawns nothing)
-          let r = Math.random(), k = 0; while (k < 3 && r > w[k]) { r -= w[k]; k++; }
-          const kind = KINDS[k];
-          if (!kind || Math.random() > (kind === "snow" ? 0.035 + (f.dead ? 0.15 : 0) : 0.012)) { f.dead = true; continue; }
-          if (kind === "snow") {
-            const z = 0.5 + Math.random() * 0.9;
-            Object.assign(f, { dead: false, land: false, kind, z, li: laneOf(z), x: Math.random() * (W + 200) - 100, y: -20 - Math.random() * 40,
-              p: Math.random() * 6.28, spin: 0, a: 0 });
-          } else {                                // leaves and blossom come off a broadleaf tree on the two tree layers
-            if (fromTrees >= treeCap) { f.dead = true; continue; }
-            let T = null, li = 3, off = 0;
-            for (let tries = 0; tries < 6 && !T; tries++) {
-              li = Math.random() < 0.65 ? 3 : 2; off = offs[li];
-              const L = layers[li], c = Math.floor((Math.random() * W + off) / L.trees.cell), cand = treeAt(L, li, c);
-              if (cand && cand.kind >= 0.55 && !treeHit.has(li + ":" + c)) T = cand;
-            }
-            if (!T) { f.dead = true; continue; }
-            const gy = layers[li].y(T.wx);
-            fromTrees++;
-            Object.assign(f, { dead: false, land: false, kind, z: li === 3 ? 0.95 : 0.6, li,
-              x: T.wx - off + (Math.random() - 0.5) * T.s * 0.8, y: gy - T.s * (0.65 + Math.random() * 0.55),
-              p: Math.random() * 6.28, spin: (Math.random() - 0.5) * 5, a: Math.random() * 6.28,
-              c: (kind === "petal" ? PETAL : LEAF)[Math.floor(Math.random() * 3)] });
-          }
-        }
-        const fall = f.kind === "snow" ? 38 : f.kind === "petal" ? 12 : 18;
-        f.y += fall * f.z * ds;
-        f.x += (f.kind === "snow" ? wind * 30 - 18 + Math.sin(t * 1.3 + f.p) * 10 : wind * 12 - 6 + Math.sin(t * 2 + f.p) * 9) * f.z * ds;
-        f.a += f.spin * ds;
-        let gone = false;                         // slipped behind a nearer hill: it lands out of sight
-        for (let j = 4; j > f.li; j--) if (f.y > layers[j].y(f.x + offs[j])) { gone = true; break; }
-        if (gone) { f.dead = true; continue; }
-        const gy = layers[f.li].y(f.x + offs[f.li]);
-        if (f.y >= gy) {
-          f.land = true; f.lt = sceneT; f.wx = f.x + offs[f.li]; f.dy = Math.random() * (1 + f.li);
-          f.rest = (Math.random() - 0.5) * 0.5;
-          continue;
-        }
-        drawFlake(f, f.x, f.y, n, 1, false);
-      }
-      ctx.globalAlpha = 1;
-    }
-    // called from the layer loop so nearer hills cover what has landed behind them
-    function drawLanded(L, li, off, n) {
-      if (reduced) return;
-      if (li >= 2 && snowSettle > 0.02) {        // a thin, uneven blanket of settled snow along the ground line
-        const top = [], bot = [];
-        for (let x = 0; x <= W + 8; x += 6) {
-          const y = L.y(x + off), th = (1.2 + li * 0.9) * snowSettle * (0.45 + 0.75 * noise((x + off) * 0.03 + li * 7));
-          top.push([x, y - 0.5]); bot.push([x, y + th]);
-        }
-        ctx.fillStyle = `rgba(232,238,255,${(snowSettle * (0.7 - curN * 0.25)).toFixed(3)})`;
-        ctx.beginPath(); ctx.moveTo(top[0][0], top[0][1]);
-        for (const [x, y] of top) ctx.lineTo(x, y);
-        for (let i = bot.length - 1; i >= 0; i--) ctx.lineTo(bot[i][0], bot[i][1]);
-        ctx.closePath(); ctx.fill();
-      }
-      for (const f of flakes) {
-        if (!f.land || f.li !== li) continue;
-        const x = f.wx - off; if (x < -20 || x > W + 20) continue;
-        const age = sceneT - f.lt, life = LIFE[f.kind], a = Math.min(1, (life - age) / 2.5);
-        drawFlake(f, x, L.y(f.wx) + f.dy, n, Math.max(0, a), true);
-      }
-      ctx.globalAlpha = 1;
-    }
-    // snow settles on the far peaks in winter
-    function snowCaps(L, li, off) {             // only the high peaks get a cap, thicker the higher they reach
-      const k = seasonW()[0];
-      if (k < 0.02 || li > 1) return;
-      const line = horizon - H * (li ? 0.085 : 0.15), top = [], bot = [];
-      for (let x = 0; x <= W + 8; x += 5) {
-        const y = L.y(x + off), d = Math.max(0, line - y);
-        top.push([x, y]); bot.push([x, y + Math.min(d * 0.45, H * 0.03) * (0.75 + 0.25 * noise((x + off) * 0.05))]);
-      }
-      ctx.fillStyle = `rgba(236,240,255,${(0.62 * k * (li ? 0.75 : 1) * (1 - curN * 0.35)).toFixed(3)})`;
-      ctx.beginPath(); ctx.moveTo(top[0][0], top[0][1]);
-      for (const [x, y] of top) ctx.lineTo(x, y);
-      for (let i = bot.length - 1; i >= 0; i--) ctx.lineTo(bot[i][0], bot[i][1]);
-      ctx.closePath(); ctx.fill();
     }
 
     // soft beams fanning up from the low sun at dusk; the mountains drawn after them cut them off
@@ -1387,11 +1253,19 @@
       return { wx, s: H * size * (0.6 + hash(c * 7.7 + li) * 0.7), kind: hash(c * 5.3 + li) };
     }
 
+    // (i) buttons open the project blurbs, one at a time
+    document.querySelectorAll(".pi").forEach(b => b.addEventListener("click", e => {
+      e.preventDefault();
+      const open = b.getAttribute("aria-expanded") !== "true";
+      document.querySelectorAll(".pi").forEach(o => { o.setAttribute("aria-expanded", "false"); document.getElementById(o.getAttribute("aria-controls")).hidden = true; });
+      b.setAttribute("aria-expanded", open); document.getElementById(b.getAttribute("aria-controls")).hidden = !open;
+    }));
+
     /* ---------- arsenal: what a click on the scene does ---------- */
     let tool = "poke";
     const dock = document.getElementById("arsenal");
-    // the arsenal stays hidden until someone types T U N G (again to put it away); remembered for the visit
-    let armed = false, typed = "";
+    // the arsenal stays hidden until someone has clicked the landscape 15 times; the x on the dock puts it away. Remembered for the visit
+    let armed = false, sceneClicks = 0;
     const touchUI = matchMedia("(hover: none)").matches;
     const setArmed = on => {
       armed = on; document.body.classList.toggle("armed", on);
@@ -1400,19 +1274,15 @@
       if (typeof renderAch === "function") renderAch();
       const el = document.getElementById("ach");             // a quick note in the toast spot
       document.getElementById("achName").textContent = on ? "Arsenal unlocked" : "Arsenal put away";
-      document.getElementById("achLine").textContent = touchUI ? (on ? "Tap a weapon below. Four taps on the pin hide it." : "Four taps on the pin bring it back.") : (on ? "Keys 1 to 6 pick a weapon. Type it again to hide." : "Type it again any time.");
+      document.getElementById("achLine").textContent = on ? (touchUI ? "Tap a weapon below to change what a tap does." : "Pick a weapon below, or press 1 to 6.") : "Keep clicking the landscape to bring it back.";
       el.classList.add("show"); clearTimeout(setArmed.t); setArmed.t = setTimeout(() => el.classList.remove("show"), 2600);
     };
-    addEventListener("keydown", e => {
-      if (e.ctrlKey || e.metaKey || e.altKey || (e.target.closest && e.target.closest("input, textarea"))) return;
-      typed = (typed + e.key.toLowerCase()).slice(-4);
-      if (typed === "tung") { typed = ""; setArmed(!armed); }
-    });
     const pickTool = name => {
       tool = name;
-      dock.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.tool === name));
+      dock.querySelectorAll("button[data-tool]").forEach(b => b.classList.toggle("on", b.dataset.tool === name));
     };
-    dock.querySelectorAll("button").forEach(b => b.addEventListener("click", () => pickTool(b.dataset.tool)));
+    dock.querySelectorAll("button[data-tool]").forEach(b => b.addEventListener("click", () => pickTool(b.dataset.tool)));
+    document.getElementById("arsenalOff").addEventListener("click", () => { sceneClicks = 0; setArmed(false); });
     try { if (sessionStorage.getItem("tung")) { armed = true; document.body.classList.add("armed"); } } catch {}
     addEventListener("keydown", e => {
       const i = "123456".indexOf(e.key);
@@ -2283,6 +2153,7 @@
       if (e.target.closest && e.target.closest("a, button, input, .music, #enter, .name, .loc, .views, .projects, .socials, .fxbtn, .arsenal, .achbtn, .achpanel")) return;
       if (armed && tool !== "poke") useTool(tool, e.clientX, e.clientY);
       else poke(e.clientX, e.clientY);
+      if (!armed && ++sceneClicks >= 15) setArmed(true);   // keep playing with the scene and the arsenal shows up
     });
 
     // trees as silhouettes
@@ -2321,7 +2192,6 @@
       if (hr >= sunset + 0.75 || hr < sunrise - 0.75) sceneT = 22;           // night
       else if (hr < sunrise + 1) sceneT = 82;                                  // dawn: light coming back
     }
-    const sceneT0 = sceneT;
     addEventListener("pointermove", e => { if (e.pointerType === "mouse" && !reduced) parTX = (e.clientX / innerWidth - 0.5) * 2; });
     const flies = Array.from({ length: 16 }, () => ({ wx: Math.random() * 3000, y: Math.random(), p: Math.random() * 6.28, a: Math.random() * 6.28 }));
 
@@ -2485,8 +2355,6 @@
           ctx.fillStyle = L.color;
         }
         if (zones.length) { drawZones(t, li); ctx.fillStyle = L.color; }
-        if (li < 2) snowCaps(L, li, off);
-        if (li >= 2) drawLanded(L, li, off, n);
         if (li < 3) rimLight(L, li, off, n, sx, moonPos);
         if (li === 2 || li === 3) drawMist(L, li, off, t, n);
         if (li < 2 && eruptions.length) drawEruptions(L, li, off, t);
@@ -2621,7 +2489,6 @@
       drawStrikes(t);
       drawBats(t, n);
       drawParts(dt);
-      drawSeason(t, dt / 1000, n);
 
       // foreground grass rushing past
       ctx.strokeStyle = "#07040b"; ctx.lineWidth = 3.2; ctx.lineCap = "round";
