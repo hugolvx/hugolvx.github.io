@@ -877,16 +877,16 @@
     const flakes = [];
     let snowSettle = 0;
     const PETAL = ["#ffc8dc", "#ffb3cd", "#ffe0ec"], LEAF = ["#e0782f", "#c9502a", "#e6a23c", "#a8442a"];
-    const LIFE = { snow: 6, petal: 11, leaf: 14 };
+    const LIFE = { snow: 6, petal: 7, leaf: 8 };
     const laneOf = z => z < 0.8 ? 2 : z < 1.1 ? 3 : 4;
     function drawFlake(f, x, y, n, a, flat) {
       if (f.kind === "snow") {
-        ctx.globalAlpha = (0.55 + 0.35 * n) * a * (0.5 + 0.5 * f.z / 1.4); ctx.fillStyle = "#f4f6ff";
-        const r = 0.7 + f.z * 1.3;
+        ctx.globalAlpha = (0.45 + 0.3 * n) * a * (0.5 + 0.5 * f.z / 1.4); ctx.fillStyle = "#f4f6ff";
+        const r = 0.55 + f.z * 0.95;
         ctx.beginPath(); flat ? ctx.ellipse(x, y, r * 1.5, r * 0.75, 0, 0, 6.283) : ctx.arc(x, y, r, 0, 6.283); ctx.fill();
       } else {
-        ctx.globalAlpha = (0.85 - 0.35 * n) * a; ctx.fillStyle = f.c;
-        const sz = (f.kind === "petal" ? 3.2 : 4.6) * f.z;
+        ctx.globalAlpha = (0.8 - 0.35 * n) * a; ctx.fillStyle = f.c;
+        const sz = (f.kind === "petal" ? 2 : 2.5) * f.z;
         ctx.save(); ctx.translate(x, y);
         if (flat) { ctx.rotate(f.rest); ctx.scale(1, 0.45); } else { ctx.rotate(f.a); ctx.scale(1, Math.abs(Math.sin(f.a * 0.7)) * 0.8 + 0.2); }
         ctx.beginPath(); ctx.ellipse(0, 0, sz * 1.6, sz, 0, 0, 6.283); ctx.fill();
@@ -895,7 +895,10 @@
     }
     function drawSeason(t, ds, n) {
       if (reduced) return;
-      const w = seasonW(), want = Math.round(Math.min(300, W * H / 5200));
+      const w = seasonW(), want = Math.round(Math.min(240, W * H / 6000));
+      let fromTrees = 0;                          // leaves and petals in play (falling or resting); kept to a handful
+      for (const f of flakes) if (!f.dead && f.kind !== "snow") fromTrees++;
+      const treeCap = Math.round(14 + W / 40);
       snowSettle += ((w[0] > 0.5 ? 1 : 0) - snowSettle) * Math.min(1, ds / (w[0] > 0.5 ? 14 : 5));
       const offs = layers.map((_, i) => offOf(i));
       for (let i = flakes.length; i < want; i++) flakes.push({ dead: true });
@@ -908,15 +911,31 @@
           // respawn as whatever the current season calls for (summer spawns nothing)
           let r = Math.random(), k = 0; while (k < 3 && r > w[k]) { r -= w[k]; k++; }
           const kind = KINDS[k];
-          if (!kind || Math.random() > 0.035 + (f.dead ? 0.2 : 0) || Math.random() > (kind === "leaf" ? 0.45 : kind === "petal" ? 0.75 : 1)) { f.dead = true; continue; }
-          const z = 0.5 + Math.random() * 0.9;
-          Object.assign(f, { dead: false, land: false, kind, z, li: laneOf(z), x: Math.random() * (W + 200) - 100, y: -20 - Math.random() * 40,
-            p: Math.random() * 6.28, spin: (Math.random() - 0.5) * 6, a: Math.random() * 6.28,
-            c: (kind === "petal" ? PETAL : LEAF)[Math.floor(Math.random() * 4) % 3] });
+          if (!kind || Math.random() > (kind === "snow" ? 0.035 + (f.dead ? 0.15 : 0) : 0.012)) { f.dead = true; continue; }
+          if (kind === "snow") {
+            const z = 0.5 + Math.random() * 0.9;
+            Object.assign(f, { dead: false, land: false, kind, z, li: laneOf(z), x: Math.random() * (W + 200) - 100, y: -20 - Math.random() * 40,
+              p: Math.random() * 6.28, spin: 0, a: 0 });
+          } else {                                // leaves and blossom come off a broadleaf tree on the two tree layers
+            if (fromTrees >= treeCap) { f.dead = true; continue; }
+            let T = null, li = 3, off = 0;
+            for (let tries = 0; tries < 6 && !T; tries++) {
+              li = Math.random() < 0.65 ? 3 : 2; off = offs[li];
+              const L = layers[li], c = Math.floor((Math.random() * W + off) / L.trees.cell), cand = treeAt(L, li, c);
+              if (cand && cand.kind >= 0.55 && !treeHit.has(li + ":" + c)) T = cand;
+            }
+            if (!T) { f.dead = true; continue; }
+            const gy = layers[li].y(T.wx);
+            fromTrees++;
+            Object.assign(f, { dead: false, land: false, kind, z: li === 3 ? 0.95 : 0.6, li,
+              x: T.wx - off + (Math.random() - 0.5) * T.s * 0.8, y: gy - T.s * (0.65 + Math.random() * 0.55),
+              p: Math.random() * 6.28, spin: (Math.random() - 0.5) * 5, a: Math.random() * 6.28,
+              c: (kind === "petal" ? PETAL : LEAF)[Math.floor(Math.random() * 3)] });
+          }
         }
-        const fall = f.kind === "snow" ? 38 : f.kind === "petal" ? 30 : 55;
+        const fall = f.kind === "snow" ? 38 : f.kind === "petal" ? 12 : 18;
         f.y += fall * f.z * ds;
-        f.x += (wind * 30 - 18 + Math.sin(t * 1.3 + f.p) * (f.kind === "snow" ? 10 : 34)) * f.z * ds;
+        f.x += (f.kind === "snow" ? wind * 30 - 18 + Math.sin(t * 1.3 + f.p) * 10 : wind * 12 - 6 + Math.sin(t * 2 + f.p) * 9) * f.z * ds;
         f.a += f.spin * ds;
         let gone = false;                         // slipped behind a nearer hill: it lands out of sight
         for (let j = 4; j > f.li; j--) if (f.y > layers[j].y(f.x + offs[j])) { gone = true; break; }
