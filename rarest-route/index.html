@@ -119,7 +119,21 @@ table.tt td{padding:5px 4px;border-bottom:1.5px solid var(--line)}
 .score .v{font-family:'Archivo Black';font-size:44px;line-height:1;font-variant-numeric:tabular-nums}
 .score .v small{font-size:18px;color:var(--mut)}
 .score .sp{text-align:right;font-size:12.5px;font-weight:700;line-height:1.55}
-.map{margin-top:14px;border-radius:14px;display:block;width:100%}
+.mapw{margin-top:14px;border-radius:14px;padding:10px 6px 8px;overflow:hidden}
+.maph{display:flex;justify-content:space-between;font-size:10px;font-weight:800;letter-spacing:1px;color:var(--mut);padding:0 8px}
+.maph .key{display:inline-block;width:14px;height:6px;border-radius:3px;background:var(--coral);border:1.5px solid var(--ink);margin-right:5px;vertical-align:1px}
+.map{display:block;width:100%;height:auto;touch-action:manipulation}
+.sk{fill:#b9b1a2;opacity:.55;transition:opacity .15s,fill .15s;cursor:pointer;animation:skin .7s var(--d) both}
+.sk.my{fill:var(--coral);opacity:.95}
+.hov .sk{opacity:.15}.hov .sk.on{opacity:.95;fill:#5468a8}.hov .sk.my.on{fill:var(--coral)}
+.sn{cursor:pointer;transition:opacity .15s}.hov .sn{opacity:.35}.hov .sn.on{opacity:1}
+.sn.myn{stroke-width:3}
+.sl.so{fill:var(--mut);font-weight:700}
+.sl{font-family:Archivo;font-weight:800;font-size:10px;fill:var(--ink);pointer-events:none;paint-order:stroke;stroke:var(--card);stroke-width:3px;stroke-linejoin:round}
+@keyframes skin{from{opacity:0}}
+.mapi{min-height:42px;font-size:12.5px;font-weight:600;color:var(--mut);padding:6px 8px 0;line-height:1.45}
+.mapi b{color:var(--ink);font-weight:800}.mapi span{font-size:12px}
+.mapi .tier{font-size:9.5px;padding:1px 5px;vertical-align:1px}
 .head{font-family:'Archivo Black';font-size:19px;line-height:1.25;margin:14px 2px 10px}
 .head em{font-style:normal;color:var(--coralD)}
 .lst{border-radius:14px}
@@ -165,7 +179,7 @@ const LINE=['#5468a8','#df8670','#e6c067','#9fb58a','#9a7aa8','#6aa3a0'];
 /* ---------- players & search ---------- */
 const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ß/g,'ss').replace(/ø/g,'o').replace(/[łŁ]/g,'l').replace(/ı/g,'i').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const IDX=PL.map((p,i)=>{const n=norm(p[0]);const al=p[4]?p[4].split('|').map(norm):[];return{n,t:n.split(' '),al,at:al.map(a=>a.split(' '))}});
-const nm=i=>PL[i][0];
+const nm=i=>PL[i][0];const nm0=nm;
 const short=i=>{const n=PL[i][0].replace(/\s*\(.*\)/,'');const t=n.split(' ');return t.length>1&&t[t.length-1].length>2?t.slice(1).join(' '):n};
 const initials=i=>{const t=PL[i][0].replace(/\s*\(.*\)/,'').split(/[\s-]+/).filter(Boolean);return(t.length>1?t[0][0]+t[t.length-1][0]:t[0].slice(0,2)).toUpperCase()};
 const twoClubs=i=>PL[i][5].map(k=>CLUBS[k]).join(', ');
@@ -350,26 +364,85 @@ function submit(auto,dnf){
     store.played++;store.total+=r.total;store.best=Math.max(store.best,r.total);store.streak=(store.last===d-1?store.streak+1:1);store.last=d;save()}}
   renderReveal(r,P,G.practice,true)}
 function routeMap(P,mine){
-  const W=340,H=200,x0=34,x1=W-34,cy=96;const n=P.par-1;
-  const xs=Array.from({length:n},(_,k)=>x0+(x1-x0)*(k+1)/(n+1));
-  const ys=[30,56,128,152,80];
-  const path=(pts)=>{let d=`M${x0} ${cy}`;let px=x0,py=cy;pts.forEach(([x,y])=>{const mx=(px+x)/2;d+=` C${mx} ${py} ${mx} ${y} ${x} ${y}`;px=x;py=y});const mx=(px+x1)/2;d+=` C${mx} ${py} ${mx} ${cy} ${x1} ${cy}`;return d};
+  const n=P.par-1, W=340, H=310, top=34, bot=H-8, bw=11;
+  const cx=k=>16+(W-32-bw)*k/(n+1);            // column x (0=start, n+1=target)
+  // routes: top simulated routes, the rest pooled as "others", plus the player's own route
+  let R=P.routes.map(([r,f])=>({r:r.slice(),f}));
+  const cover=R.reduce((s,x)=>s+x.f,0);
+  let mineR=null;
+  if(mine&&mine.length===n){mineR=R.find(x=>!x.other&&x.r.join()===mine.join());
+    if(!mineR){mineR={r:mine.slice(),f:.004,mine:true};R.push(mineR)}}
+  // nodes per column: top 5 players by flow, plus the player's own, the rest "others"
+  const cols=[];
+  for(let k=0;k<n;k++){
+    const fl=new Map();R.forEach(x=>{if(x.r[k]>=0)fl.set(x.r[k],(fl.get(x.r[k])||0)+x.f)});
+    const keep=[...fl].sort((a,b)=>b[1]-a[1]).slice(0,6).map(x=>x[0]);
+    if(mineR&&!keep.includes(mine[k]))keep.push(mine[k]);
+    R.forEach(x=>{if(x.r[k]>=0&&!keep.includes(x.r[k]))x.r[k]=-1});
+    const nodes=keep.map(p=>({p,f:fl.get(p)||0}));const of=R.filter(x=>x.r[k]===-1).reduce((s,x)=>s+x.f,0);
+    if(of>0)nodes.push({p:-1,f:of});
+    cols.push(nodes)}
+  const tot=R.reduce((s,x)=>s+x.f,0), gap=5, maxN=Math.max(...cols.map(c=>c.length));
+  const sc=(bot-top-gap*(maxN-1))/tot;
+  const lay=c=>{const h=c.reduce((s,x)=>s+Math.max(3,x.f*sc),0)+gap*(c.length-1);let y=top+(bot-top-h)/2;c.forEach(x=>{x.h=Math.max(3,x.f*sc);x.y=y;x.in=y;x.out=y;y+=x.h+gap})};
+  cols.forEach(lay);
+  const S={p:P.s,f:tot,h:tot*sc,y:top+(bot-top-tot*sc)/2},T={p:P.t,f:tot,h:tot*sc,y:top+(bot-top-tot*sc)/2};S.out=S.y;T.in=T.y;
+  const all=[[S],...cols,[T]];
+  const nodeOf=(k,x)=>k===0?S:k===n+1?T:cols[k-1].find(m=>m.p===x.r[k-1]);
+  // links between consecutive columns, aggregated, remembering which routes use them
+  const links=[];
+  for(let k=0;k<=n;k++){const m=new Map();
+    R.forEach((x,i)=>{const a=nodeOf(k,x),b=nodeOf(k+1,x);const key=all[k].indexOf(a)+'-'+all[k+1].indexOf(b);
+      if(!m.has(key))m.set(key,{k,a,b,f:0,rs:[]});const L=m.get(key);L.f+=x.f;L.rs.push(i)});
+    const ls=[...m.values()].sort((p,q)=>all[k+1].indexOf(p.b)-all[k+1].indexOf(q.b)||all[k].indexOf(p.a)-all[k].indexOf(q.a));
+    ls.forEach(L=>{L.h=Math.max(1.5,L.f*sc);L.y0=L.a.out;L.a.out+=L.h});
+    ls.sort((p,q)=>all[k].indexOf(p.a)-all[k].indexOf(q.a));
+    ls.forEach(L=>{L.y1=L.b.in;L.b.in+=L.h});
+    links.push(...ls)}
+  const band=L=>{const x0=cx(L.k)+bw,x1=cx(L.k+1),m=(x0+x1)/2,a=L.y0,b=L.y1,h=L.h;
+    return `M${x0} ${a}C${m} ${a} ${m} ${b} ${x1} ${b}L${x1} ${b+h}C${m} ${b+h} ${m} ${a+h} ${x0} ${a+h}Z`};
+  const mi=mineR?R.indexOf(mineR):-1;
+  const labels=[];
+  all.forEach((c,k)=>{if(k===0||k===n+1){labels.push(`<text x="${k===0?cx(0):cx(k)+bw}" y="${top-8}" text-anchor="${k===0?'start':'end'}" class="sl">${esc(short(c[0].p))}</text>`);return}
+    const left=k<=(n+1)/2;let last=-99;
+    c.forEach(nd=>{const nm=nd.p<0?'Others':short(nd.p);let y=Math.max(nd.y+Math.min(nd.h/2,12)+3.5,last+11.5);last=y;
+      labels.push(`<text x="${left?cx(k)-4:cx(k)+bw+4}" y="${y}" text-anchor="${left?'end':'start'}" class="sl ${nd.p<0?'so':''}">${esc(nm.length>13?nm.slice(0,12)+'…':nm)}</text>`)})});
   let g='';
-  P.top.forEach(([r,f],k)=>{const y=ys[k%ys.length];const pts=xs.map((x,j)=>[x,y+(j%2?10:-6)]);
-    g+=`<path d="${path(pts)}" fill="none" stroke="#b9b1a2" stroke-width="${2+f*30}" stroke-linecap="round" class="mp" style="--d:${k*120}ms"/>`;
-    pts.forEach(([x,yy],j)=>g+=`<circle cx="${x}" cy="${yy}" r="3.5" fill="#b9b1a2"/>`)});
-  let my='';
-  if(mine&&mine.length===n){const isTop=P.top.findIndex(([r])=>r.join()===mine.join());
-    const y=isTop>=0?ys[isTop]:186;const pts=xs.map((x,j)=>[x,isTop>=0?y+(j%2?10:-6):y-(j%2?14:0)]);
-    my=`<path d="${path(pts)}" fill="none" stroke="#2f2d2b" stroke-width="7" stroke-linecap="round" class="mp" style="--d:700ms"/><path d="${path(pts)}" fill="none" stroke="#df8670" stroke-width="3.5" stroke-linecap="round" class="mp" style="--d:700ms"/>`+
-     pts.map(([x,yy],j)=>`<circle cx="${x}" cy="${yy}" r="7" fill="var(--t${tierOf(P.U[mine[j]]??.002)})" stroke="#2f2d2b" stroke-width="2.5"/><text x="${x}" y="${yy+(isTop>=0&&yy<cy?-12:22)}" text-anchor="middle" font-family="Archivo" font-weight="800" font-size="10.5" fill="#2f2d2b">${esc(short(mine[j]).toUpperCase())}</text>`).join('')}
-  return `<svg class="map bx" viewBox="0 0 ${W} ${H+16}" role="img" aria-label="Route map: the five most used par routes, with yours highlighted">
-   <style>.mp{stroke-dasharray:900;stroke-dashoffset:900;animation:draw 1s var(--d) ease-out forwards}@keyframes draw{to{stroke-dashoffset:0}}@media (prefers-reduced-motion:reduce){.mp{stroke-dashoffset:0}}</style>
-   <text x="14" y="20" font-family="Archivo" font-weight="800" font-size="10" fill="#77716a" letter-spacing="1">TOP 5 ROUTES${mine&&mine.length===n?' · YOURS IN COLOUR':''}</text>
-   ${g}${my}
-   <circle cx="${x0}" cy="${cy}" r="10" fill="#5468a8" stroke="#2f2d2b" stroke-width="2.5"/><circle cx="${x1}" cy="${cy}" r="10" fill="#2f2d2b" stroke="#2f2d2b" stroke-width="2.5"/>
-   <text x="${x0-6}" y="${cy-16}" font-family="Archivo" font-weight="800" font-size="10.5" fill="#2f2d2b">${esc(short(P.s).toUpperCase())}</text>
-   <text x="${x1+6}" y="${cy-16}" text-anchor="end" font-family="Archivo" font-weight="800" font-size="10.5" fill="#2f2d2b">${esc(short(P.t).toUpperCase())}</text></svg>`}
+  links.forEach((L,i)=>{const isMine=mi>=0&&L.rs.includes(mi);
+    g+=`<path d="${band(L)}" class="sk ${isMine?'my':''}" data-l="${i}" style="--d:${L.k*160}ms"/>`});
+  all.forEach((c,k)=>c.forEach((nd,j)=>{const t=nd.p<0||k===0||k===n+1?null:tierOf(P.U[nd.p]??.002);
+    const fill=k===0?'#5468a8':k===n+1?'#2f2d2b':nd.p<0?'#d6d0c4':`var(--t${t})`;
+    g+=`<rect x="${cx(k)}" y="${nd.y}" width="${bw}" height="${nd.h}" rx="3" fill="${fill}" stroke="#2f2d2b" stroke-width="2" class="sn ${mineR&&k>0&&k<=n&&nd.p===mine[k-1]?'myn':''}" data-n="${k}-${j}"/>`;
+  }));
+  g+=labels.join('');
+  routeMap.ctx={P,R,links,all,n,mi,tot};
+  return `<div class="mapw bx"><div class="maph"><span>TOP ROUTES · ${Math.round(cover*100)}% OF PAR SOLVERS</span><span>${mi>=0?'<i class="key"></i>yours':''}</span></div>
+   <svg class="map" id="sk" viewBox="0 0 ${W} ${H}" role="img" aria-label="Sankey diagram of the routes par solvers took today">${g}</svg>
+   <div class="mapi" id="mapi" aria-live="polite">Hover or tap a player or a path.</div></div>`}
+function bindMap(){
+  const C=routeMap.ctx,svg=$('#sk'),info=$('#mapi');if(!svg||!C)return;
+  const pct=f=>f<.001?'under 0.1%':(f*100).toFixed(f<.1?1:0)+'%';
+  const def=info.innerHTML;let pinned=null;
+  const light=rs=>{svg.classList.add('hov');const set=new Set(rs);
+    svg.querySelectorAll('.sk').forEach(p=>p.classList.toggle('on',C.links[p.dataset.l].rs.some(i=>set.has(i))));
+    svg.querySelectorAll('.sn').forEach(r=>{const [k,j]=r.dataset.n.split('-').map(Number);const nd=C.all[k][j];
+      r.classList.toggle('on',k===0||k===C.n+1||C.R.some((x,i)=>set.has(i)&&x.r[k-1]===nd.p))})};
+  const clear=()=>{svg.classList.remove('hov');svg.querySelectorAll('.on').forEach(e=>e.classList.remove('on'));info.innerHTML=def};
+  const show=t=>{const d=t.dataset;
+    if(d.l!=null){const L=C.links[d.l];const rs=L.rs;light(rs);
+      const nm=nd=>nd.p<0?'other players':esc(nm0(nd.p));
+      const best=rs.filter(i=>!C.R[i].other).sort((a,b)=>C.R[b].f-C.R[a].f)[0];
+      info.innerHTML=`<b>${nm(L.a)} → ${nm(L.b)}</b> · ${pct(L.f)} of par routes`+(best!=null&&rs.length>1?`<br><span>Most common full route here: ${[C.P.s,...C.R[best].r,C.P.t].map(p=>p<0?'…':esc(short(p))).join(' → ')}</span>`:rs.length===1&&!C.R[rs[0]].other?`<br><span>${[C.P.s,...C.R[rs[0]].r,C.P.t].map(p=>esc(short(p))).join(' → ')}</span>`:'')}
+    else if(d.n){const [k,j]=d.n.split('-').map(Number);const nd=C.all[k][j];
+      if(k===0||k===C.n+1){light(C.R.map((_,i)=>i));info.innerHTML=`<b>${esc(nm0(nd.p))}</b> · ${k===0?'start':'target'}`;return}
+      const rs=C.R.map((x,i)=>x.r[k-1]===nd.p?i:-1).filter(i=>i>=0);light(rs);
+      if(nd.p<0){info.innerHTML=`<b>Other players</b> · ${pct(nd.f)} of par routes went through someone else here`;return}
+      const u=C.P.U[nd.p]??.002,t=tierOf(u);
+      info.innerHTML=`<b>${esc(nm0(nd.p))}</b> <span class="tier T${t}">${TIERS[t][0]}</span><br><span>Used by ${pct(u)} of par solvers · ${esc(twoClubs(nd.p))}</span>`}};
+  svg.addEventListener('pointerover',e=>{if(pinned)return;const t=e.target.closest('.sk,.sn');t?show(t):clear()});
+  svg.addEventListener('pointerleave',()=>{if(!pinned)clear()});
+  svg.addEventListener('click',e=>{const t=e.target.closest('.sk,.sn');if(!t||t===pinned){pinned=null;clear();return}pinned=t;show(t)});
+}
 function shareText(r,P,practice){
   const head=`Rarest Route ${practice?'(practice)':'#'+puzzleNo()}  Par ${P.par}`;
   let l1,l2='',l3='';
@@ -387,7 +460,7 @@ function renderReveal(r,P,practice,anim){
   const st=Object.keys(store.days).length;
   app.innerHTML=`
   <div class="hd"><div style="display:flex;align-items:center;gap:10px;min-width:0"><a class="back bx press" href="../" aria-label="Back to hugolv.tech" title="Back to hugolv.tech"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M11 3 L5 9 L11 15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a><div class="logo">${logo}Rarest Route ${practice?'<small>practice</small>':`<small>#${puzzleNo()}</small>`}</div></div>
-   <div class="pills"><span class="pill bx" style="background:${r.dnf?'var(--t0)':r.over===0?'var(--sage)':'var(--gold)'}">${r.dnf?'DID NOT FINISH':`${links} LINKS${r.over===0?' · PAR':` · PAR ${P.par}`}`}</span><button class="ib bx press" id="help" aria-label="How to play">?</button></div></div>
+   <div class="pills"><span class="pill bx" style="background:${r.dnf?'var(--t0)':r.over===0?'var(--sage)':'var(--gold)'}">${r.dnf?'DNF':`${links} LINKS${r.over===0?' · PAR':` · PAR ${P.par}`}`}</span><button class="ib bx press" id="help" aria-label="How to play">?</button></div></div>
   <div class="res" id="res">
    <div class="score bx fade"><div><div class="k">SCORE · PROVISIONAL</div><div class="v"><span id="sv">${anim?0:r.total}</span><small>/200</small></div></div>
     <div class="sp">Length ${r.len}<br>Rarity ${r.rar}${r.over===1?' <span style="color:var(--mut)">(halved)</span>':''}</div></div>
@@ -406,11 +479,12 @@ function renderReveal(r,P,practice,anim){
   $('#help').onclick=()=>howTo();
   $('#share').onclick=()=>{const t=shareText(r,P,practice);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Copied to clipboard'),()=>prompt('Copy your result',t))};
   $('#report').onclick=()=>reportSheet(r);
+  bindMap();
   if(practice)$('#next').onclick=()=>pickPractice();
   else{$('#next').onclick=()=>pickPractice();$('#prac').onclick=()=>pickPractice();tickCd()}
   if(anim){let t0=null;const sv=$('#sv');const step=ts=>{t0=t0||ts;const k=Math.min(1,(ts-t0)/1400);sv.textContent=Math.round(r.total*(1-Math.pow(1-k,3)));if(k<1&&!skipped)requestAnimationFrame(step);else sv.textContent=r.total};let skipped=false;requestAnimationFrame(step);
     const sk=document.createElement('div');sk.className='skip';document.body.appendChild(sk);
-    const done=()=>{skipped=true;sk.remove();app.querySelectorAll('.fade,.mp').forEach(e=>{e.style.animationDelay='0ms';e.style.animationDuration='1ms'})};
+    const done=()=>{skipped=true;sk.remove();app.querySelectorAll('.fade,.mp,.sk').forEach(e=>{e.style.animationDelay='0ms';e.style.animationDuration='1ms'})};
     sk.onclick=done;setTimeout(()=>sk.remove(),2000)}}
 let cdT=null;
 function tickCd(){clearInterval(cdT);const f=()=>{const e=$('#cd');if(!e){clearInterval(cdT);return}const ms=LAUNCH+(dayIdx()+1)*864e5-Date.now();const s=Math.floor(ms/1000);e.textContent=`${String(Math.floor(s/3600)).padStart(2,'0')}:${String(Math.floor(s/60)%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`};f();cdT=setInterval(f,1000)}
