@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>@hugolv</title>
-  <meta name="claude:search" content="A personal landing page set in an animated dusk landscape that drifts past sideways and cycles into a starry night with northern lights. Nearly everything in the scene reacts to clicks, with fires, eruptions and secret achievements, and enough clicks turn it into a 3D valley you travel forwards through. It features the Unmarked football puzzle and Periodic, with Hunch and the teammate web under more games.">
+  <meta name="claude:search" content="A personal landing page set in an animated dusk landscape that drifts past sideways and cycles into a starry night with northern lights. Nearly everything in the scene reacts to clicks, with weapons, fires, eruptions and secret achievements. It features the Unmarked football puzzle and Periodic, with Hunch and the teammate web under more games.">
   <meta name="description" content="Hugo LV · London">
   <meta name="theme-color" content="#ffffff">
   <meta property="og:type" content="website">
@@ -32,10 +32,7 @@
     @media (pointer: fine) { body, a, button, input { cursor: none; } }
 
     body { background: radial-gradient(ellipse at 50% 45%, #4a3277, #14122a 70%); }
-    /* two landscapes: the flat one looks out sideways, and after 15 clicks the view turns 90 degrees to face the way it's going, into the 3D one */
     #stage canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; touch-action: manipulation; }
-    #world, #stage.in3d #flat { visibility: hidden; }
-    #stage.in3d #world, #stage.turning canvas { visibility: visible !important; }
     .shade { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 35%, rgba(0,0,0,0.35) 100%); }
 
     /* music icon (top left) */
@@ -284,7 +281,7 @@
     .arsenal { display: none; }                   /* secret: 15 clicks on the landscape bring it out */
     body.armed .arsenal { display: flex; }
     body.entered.armed .arsenal { opacity: 1; }
-    body.fx-off:not(.in3d) .arsenal, body.fx-off .arsenal [data-tool] { display: none; }     /* effects off: no weapons, but you can still steer and leave */
+    body.fx-off .arsenal { display: none; }
     .arsenal button {
       width: 58px; height: 58px; border: 0; border-radius: 15px; display: grid; place-items: center; padding: 0;
       background: rgba(255,255,255,0.09); transition: background 0.2s, transform 0.3s cubic-bezier(.2,1.8,.4,1), box-shadow 0.2s;
@@ -297,22 +294,14 @@
     .arsenal button:active { transform: scale(0.92); }
     .arsenal button.on { background: rgba(255,214,160,0.24); box-shadow: 0 0 0 2px rgba(255,217,168,0.95), 0 0 22px rgba(255,160,90,0.5); }
     .arsenal button[data-tool="life"].on { box-shadow: 0 0 0 2px rgba(160,255,170,0.95), 0 0 22px rgba(90,255,130,0.5); }
-    .arsenal button.steer { display: none; width: 46px; touch-action: none; -webkit-touch-callout: none; }
-    body.in3d .arsenal button.steer { display: grid; place-items: center; }
-    .arsenal .steer svg { width: 26px; height: 26px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; transition: transform 0.2s; }
-    .arsenal .steer.held { background: rgba(255,214,160,0.30); transform: scale(0.94); }
-    .arsenal .steer.held svg { transform: translateX(calc(var(--way) * 4px)); }
-    .arsenal .steer[data-steer="-1"] { --way: -1; } .arsenal .steer[data-steer="1"] { --way: 1; }
     .arsenal button.off { width: 32px; background: none; opacity: .7; }
     .arsenal button.off svg { width: 14px; height: 14px; fill: #fff; }
     .arsenal button.off:hover { opacity: 1; }
     @media (max-width: 480px) {
       .arsenal { gap: 3px; padding: 5px; width: min(384px, calc(100vw - 12px)); }
-      .arsenal button, body.in3d .arsenal button.steer { flex: 1 1 0; width: auto; min-width: 0; height: 52px; }
-      body.in3d .arsenal button.steer { flex-grow: 1.15; }
+      .arsenal button { flex: 1 1 0; width: auto; min-width: 0; height: 52px; }
       .arsenal img { width: 100%; max-width: 41px; height: auto; }
       .arsenal button.off { flex: 0 0 24px; }
-      body.fx-off .arsenal { width: 170px; }
     }
     .arsenal [data-tip]::after { bottom: calc(100% + 8px); }
 
@@ -408,7 +397,7 @@
   </style>
 </head>
 <body>
-  <div id="stage"><canvas id="world"></canvas><canvas id="flat"></canvas></div>
+  <div id="stage"><canvas id="flat"></canvas></div>
   <div class="shade"></div>
   <div id="enter" role="button" tabindex="0" aria-label="Enter">
     <div class="moon"></div>
@@ -450,15 +439,13 @@
     <span><b id="achName"></b><small id="achLine"></small></span>
   </div>
 
-  <div class="arsenal" id="arsenal" role="toolbar" aria-label="Weapons and steering">
-    <button class="steer" data-steer="-1" data-tip="turn left" aria-label="Turn left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><kbd>A</kbd></button>
+  <div class="arsenal" id="arsenal" role="toolbar" aria-label="Weapons">
     <button data-tool="poke" class="on" data-tip="poke" aria-label="Poke"><img src="arms/poke.webp" alt="" width="80" height="80" draggable="false"><kbd>1</kbd></button>
     <button data-tool="meteor" data-tip="meteor" aria-label="Meteor"><img src="arms/meteor.webp" alt="" width="80" height="80" draggable="false"><kbd>2</kbd></button>
     <button data-tool="missile" data-tip="missile" aria-label="Missile"><img src="arms/missile.webp" alt="" width="80" height="80" draggable="false"><kbd>3</kbd></button>
     <button data-tool="bomb" data-tip="bomb" aria-label="Bomb"><img src="arms/bomb.webp" alt="" width="80" height="80" draggable="false"><kbd>4</kbd></button>
     <button data-tool="life" data-tip="life bomb" aria-label="Life bomb"><img src="arms/life.webp" alt="" width="80" height="80" draggable="false"><kbd>5</kbd></button>
     <button data-tool="nuke" data-tip="the big one" aria-label="The big one"><img src="arms/nuke.webp" alt="" width="80" height="80" draggable="false"><kbd>6</kbd></button>
-    <button class="steer" data-steer="1" data-tip="turn right" aria-label="Turn right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg><kbd>D</kbd></button>
     <button id="arsenalOff" class="off" data-tip="put away" aria-label="Put the arsenal away"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg></button>
   </div>
 
@@ -785,7 +772,7 @@
     /* ---------- arsenal: what a click on the scene does ---------- */
     let tool = "poke";
     const dock = document.getElementById("arsenal");
-    // the arsenal stays hidden until someone has clicked the landscape 15 times, which also turns it 3D; the x on the dock undoes both
+    // the arsenal stays hidden until someone has clicked the landscape 15 times; the x on the dock puts it away again
     let armed = false, sceneClicks = 0;
     const touchUI = matchMedia("(hover: none)").matches;
     const note = (name, line) => {               // a quick note in the toast spot
@@ -805,7 +792,7 @@
       dock.querySelectorAll("button[data-tool]").forEach(b => b.classList.toggle("on", b.dataset.tool === name));
     };
     dock.querySelectorAll("button[data-tool]").forEach(b => b.addEventListener("click", () => pickTool(b.dataset.tool)));
-    document.getElementById("arsenalOff").addEventListener("click", () => { if (turning) return; sceneClicks = 0; setArmed(false); turn(false); });
+    document.getElementById("arsenalOff").addEventListener("click", () => { sceneClicks = 0; setArmed(false); });
     addEventListener("keydown", e => {
       const i = "123456".indexOf(e.key);
       if (i >= 0 && armed && document.body.classList.contains("entered") && fxOn) pickTool(["poke", "meteor", "missile", "bomb", "life", "nuke"][i]);
@@ -918,7 +905,7 @@
     const moreBtn = document.getElementById("moreBtn"), more = document.getElementById("more");
     moreBtn.addEventListener("click", () => { const open = !more.classList.contains("open"); more.classList.toggle("open", open); more.inert = !open; moreBtn.setAttribute("aria-expanded", open); if (open) setTimeout(() => more.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" }), 320); });
 
-    /* ---------- the landscape: flat.js draws the sideways one, world.js the 3D one. This passes them clicks, music and the time of day ---------- */
+    /* ---------- the landscape: flat.js draws it. This passes it clicks, music and the time of day ---------- */
     // start the sky at roughly the visitor's own time of day: after dark it opens at night, around
     // sunrise it opens on the way back to dusk, otherwise at dusk (night still falls about 15s in)
     let startAt = 0;
@@ -942,81 +929,16 @@
       } else { mfx.level *= 0.95; mfx.pulse *= 0.9; }
       return mfx;
     };
-    const stage = document.getElementById("stage"), flatEl = document.getElementById("flat");
     const flat = Flat.create(document.getElementById("flat"), { ach, blast: onBlast, music: musicNow, startAt });
-    let scene = flat, world = null, loading = null, turning = false;
     window.__startScene = () => flat.start();
 
-    // the 3D one is a big download, so it's fetched on the first click and built a few clicks before it's needed
-    const loadWorld = () => loading ||= new Promise((ok, no) => {
-      const s = document.createElement("script"); s.src = "world.js"; s.onload = ok; s.onerror = no; document.head.append(s);
-    });
-    const buildWorld = () => loadWorld().then(() => {
-      world ||= World.create(document.getElementById("world"), { ach, blast: onBlast, music: () => musicNow().pulse, startAt: flat.sceneT });
-    });
-    // Turn the view 90 degrees. The flat landscape slides past as if you were turning your head, melts into the 3D one
-    // seen at the same angle, and the turn carries on until you face the way you're travelling. Going back is the reverse
-    const TURN = 2800;
-    const pose = k => {                          // k: how far round, 0 (sideways) to 1 (facing forwards)
-      const a = k * Math.PI / 2, u = Math.max(0, Math.min(1, (k - 0.24) / 0.40));
-      world.turn(Math.PI / 2 - a); flat.turn(a * innerHeight * 0.98);
-      flatEl.style.opacity = 1 - u * u * (3 - 2 * u);
-    };
-    async function turn(to3d) {
-      if (turning || to3d === (scene !== flat)) return;
-      turning = true;
-      try { if (to3d) await buildWorld(); } catch (e) { console.warn("3D landscape unavailable, staying with the flat one", e); turning = false; return; }
-      document.body.classList.toggle("in3d", to3d); letGo();
-      const from = scene, to = to3d ? world : flat;
-      if (to3d) world.state.sceneT = flat.sceneT; else flat.sceneT = world.state.sceneT;
-      pose(to3d ? 0 : 1); stage.classList.add("turning"); to.start();
-      await new Promise(done => {
-        let t = 0, last = performance.now();
-        requestAnimationFrame(function go(now) {
-          t += Math.max(0, Math.min(34, now - last)); last = now;      // a slow frame pauses the turn rather than skipping part of it
-          const p = Math.min(1, t / TURN), e = p * p * p * (p * (p * 6 - 15) + 10);
-          pose(to3d ? e : 1 - e);
-          p < 1 ? requestAnimationFrame(go) : done();
-        });
-      });
-      from.stop(); scene = to;
-      stage.classList.toggle("in3d", to3d); stage.classList.remove("turning");
-      turning = false;
-      if (to3d) { steer(); note("Go where you like", touchUI ? "Hold the arrows below to steer." : "Steer with the arrows, or A and D."); }
-    }
-    // steering, in 3D only: hold an arrow on the dock, A or D, or the left and right arrow keys
-    const held = new Map();                      // what is being held down, and which way it steers
-    const steer = () => {
-      const way = Math.sign([...held.values()].reduce((a, b) => a + b, 0));
-      document.querySelectorAll("[data-steer]").forEach(b => b.classList.toggle("held", way === +b.dataset.steer));
-      if (world) world.steer(scene === world && !turning ? way : 0);
-    };
-    const hold = (what, way) => { held.set(what, way); steer(); }, drop = what => { if (held.delete(what)) steer(); }, letGo = () => { held.clear(); steer(); };
-    document.querySelectorAll("[data-steer]").forEach(b => {
-      b.addEventListener("pointerdown", e => { if (e.button) return; b.setPointerCapture(e.pointerId); hold(e.pointerId, +b.dataset.steer); });
-      for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(n, e => drop(e.pointerId));
-      b.addEventListener("contextmenu", e => e.preventDefault());
-      b.addEventListener("click", e => { if (e.detail) return; hold("nudge", +b.dataset.steer); clearTimeout(letGo.t); letGo.t = setTimeout(() => drop("nudge"), 450); });   // Enter or Space on the button
-    });
-    const WAYS = { a: -1, arrowleft: -1, d: 1, arrowright: 1 };
-    addEventListener("keydown", e => {
-      const k = e.key.toLowerCase(), way = WAYS[k];
-      if (!way || scene === flat || reduced || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.("input")) return;
-      e.preventDefault(); if (!e.repeat) hold(k, way);
-    });
-    addEventListener("keyup", e => drop(e.key.toLowerCase()));
-    addEventListener("blur", letGo); document.addEventListener("visibilitychange", letGo);
-    onFxOff = () => scene.calm();
-    addEventListener("pointermove", e => { if (e.pointerType === "mouse" && !reduced) scene.mouse(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1); });
+    onFxOff = () => flat.calm();
+    addEventListener("pointermove", e => { if (e.pointerType === "mouse" && !reduced) flat.mouse(e.clientX / innerWidth * 2 - 1); });
     addEventListener("pointerdown", e => {
-      if (!entered || reduced || !fxOn || turning) return;
+      if (!entered || reduced || !fxOn) return;
       if (e.target.closest && e.target.closest("a, button, input, .music, #enter, .name, .pill, .card, .arsenal, .achpanel")) return;
-      scene.click(e.clientX, e.clientY, armed ? tool : "poke");
-      if (armed) return;
-      sceneClicks++;                             // keep playing with the scene: it turns 3D and the arsenal shows up
-      if (sceneClicks === 1) loadWorld().catch(() => {});
-      if (sceneClicks === 10) buildWorld().catch(() => {});
-      if (sceneClicks >= 15) { setArmed(true); turn(true); }
+      flat.click(e.clientX, e.clientY, armed ? tool : "poke");
+      if (!armed && ++sceneClicks >= 15) setArmed(true);     // keep playing with the scene and the arsenal shows up
     });
   })();
   </script>

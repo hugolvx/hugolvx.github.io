@@ -43,6 +43,7 @@
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   for (let i = 0; i < layers.length; i++) { layers[i].day = rgb(layers[i].color); layers[i].night = rgb(NIGHT[i]); }
   const mix = (a, b, k) => `rgb(${Math.round(a[0] + (b[0] - a[0]) * k)},${Math.round(a[1] + (b[1] - a[1]) * k)},${Math.round(a[2] + (b[2] - a[2]) * k)})`;
+  const turnK = n => Math.min(1, Math.abs(1 - 2 * n) * 1.8);     // light and shade fade out while the sun hands over to the moon, so they never flip sides
   const smooth = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
   // dusk holds, fades to night, night holds, back to dusk. Seconds since entering.
   // quick: a short dusk, night arrives about 15s in and lasts a minute, then a brief sunset before it all comes round again
@@ -57,17 +58,32 @@
 
   // pre-rendered sprites: crescent moon, soft glow, lit window
   const sprite = (w, h, draw) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d")); return c; };
-  const moonImg = sprite(160, 160, m => {
+  const moonImg = sprite(640, 640, m => {
+    m.scale(4, 4);
     const g = m.createRadialGradient(80, 80, 0, 80, 80, 80);
     g.addColorStop(0, "rgba(220,230,255,0.35)"); g.addColorStop(0.3, "rgba(200,215,255,0.12)"); g.addColorStop(1, "rgba(200,215,255,0)");
     m.fillStyle = g; m.fillRect(0, 0, 160, 160);
-    const d = sprite(160, 160, k => {
-      k.fillStyle = "#f4f1ff"; k.beginPath(); k.arc(80, 80, 22, 0, 6.283); k.fill();
-      k.globalCompositeOperation = "destination-out";
+    m.fillStyle = "rgba(150,165,215,0.16)"; m.beginPath(); m.arc(80, 80, 21.6, 0, 6.283); m.fill();      // the dark side, just visible
+    const d = sprite(640, 640, k => {
+      k.scale(4, 4);
+      k.fillStyle = "#f6f3ff"; k.beginPath(); k.arc(80, 80, 22, 0, 6.283); k.fill();
+      k.globalCompositeOperation = "source-atop";
+      for (let i = 0; i < 26; i++) {                  // craters
+        const a = 1.6 + hash(i + 3) * 2.6, q = 12 + hash(i + 40) * 9.5, cr = 0.6 + hash(i + 80) * 2.4;
+        k.fillStyle = `rgba(120,125,165,${(0.12 + hash(i + 9) * 0.16).toFixed(2)})`;
+        k.beginPath(); k.arc(80 + Math.cos(a) * q, 80 + Math.sin(a) * q, cr, 0, 6.283); k.fill();
+      }
+      k.globalCompositeOperation = "destination-out"; k.fillStyle = "#000"; k.shadowColor = "#000"; k.shadowBlur = 9;
       k.beginPath(); k.arc(92, 72, 20, 0, 6.283); k.fill();
     });
-    m.shadowColor = "rgba(230,235,255,0.9)"; m.shadowBlur = 14;
-    m.drawImage(d, 0, 0);
+    m.shadowColor = "rgba(230,235,255,0.9)"; m.shadowBlur = 50;
+    m.drawImage(d, 0, 0, 160, 160);
+  });
+  const starImg = sprite(48, 48, m => {               // a bright star: a hard point in a soft halo, with faint spikes
+    const g = m.createRadialGradient(24, 24, 0, 24, 24, 24);
+    g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.09, "rgba(245,248,255,0.95)"); g.addColorStop(0.2, "rgba(190,210,255,0.28)"); g.addColorStop(1, "rgba(170,190,255,0)");
+    m.fillStyle = g; m.fillRect(0, 0, 48, 48);
+    for (const [w, h] of [[23, 0.7], [0.7, 23]]) { m.fillStyle = "rgba(220,230,255,0.35)"; m.beginPath(); m.ellipse(24, 24, w, h, 0, 0, 6.283); m.fill(); }
   });
   const glowImg = sprite(128, 128, m => {
     const g = m.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -80,12 +96,13 @@
     m.fillStyle = g; m.fillRect(0, 0, 32, 32);
   });
 
-  // The scene is soft, so it's drawn at a lower internal resolution and
-  // stretched to fit. Q drops further automatically if the device struggles.
-  let Q = 1;
+  // Drawn at the screen's own sharpness, up to about 2.6 million pixels. Q is canvas pixels per
+  // page pixel; it's lowered by itself (through ease) if the device struggles.
+  let Q = 1, ease = 1;
   function buildSky() {
+    const resized = W !== innerWidth || H !== innerHeight;
     W = innerWidth; H = innerHeight;
-    Q = Math.min(Q, 1, Math.sqrt(900000 / (W * H)));
+    Q = Math.min(devicePixelRatio || 1, 2, Math.sqrt(2600000 / (W * H))) * ease;
     horizon = H * 0.6;
     for (const c of [cv, sky, nsky]) { c.width = Math.round(W * Q); c.height = Math.round(H * Q); }
     ctx.setTransform(Q, 0, 0, Q, 0, 0);
@@ -121,12 +138,13 @@
     glow.addColorStop(1, "rgba(0,0,0,0)");
     sctx.fillStyle = glow; sctx.fillRect(0, 0, W, H);
 
-    stars = Array.from({ length: Math.floor(W * H / 9000) }, () => ({
+    if (!resized) return;                       // only the sharpness changed: keep the same stars and clouds
+    stars = Array.from({ length: Math.floor(W * H / 5200) }, () => ({
       x: Math.random() * W, y: Math.random() * H * 0.5,
-      r: Math.random() * 1.1 + 0.2, p: Math.random() * 6.28, s: 0.5 + Math.random() * 1.5
+      r: Math.random() ** 5 * 1.2 + 0.5, tint: Math.random(), p: Math.random() * 6.28, s: 0.5 + Math.random() * 1.5
     }));
 
-    clouds = Array.from({ length: 5 }, (_, i) => makeCloud(i));
+    clouds = Array.from({ length: 6 }, (_, i) => makeCloud(i));
   }
 
   // soft beams fanning up from the low sun at dusk; the mountains drawn after them cut them off
@@ -250,28 +268,34 @@
     }
     auCtx.globalAlpha = 1;
     ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = n;
-    ctx.drawImage(auCv, -pan, 0, W, H);
+    ctx.drawImage(auCv, 0, 0, W, H);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
   }
 
-  function makeCloud(i) {
-    const w = (0.3 + Math.random() * 0.25) * Math.max(W, 900), h = w * 0.2;
-    const c = document.createElement("canvas");
-    const cs = 0.35;   // clouds are blurry anyway: build them small, scale up when drawn
-    c.width = Math.ceil(w * cs); c.height = Math.ceil(h * 2.3 * cs);
-    const x = c.getContext("2d");
-    x.scale(cs, cs);
-    for (let k = 0; k < 14; k++) {
-      const r = h * (0.5 + Math.random() * 0.5);
-      const px = r + Math.random() * (w - 2 * r);
-      const py = h * (1.0 + Math.random() * 0.2);
-      const gr = x.createRadialGradient(px, py, 0, px, py, r);
-      const lit = py / (h * 2.3);
-      gr.addColorStop(0, `rgba(255,${Math.round(170 + 50 * (1 - lit))},${Math.round(160 + 30 * (1 - lit))},0.21)`);
-      gr.addColorStop(1, "rgba(255,180,170,0)");
-      x.fillStyle = gr; x.beginPath(); x.arc(px, py, r, 0, 6.283); x.fill();
+  // clouds grown from layered noise: ragged edges, thick middles, and the sun catching them from below
+  const NT = Float32Array.from({ length: 65536 }, (_, i) => hash(i * 0.731 + 5));
+  const n2 = (x, y) => {
+    const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
+    const a = (i & 255) + ((j & 255) << 8), b = (i + 1 & 255) + ((j & 255) << 8), c = (i & 255) + ((j + 1 & 255) << 8), d = (i + 1 & 255) + ((j + 1 & 255) << 8);
+    return (NT[a] * (1 - u) + NT[b] * u) * (1 - v) + (NT[c] * (1 - u) + NT[d] * u) * v;
+  };
+  const fog = (x, y) => n2(x, y) * 0.5 + n2(x * 2.1 + 7, y * 2.1) * 0.26 + n2(x * 4.3, y * 4.3 + 3) * 0.15 + n2(x * 8.9 + 1, y * 8.9) * 0.06 + n2(x * 18, y * 18) * 0.02;
+  const cloudImgs = [0, 1, 2].map(k => sprite(512, 176, m => {
+    const im = m.createImageData(512, 176), D = im.data, sd = k * 37 + Math.random() * 200;
+    const thick = (x, y) => {                          // how much cloud there is at a point, fading to nothing at the edges
+      const u = x / 512 * 2 - 1, v = (y / 176 - 0.56) * 2, env = 1 - u * u * 1.05 - (v > 0 ? v * v * 3.4 : v * v * 1.7);
+      return env <= 0 ? 0 : Math.max(0, fog(x / 105 + sd, y / 40 + sd) * 1.25 - 0.92 + env * 0.62) * Math.min(1, env * 3);
+    };
+    for (let y = 0; y < 176; y++) for (let x = 0; x < 512; x++) {
+      const d = thick(x, y); if (d <= 0) continue;
+      const lit = Math.max(0, Math.min(1, 0.5 + (d - thick(x + 6, y + 14)) * 2.1)), a = 1 - Math.exp(-d * 3.4), q = (y * 512 + x) * 4;
+      D[q] = 150 + 105 * lit; D[q + 1] = 92 + 104 * lit; D[q + 2] = 138 + 22 * lit; D[q + 3] = 205 * a;
     }
-    return { img: c, w, h: h * 2.3, x: Math.random() * (W + w) - w * 0.6, y: H * (0.06 + Math.random() * 0.34), v: 4 + Math.random() * 8 };
+    m.putImageData(im, 0, 0);
+  }));
+  function makeCloud(i) {
+    const w = (0.3 + Math.random() * 0.3) * Math.max(W, 900), h = w * 0.3;
+    return { img: cloudImgs[i % 3], w, h, x: Math.random() * (W + w) - w * 0.6, y: H * (0.04 + Math.random() * 0.32), v: 4 + Math.random() * 8 };
   }
 
   // landmarks now and then: cottages and lakes on the near hills, windmills and a
@@ -442,16 +466,18 @@
         continue;
       }
       ctx.fillRect(bx, gy - h, b.w, h + 2);
+      if (!hit) { ctx.fillStyle = n < 0.5 ? "rgba(255,170,130,0.13)" : "rgba(150,170,255,0.07)"; ctx.globalAlpha = turnK(n); ctx.fillRect(n < 0.5 ? bx + b.w * 0.72 : bx, gy - h, b.w * 0.28, h); ctx.globalAlpha = 1; ctx.fillStyle = L.color; }
       if (hit) { if (Math.random() < 0.5) emit("dust", bx + Math.random() * b.w, gy - h, 1, { speed: 40, life: 1.2, g: -10, size: 4, col: "#4a3a44" }); continue; }
       if (b.mast) {
         ctx.fillRect(bx + b.w / 2 - 0.75, gy - h - H * 0.04, 1.5, H * 0.04);
         if (Math.sin(t * 3 + c) > 0.4) { ctx.fillStyle = "#ff4a4a"; ctx.fillRect(bx + b.w / 2 - 1.5, gy - h - H * 0.042, 3, 3); }
       }
       if (n > 0.15) {                               // windows
-        ctx.fillStyle = `rgba(255,210,140,${(0.9 * n).toFixed(2)})`;
+        const warm = `rgba(255,210,140,${(0.95 * n).toFixed(2)})`, dim = `rgba(255,170,95,${(0.6 * n).toFixed(2)})`, cool = `rgba(190,220,255,${(0.8 * n).toFixed(2)})`;
         const ww = Math.max(1.5, b.w * 0.12), rows = Math.floor(h / (ww * 3)), cols = Math.max(1, Math.floor(b.w / (ww * 2.5)));
         for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) {
-          if (hash(c * 97 + b.k * 13 + i * 7 + j) > 0.45) continue;
+          const wh = hash(c * 97 + b.k * 13 + i * 7 + j); if (wh > 0.45) continue;
+          ctx.fillStyle = wh < 0.07 ? cool : wh < 0.2 ? dim : warm;
           ctx.fillRect(bx + (j + 0.5) * b.w / cols - ww / 2, gy - h + ww * 1.5 + i * ww * 3, ww, ww * 1.3);
         }
       }
@@ -950,9 +976,12 @@
       for (let i = edge.length - 1; i >= 0; i--) { const [x, y, k] = edge[i]; ctx.lineTo(x, y + depth * k); }
       ctx.closePath(); ctx.clip();
       const x0 = sx - gl - 10, x1 = sx + gr + 10;
-      ctx.fillStyle = VCOL[li]; ctx.beginPath(); ctx.moveTo(x0, H);
+      ctx.beginPath(); ctx.moveTo(x0, H);
       for (let x = Math.floor(x0 / 6) * 6; x <= x1 + 6; x += 6) ctx.lineTo(x, L.y(x + off));
-      ctx.lineTo(x1 + 6, H); ctx.closePath(); ctx.fill();
+      ctx.lineTo(x1 + 6, H); ctx.closePath();
+      const green = rgb(VCOL[li]).map((v, i) => Math.round(v * (0.86 - 0.3 * curN) + (i === 2 ? 14 * curN : 0))), gg = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      for (const [at, a] of [[0, 1], [0.45, 0.9], [0.75, 0.42], [1, 0]]) gg.addColorStop(at, `rgba(${green},${a})`);
+      ctx.save(); ctx.translate(sx + (gr - gl) / 2, gy); ctx.scale(Math.max(1, (gl + gr) / 2), depth); ctx.fillStyle = gg; ctx.fill(); ctx.restore();      // lush in the middle, thinning out into the field
       if (L.trees) {
         const cell = L.trees.cell;
         ctx.fillStyle = TCOL[li]; ctx.beginPath();
@@ -1070,7 +1099,7 @@
     }
     ctx.globalAlpha = 1;
   }
-  const offOf = li => cam * layers[li].speed * 10 + parX * layers[li].speed * 70 + pan;
+  const offOf = li => cam * layers[li].speed * 10 + parX * layers[li].speed * 70;
   const leafCol = () => curN < 0.5 ? "#c98a6a" : "#7f86b8";
   function wave(d, e) {                        // a ring of wind running out through the grass
     if (e > 2.5) return 0;
@@ -1286,25 +1315,88 @@
     }
   }
   const calm = () => { parts.length = 0; eruptions.length = 0; zips.length = 0; waves.length = 0; ripples.length = 0; flashes.clear(); flare = 0; shake = 0; strikes.length = 0; booms.length = 0; fires.length = 0; shells.length = 0; nukes.length = 0; };
-  // trees as silhouettes
+  // trees as silhouettes. The outline depends only on the tree's own numbers, so it never flickers as it moves
   function tree(x, y, s, kind) {
-    if (kind < 0.55) {            // conifer
-      ctx.moveTo(x, y - s * 1.6);
-      ctx.lineTo(x + s * 0.45, y - s * 0.4);
-      ctx.lineTo(x + s * 0.2, y - s * 0.4);
-      ctx.lineTo(x + s * 0.55, y + 2);
-      ctx.lineTo(x - s * 0.55, y + 2);
-      ctx.lineTo(x - s * 0.2, y - s * 0.4);
-      ctx.lineTo(x - s * 0.45, y - s * 0.4);
+    const v = kind * 97.3 % 1;
+    if (kind < 0.55) {            // conifer: tiers of drooping boughs, wider towards the ground
+      const N = s < 26 ? 4 : 6, wide = 0.42 + v * 0.16, tall = 1.5 + v * 0.35, X = [], Y = [];
+      for (let i = 1; i <= N; i++) {
+        const q = i / N, w = s * wide * (0.16 + q * 0.84), yy = y - s * tall * (1 - q * 0.9);
+        X.push(w * (0.9 + 0.2 * ((v * 31 * i) % 1)), w * 0.52); Y.push(yy + s * 0.05, yy - s * 0.015);
+      }
+      ctx.moveTo(x, y - s * tall);
+      for (let i = 0; i < X.length; i++) ctx.lineTo(x + X[i], Y[i]);
+      ctx.lineTo(x + s * 0.06, Y[Y.length - 1]); ctx.lineTo(x + s * 0.06, y + 3); ctx.lineTo(x - s * 0.06, y + 3); ctx.lineTo(x - s * 0.06, Y[Y.length - 1]);
+      for (let i = X.length - 1; i >= 0; i--) ctx.lineTo(x - X[i] * (0.92 + 0.16 * v), Y[i]);
       ctx.closePath();
-    } else {                       // round tree
-      ctx.moveTo(x + s * 0.5, y - s * 0.75);
-      ctx.arc(x, y - s * 0.75, s * 0.5, 0, 6.283);
-      ctx.moveTo(x + s * 0.38, y - s * 1.1);
-      ctx.arc(x + s * 0.12, y - s * 1.1, s * 0.38, 0, 6.283);
-      ctx.rect(x - s * 0.06, y - s * 0.5, s * 0.12, s * 0.55);
+    } else {                       // broad tree: a trunk under a crown of overlapping clumps
+      for (const [dx, dy, r] of CROWN) {
+        const rr = s * r * (0.9 + 0.2 * v), cx = x + s * dx * (v < 0.5 ? 1 : -1), cy = y - s * dy;
+        ctx.moveTo(cx + rr, cy); ctx.arc(cx, cy, rr, 0, 6.283);
+      }
+      ctx.moveTo(x - s * 0.05, y - s * 0.6); ctx.lineTo(x + s * 0.05, y - s * 0.6); ctx.lineTo(x + s * 0.09, y + 3); ctx.lineTo(x - s * 0.09, y + 3); ctx.closePath();
     }
   }
+  const CROWN = [[0, 0.78, 0.40], [-0.3, 0.68, 0.26], [0.31, 0.72, 0.27], [0.13, 1.08, 0.29], [-0.17, 1.03, 0.25], [0.43, 0.56, 0.16], [-0.44, 0.56, 0.15]];
+  // the side of a tree that faces the light: a few boughs or clumps picked out
+  function treeLight(x, y, s, kind, side) {
+    const v = kind * 97.3 % 1;
+    if (kind < 0.55) {
+      const N = s < 26 ? 4 : 6, wide = 0.42 + v * 0.16, tall = 1.5 + v * 0.35;
+      for (let i = 1; i <= N; i++) {
+        const q = i / N, w = s * wide * (0.16 + q * 0.84), yy = y - s * tall * (1 - q * 0.9), up = s * tall * 0.9 / N;
+        ctx.moveTo(x + side * w * 0.10, yy - up * 0.72); ctx.lineTo(x + side * w * 0.86, yy + s * 0.03); ctx.lineTo(x + side * w * 0.34, yy - s * 0.02); ctx.closePath();
+      }
+    } else for (const [dx, dy, r] of CROWN) {
+      const flip = v < 0.5 ? 1 : -1, cx = x + s * dx * flip + side * s * r * 0.24, cy = y - s * dy - s * r * 0.24, rr = s * r * 0.62;
+      ctx.moveTo(cx + rr, cy); ctx.arc(cx, cy, rr, 0, 6.283);
+    }
+  }
+
+  // mountains: every peak has a side in shadow, with a jagged edge running down from the top, and the high ones carry snow
+  function facets(L, li, off, n, side) {
+    const st = 10, i0 = Math.floor(off / st) - 40, i1 = Math.ceil((off + W) / st) + 40, big = li === 0;
+    const ys = []; for (let i = i0; i <= i1; i++) ys.push(L.y(i * st));
+    const dark = new Path2D(), snow = new Path2D();
+    for (let k = 3; k < ys.length - 3; k++) {
+      if (!(ys[k] <= ys[k - 1] && ys[k] < ys[k + 1] && ys[k] < ys[k - 3] - 1 && ys[k] < ys[k + 3] - 1)) continue;
+      const id = i0 + k, px = id * st - off, py = ys[k], dir = -side;
+      let e = k; while (ys[e + dir] !== undefined && ys[e + dir] > ys[e] - 0.4 && Math.abs(e - k) < 34) e += dir;    // down to the next dip
+      if (Math.abs(e - k) < 6) continue;
+      dark.moveTo(px, py + 1);
+      for (let q = k; q !== e + dir; q += dir) dark.lineTo((i0 + q) * st - off, ys[q] + 1);
+      const ex = (i0 + e) * st - off, drop = Math.max(ys[e] - py, H * 0.03) * 1.7;
+      for (let z = 7; z > 0; z--) {                    // the zigzag back up to the peak
+        const q = z / 7, sway = (hash(id * 3.1 + z) - 0.5) * 0.5 + (z % 2 ? 0.12 : -0.12);
+        dark.lineTo(px + (ex - px) * q * (0.34 + sway * 0.5), py + drop * q);
+      }
+      dark.closePath();
+      const high = (horizon - py) / H;
+      if (big && high > 0.115) {
+        const cap = Math.min(H * 0.045, (high - 0.10) * H * 0.55), at = x => { const f = (x + off) / st - i0, a = Math.floor(f); return ys[a] + (ys[a + 1] - ys[a]) * (f - a); };
+        const wl = cap * 2.3, M = 11;
+        snow.moveTo(px, py + 0.5);
+        for (let z = 1; z <= M; z++) { const x = px + wl * z / M; snow.lineTo(x, at(x) + 0.5); }
+        for (let z = M; z >= -M; z--) { const x = px + wl * z / M, f = 1 - Math.abs(z) / M; snow.lineTo(x, at(x) + 0.5 + cap * f ** 0.8 * (z % 2 ? 0.62 : 1) * (0.45 + 0.75 * hash(id * 1.7 + z))); }
+        for (let z = -M; z < 0; z++) { const x = px + wl * z / M; snow.lineTo(x, at(x) + 0.5); }
+        snow.closePath();
+      }
+    }
+    if (big) { ctx.fillStyle = `rgba(${Math.round(255 - 59 * n)},${Math.round(214 - 6 * n)},${Math.round(205 + 50 * n)},0.4)`; ctx.fill(snow); }
+    const g = ctx.createLinearGradient(0, horizon - H * (big ? 0.24 : 0.13), 0, horizon + H * (big ? 0 : 0.03)), tone = `${Math.round(42 - 32 * n)},${Math.round(18 - 4 * n)},${Math.round(66 - 14 * n)}`;
+    g.addColorStop(0, `rgba(${tone},${big ? 0.34 : 0.24})`); g.addColorStop(1, `rgba(${tone},0)`);         // the shadow melts into the haze lower down
+    ctx.fillStyle = g; ctx.globalAlpha = turnK(n); ctx.fill(dark); ctx.globalAlpha = 1;
+  }
+  // ground texture for the nearer hills: soft patches and tufts, laid over the plain colour and moving with the land
+  const turf = [2, 3, 4].map(li => sprite(1024, 256, m => {
+    for (let i = 0; i < 1500; i++) {
+      const y = (i / 1500) ** 1.25 * 256, k = 0.35 + y / 256, x = Math.random() * 1024, w = (5 + Math.random() * 26) * k, up = Math.random() < 0.5;
+      m.fillStyle = up ? `rgba(255,205,190,${(0.006 + Math.random() * 0.016).toFixed(3)})` : `rgba(0,0,10,${(0.02 + Math.random() * 0.05).toFixed(3)})`;
+      for (const d of [-1024, 0, 1024]) { m.beginPath(); m.ellipse(x + d, y, w * 1.6, w * 0.22 + 0.8, 0, 0, 6.283); m.fill(); }
+    }
+    m.globalCompositeOperation = "destination-in";
+    const g = m.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(0.08, "#000"); g.addColorStop(1, "#000"); m.fillStyle = g; m.fillRect(0, 0, 1024, 256);
+  }));
 
   const fly = document.createElement("canvas");
   fly.width = fly.height = 32;
@@ -1312,17 +1404,18 @@
     g.addColorStop(0, "rgba(255,240,185,1)"); g.addColorStop(0.35, "rgba(255,225,150,0.5)"); g.addColorStop(1, "rgba(255,225,150,0)");
     f.fillStyle = g; f.fillRect(0, 0, 32, 32); }
 
-  let pan = 0, panned = 0;      // pixels the view has turned to the right, on its way to facing the 3D landscape
   let cam = 0, last = performance.now(), wind = 0, birds = null, nextBirds = 3000;
   let sceneT = hooks.startAt || 0, train = null, parX = 0, parTX = 0, nextStar = 6;
   const flies = Array.from({ length: 16 }, () => ({ wx: Math.random() * 3000, y: Math.random(), p: Math.random() * 6.28, a: Math.random() * 6.28 }));
 
+  const lit = [];                                     // trees standing in this layer, for the light on them
   let running = false, slow = 0;
   function frame(now) {
     const raw = now - last, dt = Math.min(50, raw); last = now;
     if (running && raw < 200) {
-      slow = slow * 0.95 + (raw > 24 ? 1 : 0) * 0.05;     // share of slow frames lately
-      if (slow > 0.5 && Q > 0.45) { Q *= 0.8; slow = 0; buildSky(); }
+      const busy = parts.length > 120 || nukes.length;    // a big bang is allowed to stutter without blurring everything after it
+      if (!busy) slow = slow * 0.97 + (raw > 24 ? 1 : 0) * 0.03;     // share of slow frames lately
+      if (slow > 0.6 && Q > 0.7) { ease *= 0.75; slow = 0; buildSky(); }
     }
     const t = now / 1000;
     cam += dt * 0.06;        // travel speed
@@ -1350,16 +1443,8 @@
 
     mfx = hooks.music ? hooks.music() : mfx;      // how loud the song is, and a kick on the bass
 
-    if (pan !== panned) {                                  // things placed on the screen, not the land, turn with it
-      const d = pan - panned; panned = pan;
-      for (const list of [parts, clouds, booms, zips, V.lanterns, V.bats, V.balloon ? [V.balloon] : [], V.ufo ? [V.ufo] : [], birds ? [birds] : []]) for (const o of list) if (o.x !== undefined) o.x -= d;
-    }
-    const backdrop = img => {
-      ctx.drawImage(img, -pan, 0, W, H);
-      if (pan > 0) { ctx.save(); ctx.translate(2 * W - pan, 0); ctx.scale(-1, 1); ctx.drawImage(img, 0, 0, W, H); ctx.restore(); }   // carry on past the edge with its mirror image
-    };
-    if (n < 1) backdrop(sky);
-    if (n > 0) { ctx.globalAlpha = n; backdrop(nsky); ctx.globalAlpha = 1; }
+    if (n < 1) ctx.drawImage(sky, 0, 0, W, H);
+    if (n > 0) { ctx.globalAlpha = n; ctx.drawImage(nsky, 0, 0, W, H); ctx.globalAlpha = 1; }
 
     // stars: faint at dusk, bright at night
     ctx.fillStyle = "#fff";
@@ -1367,13 +1452,15 @@
     for (const s of stars) {
       if (s.y > starLim) continue;
       ctx.globalAlpha = Math.min(1, (0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * s.s + s.p))) * (1 - s.y / starLim) * starK);
-      ctx.fillRect(((s.x - pan) % W + W) % W, s.y, s.r + n * 0.4, s.r + n * 0.4);
+      const r = s.r + n * 0.3;
+      if (r > 1.45) { const q = r * (2.6 + 1.6 * n); ctx.drawImage(starImg, s.x - q, s.y - q, q * 2, q * 2); }
+      else { ctx.fillStyle = s.tint < 0.2 ? "#ffd9b8" : s.tint > 0.75 ? "#c3d2ff" : "#fff"; ctx.fillRect(s.x, s.y, r, r); }
     }
     ctx.globalAlpha = 1;
     drawAurora(t, n);
 
     // sun sets behind the hills, moon rises
-    const sx = W * 0.66 - pan, sy = horizon - H * 0.07 + n * H * 0.3;
+    const sx = W * 0.66, sy = horizon - H * 0.07 + n * H * 0.3;
     const sunR = Math.min(W, H) * 0.035;
     if (n < 0.98) {
       ctx.globalAlpha = 0.45 * (1 - n) + mfx.level * 0.35 + mfx.pulse * 0.25;     // glow breathes with the song
@@ -1388,7 +1475,7 @@
     if (n < 0.9) drawRays(sx, sy, t, n);
     if (n > 0.02) {
       const ms = Math.min(W, H) * (0.26 + mfx.level * 0.03);
-      const mx2 = W * 0.26 - pan, my2 = H * 0.2 + (1 - n) * H * 0.45;
+      const mx2 = W * 0.26, my2 = H * 0.2 + (1 - n) * H * 0.45;
       ctx.globalAlpha = n;
       ctx.drawImage(moonImg, mx2 - ms / 2, my2 - ms / 2, ms, ms);
       if (flare > 0.02 && n > 0.1) { ctx.globalAlpha = flare * n * 0.8; const fs = ms * (0.4 + flare * 0.5); ctx.drawImage(moonImg, mx2 - fs, my2 - fs, fs * 2, fs * 2); }
@@ -1397,11 +1484,11 @@
     } else moonPos = null;
 
     // clouds drift (dim at night)
-    ctx.globalAlpha = 1 - 0.65 * n;
+    ctx.globalAlpha = 0.85 - 0.62 * n;
     for (const c of clouds) {
       c.x -= (c.v + 6 + (c.push || 0)) * dt / 1000;
       if (c.push) c.push *= 0.985;
-      if (c.x < -c.w) { c.x = W + Math.random() * 200; c.y = H * (0.06 + Math.random() * 0.34); }
+      if (c.x < -c.w) { c.x = W + Math.random() * 200; c.y = H * (0.04 + Math.random() * 0.32); }
       ctx.drawImage(c.img, c.x, c.y, c.w, c.h);
     }
     ctx.globalAlpha = 1;
@@ -1439,8 +1526,16 @@
       ctx.fillStyle = L.color;
       ctx.beginPath();
       ctx.moveTo(0, H);
-      for (let x = 0; x <= W + 8; x += 8) ctx.lineTo(x, L.y(x + off));
-      ctx.lineTo(W + 8, H); ctx.closePath();
+      for (let x = 0; x <= W + 4; x += 4) ctx.lineTo(x, L.y(x + off));
+      ctx.lineTo(W + 4, H); ctx.closePath();
+      { // each hill is a little lighter along the top, where the sky reaches it, and hazy or dark lower down
+        const top = horizon + H * [-0.2, -0.1, 0, 0.08, 0.2][li], c = L.day.map((d, k) => d + (L.night[k] - d) * n);
+        const f = (k, add) => `rgb(${c.map((v, i) => Math.round(Math.max(0, Math.min(255, v * k + add[i])))).join()})`;
+        const air = [34 - 28 * n, 14 - 5 * n, 8 + 14 * n], none = [0, 0, 0], g = ctx.createLinearGradient(0, top, 0, li < 2 ? horizon + H * 0.06 : H);
+        if (li < 2) { g.addColorStop(0, f(0.9, none)); g.addColorStop(1, f(1.08, air)); }
+        else { g.addColorStop(0, f(1.12, air.map(v => v * 0.25))); g.addColorStop(0.35, f(1, none)); g.addColorStop(1, f(0.65, none)); }
+        ctx.fillStyle = g;
+      }
 
       if (L.trees) {
         const { cell, size, density } = L.trees;
@@ -1450,10 +1545,23 @@
           if (!T) continue;
           const sx2 = T.wx - off, ty = L.y(T.wx), st = treeHit.get(li + ":" + c);
           if (st) { if (!st.gone) burnList.push({ x: sx2, y: ty, T, st }); continue; }   // drawn on their own, charred
-          tree(sx2, ty, T.s, T.kind);
+          tree(sx2, ty, T.s, T.kind); lit.push([sx2, ty, T.s, T.kind]);
         }
       }
       ctx.fill();
+      const side = (n < 0.5 ? sx : W * 0.26) > W * 0.45 ? 1 : -1;       // which way the light comes from
+      if (li < 2) facets(L, li, off, n, side);
+      else {
+        const im = turf[li - 2], tw = 1024 * (0.7 + li * 0.15), y0 = Math.round(horizon + H * [0, 0, -0.02, 0.06, 0.2][li]);
+        for (let x = -(((off % tw) + tw) % tw); x < W; x += tw) ctx.drawImage(im, x, y0 + H * 0.02, tw + 0.5, H - y0);
+      }
+      if (L.trees) {                    // light on the trees, warm at dusk and faint blue at night
+        ctx.fillStyle = n < 0.5 ? `rgba(255,140,150,${(0.10 * (1 - n)).toFixed(3)})` : "rgba(150,170,255,0.05)";
+        ctx.globalAlpha = turnK(n); ctx.beginPath();
+        for (const q of lit) treeLight(q[0], q[1], q[2], q[3], q[0] < (n < 0.5 ? sx : W * 0.26) ? 1 : -1);
+        ctx.fill(); ctx.globalAlpha = 1;
+      }
+      ctx.fillStyle = L.color; lit.length = 0;
       if (burnList.length) {                     // burning trees: black, on fire, then gone
         for (const b of burnList) {
           const e = t - b.st.t0, a = treeAngle(b.st, t), fade = e < 2.6 ? 1 : Math.max(0, 1 - (e - 2.6) / 1.2);
@@ -1506,17 +1614,19 @@
         if (t - fires[0].t0 > 10) fires.shift();
       }
       if (L.grass) {
-        ctx.strokeStyle = L.color; ctx.lineWidth = 1.3;
+        for (const row of [0, 1]) {                 // a paler row behind, catching the light, then the dark one
+        ctx.strokeStyle = row ? L.color : mix(L.day.map((v, i) => v + [62, 34, 40][i]), L.night.map((v, i) => v + [18, 22, 40][i]), n); ctx.lineWidth = row ? 1.4 : 1.1;
         ctx.beginPath();
-        const cell = 5, c0 = Math.floor(off / cell), c1 = Math.ceil((off + W) / cell);
+        const cell = row ? 5 : 6.5, c0 = Math.floor(off / cell), c1 = Math.ceil((off + W) / cell);
         for (let c = c0; c <= c1; c++) {
           const wx = c * cell, x = wx - off, y = L.y(wx) + 1;
-          const h = L.grass * (0.4 + hash(c * 1.3) * 1.2);
+          const h = L.grass * (0.4 + hash(c * 1.3 + row * 50) * 1.2) * (row ? 1 : 1.35);
           let g = 0; for (const wv of waves) g += wave(wx - wv.x4, t - wv.t0);
           const sw = (wind + Math.sin(t * 2 + c * 0.3) * 0.3) * h * 0.5 - h * 0.2 + g * h * 0.9;
           ctx.moveTo(x, y); ctx.quadraticCurveTo(x + sw * 0.3, y - h * 0.5, x + sw, y - h);
         }
         ctx.stroke();
+        }
       }
 
       // telegraph poles + wires: really sells the sense of moving
@@ -1593,7 +1703,7 @@
       const ds = dt / 1000;
       f.ox = ((f.ox || 0) + (f.vx || 0) * ds) * 0.995; f.oy = ((f.oy || 0) + (f.vy || 0) * ds) * 0.995;
       f.vx = (f.vx || 0) * 0.94; f.vy = (f.vy || 0) * 0.94; f.flash = (f.flash || 0) * 0.95;
-      let x = ((f.wx - cam * 5 - pan) % (W + 100) + (W + 100)) % (W + 100) - 50 + f.ox;
+      let x = ((f.wx - cam * 5) % (W + 100) + (W + 100)) % (W + 100) - 50 + f.ox;
       const y = horizon + H * 0.2 + f.y * H * 0.18 + Math.sin(t + f.p) * 6 + f.oy;
       f.sx = x; f.sy = y;
       const gl = Math.max(0.5 + 0.5 * Math.sin(t * 2.2 + f.p), f.flash), r = 2 + gl * 9 + mfx.pulse * 7 + f.flash * 8;
@@ -1609,18 +1719,23 @@
     drawParts(dt);
 
     // foreground grass rushing past
-    ctx.strokeStyle = "#07040b"; ctx.lineWidth = 3.2; ctx.lineCap = "round";
+    ctx.fillStyle = "#07040b";
     ctx.beginPath();
-    const off = cam * 13 + parX * 60 + pan, cell = 8;
+    const off = cam * 13 + parX * 60, cell = 8;
     const c0 = Math.floor(off / cell) - 2, c1 = Math.ceil((off + W) / cell) + 2;
     for (let c = c0; c <= c1; c++) {
       const x = c * cell - off + hash(c * 2.7) * 4, y = H + 4;
       const h = H * 0.05 + hash(c * 9.1) * H * 0.1 * (0.5 + noise(c * 0.05));
       let g = 0; for (const wv of waves) g += wave(c * cell - wv.xf, t - wv.t0);
       const sw = (wind * 0.8 + Math.sin(t * 1.7 + c * 0.2) * 0.25) * h * 0.4 - h * 0.15 + g * h * 0.6;
-      ctx.moveTo(x, y); ctx.quadraticCurveTo(x + sw * 0.3, y - h * 0.5, x + sw, y - h);
+      const b = 1.7 + hash(c * 4.3) * 1.5, tx = x + sw, ty = y - h;
+      ctx.moveTo(x - b, y); ctx.quadraticCurveTo(x + sw * 0.3 - b * 0.7, y - h * 0.5, tx, ty); ctx.quadraticCurveTo(x + sw * 0.3 + b * 0.7, y - h * 0.5, x + b, y);
+      if (hash(c * 6.1) > 0.86) {                       // a seed head
+        const a = Math.atan2(h * 0.5, sw * 0.7), l = 7 + h * 0.07;
+        ctx.moveTo(tx + 2, ty); ctx.ellipse(tx, ty, l, 2.1, -a, 0, 6.283);
+      }
     }
-    ctx.stroke();
+    ctx.fill();
 
     if (running && !reduced) requestAnimationFrame(frame);
   }
@@ -1633,7 +1748,6 @@
     stop() { running = false; hidden = true; },
     click(x, y, tool) { if (tool && tool !== "poke") useTool(tool, x, y); else poke(x, y); },
     mouse(x) { parTX = x; },
-    turn(px) { pan = px; },
     calm,
     get sceneT() { return sceneT; }, set sceneT(v) { sceneT = v; },
   };
