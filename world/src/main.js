@@ -47,7 +47,7 @@ export function create(canvas, hooks) {
 
   const sky = makeSky(), land = new Land(scene, Q), water = makeWater(Q); scene.add(sky, water);
   land.trees.snapshot(renderer);
-  const state = { t: 0, s: 0, n: 0, cam, scene, Q, land, hooks, shake: 0, flare: 0, flash: 0, sceneT: hooks.startAt || 0 };
+  const state = { t: 0, s: 0, n: 0, cam, scene, Q, land, hooks, turn: 0, shake: 0, flare: 0, flash: 0, sceneT: hooks.startAt || 0 };
   if (hooks.blast) state.onBlast = hooks.blast;
   const fx = state.fx = new Fx(state), things = state.things = new Things(state);
   fx.things = things;
@@ -91,7 +91,7 @@ export function create(canvas, hooks) {
     const t = state.t, sh = state.shake * state.shake, ahead = z - 75;
     yaw = Math.atan2(pathX(ahead) - pathX(z), 75);
     cam.position.set(pathX(z) + look.x * 1.6, camY - look.y * 0.8 + Math.sin(t * 0.5) * 0.18, z);
-    cam.rotation.set((W < H ? 0.035 : 0.055) - look.y * 0.075 + (Math.random() - 0.5) * sh * 0.03, -yaw - look.x * 0.17 + (Math.random() - 0.5) * sh * 0.03, -look.x * 0.012 + Math.sin(t * 0.37) * 0.004 + (Math.random() - 0.5) * sh * 0.02, "YXZ");
+    cam.rotation.set((W < H ? 0.035 : 0.055) - look.y * 0.075 + (Math.random() - 0.5) * sh * 0.03, state.turn - yaw - look.x * 0.17 + (Math.random() - 0.5) * sh * 0.03, -look.x * 0.012 + Math.sin(t * 0.37) * 0.004 + (Math.random() - 0.5) * sh * 0.02, "YXZ");
     cam.updateMatrixWorld();
   }
 
@@ -133,6 +133,7 @@ export function create(canvas, hooks) {
   addEventListener("resize", () => { resize(); if (!running) draw(); });
   document.addEventListener("visibilitychange", () => { last = performance.now(); });
   resize(); step(0.016, true); land.trees.update(state.t, cam.position, true); draw();
+  for (const a of [1.1, 0.6, 0]) { state.turn = a; camera(0.001); draw(); }     // look along the whole turn once, so nothing has to be prepared during it
 
   const ray = new THREE.Raycaster();
   return {
@@ -142,6 +143,7 @@ export function create(canvas, hooks) {
     set running(v) { running = v; },
     mouse(x, y) { look.tx = clamp(x, -1, 1); look.ty = clamp(y, -1, 1); },
     click(x, y, tool) { ray.setFromCamera(new THREE.Vector2(x / W * 2 - 1, 1 - y / H * 2), cam); things.click(ray.ray, tool || "poke"); },
+    turn(a) { state.turn = a; },                        // radians to the left of the way we are travelling
     calm() { fx.clear(); },
     info: () => ({ scale, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, trees: land.trees.kinds.map(k => [k.near[0].count, k.far.count]) }),
   };

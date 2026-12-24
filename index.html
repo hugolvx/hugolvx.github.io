@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>@hugolv</title>
-  <meta name="claude:search" content="A personal landing page set in an animated dusk landscape that drifts past sideways and cycles into a starry night with northern lights. Nearly everything in the scene reacts to clicks, with fires, eruptions and secret achievements, and enough clicks spin it round into a 3D valley you travel forwards through. It features the Unmarked football puzzle and Periodic, with Hunch and the teammate web under more games.">
+  <meta name="claude:search" content="A personal landing page set in an animated dusk landscape that drifts past sideways and cycles into a starry night with northern lights. Nearly everything in the scene reacts to clicks, with fires, eruptions and secret achievements, and enough clicks turn it into a 3D valley you travel forwards through. It features the Unmarked football puzzle and Periodic, with Hunch and the teammate web under more games.">
   <meta name="description" content="Hugo LV · London">
   <meta name="theme-color" content="#ffffff">
   <meta property="og:type" content="website">
@@ -32,15 +32,10 @@
     @media (pointer: fine) { body, a, button, input { cursor: none; } }
 
     body { background: radial-gradient(ellipse at 50% 45%, #4a3277, #14122a 70%); }
-    /* two landscapes, back to back: the flat one, and the 3D one it spins round to after 15 clicks */
-    #stage { position: fixed; inset: 0; z-index: 0; overflow: hidden; }
-    #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: manipulation; transition: border-radius 0.4s; }
+    /* two landscapes: the flat one looks out sideways, and after 15 clicks the view turns 90 degrees to face the way it's going, into the 3D one */
+    #stage canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; touch-action: manipulation; }
     #world, #stage.in3d #flat { visibility: hidden; }
-    #stage.in3d #world, #stage.spin canvas { visibility: visible !important; }
-    #stage.spin { perspective: 2200px; }
-    #stage.spin #turn { position: absolute; inset: 0; transform-style: preserve-3d; will-change: transform; }
-    #stage.spin canvas { -webkit-backface-visibility: hidden; backface-visibility: hidden; border-radius: 28px; }
-    #stage.spin #world { transform: rotateY(180deg); }
+    #stage.in3d #world, #stage.turning canvas { visibility: visible !important; }
     .shade { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 35%, rgba(0,0,0,0.35) 100%); }
 
     /* music icon (top left) */
@@ -394,7 +389,7 @@
   </style>
 </head>
 <body>
-  <div id="stage"><div id="turn"><canvas id="flat"></canvas><canvas id="world"></canvas></div></div>
+  <div id="stage"><canvas id="world"></canvas><canvas id="flat"></canvas></div>
   <div class="shade"></div>
   <div id="enter" role="button" tabindex="0" aria-label="Enter">
     <div class="moon"></div>
@@ -786,7 +781,7 @@
       dock.querySelectorAll("button[data-tool]").forEach(b => b.classList.toggle("on", b.dataset.tool === name));
     };
     dock.querySelectorAll("button[data-tool]").forEach(b => b.addEventListener("click", () => pickTool(b.dataset.tool)));
-    document.getElementById("arsenalOff").addEventListener("click", () => { if (spinning) return; sceneClicks = 0; setArmed(false); turn(false); });
+    document.getElementById("arsenalOff").addEventListener("click", () => { if (turning) return; sceneClicks = 0; setArmed(false); turn(false); });
     addEventListener("keydown", e => {
       const i = "123456".indexOf(e.key);
       if (i >= 0 && armed && document.body.classList.contains("entered") && fxOn) pickTool(["poke", "meteor", "missile", "bomb", "life", "nuke"][i]);
@@ -922,9 +917,9 @@
       } else { mfx.level *= 0.95; mfx.pulse *= 0.9; }
       return mfx;
     };
-    const stage = document.getElementById("stage"), turnEl = document.getElementById("turn");
+    const stage = document.getElementById("stage"), flatEl = document.getElementById("flat");
     const flat = Flat.create(document.getElementById("flat"), { ach, blast: onBlast, music: musicNow, startAt });
-    let scene = flat, world = null, loading = null, spinning = false;
+    let scene = flat, world = null, loading = null, turning = false;
     window.__startScene = () => flat.start();
 
     // the 3D one is a big download, so it's fetched on the first click and built a few clicks before it's needed
@@ -934,31 +929,42 @@
     const buildWorld = () => loadWorld().then(() => {
       world ||= World.create(document.getElementById("world"), { ach, blast: onBlast, music: () => musicNow().pulse, startAt: flat.sceneT });
     });
-    // spin the whole landscape round to the one on its back
+    // Turn the view 90 degrees. The flat landscape slides past as if you were turning your head, melts into the 3D one
+    // seen at the same angle, and the turn carries on until you face the way you're travelling. Going back is the reverse
+    const TURN = 2800;
+    const pose = k => {                          // k: how far round, 0 (sideways) to 1 (facing forwards)
+      const a = k * Math.PI / 2, u = Math.max(0, Math.min(1, (k - 0.24) / 0.40));
+      world.turn(Math.PI / 2 - a); flat.turn(a * innerHeight * 0.98);
+      flatEl.style.opacity = 1 - u * u * (3 - 2 * u);
+    };
     async function turn(to3d) {
-      if (spinning || to3d === (scene !== flat)) return;
-      spinning = true;
-      try { if (to3d) await buildWorld(); } catch (e) { console.warn("3D landscape unavailable, staying with the flat one", e); spinning = false; return; }
+      if (turning || to3d === (scene !== flat)) return;
+      turning = true;
+      try { if (to3d) await buildWorld(); } catch (e) { console.warn("3D landscape unavailable, staying with the flat one", e); turning = false; return; }
       const from = scene, to = to3d ? world : flat;
       if (to3d) world.state.sceneT = flat.sceneT; else flat.sceneT = world.state.sceneT;
-      to.start(); stage.classList.add("spin");
-      const [a, b] = to3d ? [0, 540] : [180, -360];
-      const at = (deg, size) => ({ transform: `scale(${size}) rotateY(${deg}deg)` });
-      const go = turnEl.animate([{ ...at(a, 1), easing: "cubic-bezier(.5,0,.75,.6)" }, { ...at(a + (b - a) * 0.45, 0.76), offset: 0.45, easing: "cubic-bezier(.2,.45,.2,1)" }, at(b, 1)], { duration: 2000 });
-      await go.finished.catch(() => {});
+      pose(to3d ? 0 : 1); stage.classList.add("turning"); to.start();
+      await new Promise(done => {
+        let t = 0, last = performance.now();
+        requestAnimationFrame(function go(now) {
+          t += Math.max(0, Math.min(34, now - last)); last = now;      // a slow frame pauses the turn rather than skipping part of it
+          const p = Math.min(1, t / TURN), e = p * p * p * (p * (p * 6 - 15) + 10);
+          pose(to3d ? e : 1 - e);
+          p < 1 ? requestAnimationFrame(go) : done();
+        });
+      });
       from.stop(); scene = to;
-      stage.classList.toggle("in3d", to3d); stage.classList.remove("spin");
-      spinning = false;
-      onBlast(0.5, 0.5, 0.6);                    // it lands with a bump
+      stage.classList.toggle("in3d", to3d); stage.classList.remove("turning");
+      turning = false;
     }
     onFxOff = () => scene.calm();
     addEventListener("pointermove", e => { if (e.pointerType === "mouse" && !reduced) scene.mouse(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1); });
     addEventListener("pointerdown", e => {
-      if (!entered || reduced || !fxOn || spinning) return;
+      if (!entered || reduced || !fxOn || turning) return;
       if (e.target.closest && e.target.closest("a, button, input, .music, #enter, .name, .pill, .card, .arsenal, .achpanel")) return;
       scene.click(e.clientX, e.clientY, armed ? tool : "poke");
       if (armed) return;
-      sceneClicks++;                             // keep playing with the scene: it spins into 3D and the arsenal shows up
+      sceneClicks++;                             // keep playing with the scene: it turns 3D and the arsenal shows up
       if (sceneClicks === 1) loadWorld().catch(() => {});
       if (sceneClicks === 10) buildWorld().catch(() => {});
       if (sceneClicks >= 15) { setArmed(true); turn(true); }
