@@ -1,4 +1,4 @@
-// The ground, water, grass and trees. Everything is built a strip at a time ahead of you and dropped behind you.
+// The ground, water, grass and trees. Everything is built a strip at a time where you are looking, and dropped once it's out of view.
 import * as THREE from "three";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -95,23 +95,25 @@ export class Land {
     const m = new THREE.Mesh(g, this.mat); m.receiveShadow = true; m.userData.rows = rows;
     return m;
   }
-  update(s, all) {                                   // s: metres travelled
-    const c0 = Math.floor(s / 100) - 1, c1 = c0 + this.Q.far, want = c => (c - c0 < 5 ? this.Q.rows : c - c0 < 11 ? this.Q.rows >> 1 : Math.max(6, this.Q.rows >> 2));
-    for (const [c, m] of this.chunks) if (c < c0) { this.scene.remove(m); m.geometry.dispose(); this.chunks.delete(c); this.trees.drop(c); }
+  update(S, all) {                                   // S.s: metres along the valley. S.ahead, S.behind: how much of the full distance is in view each way
+    const mid = S.s / 100, cm = Math.floor(mid), c0 = cm - Math.max(1, Math.ceil(this.Q.far * S.behind)), c1 = cm + Math.max(1, Math.ceil((this.Q.far - 1) * S.ahead));
+    const want = c => { const d = Math.abs(c + 0.5 - mid); return d < 4 ? this.Q.rows : d < 10 ? this.Q.rows >> 1 : Math.max(6, this.Q.rows >> 2); };
+    for (const [c, m] of this.chunks) if (c < c0 - (S.free ? 3 : 0) || c > c1 + 4) { this.scene.remove(m); m.geometry.dispose(); this.chunks.delete(c); this.trees.drop(c); }
     let left = all ? 1e9 : 1;                         // at most one strip per frame, so nothing stutters
-    for (let c = c0; c <= c1 && left; c++) {
+    for (let i = 0, end = Math.max(cm - c0, c1 - cm) * 2; i <= end && left; i++) {     // nearest first, alternating between the two directions
+      const c = cm + (i % 2 ? (i + 1) / 2 : -i / 2); if (c < c0 || c > c1) continue;
       const m = this.chunks.get(c), r = want(c);
       if (m && m.userData.rows >= r) continue;
       if (m) { this.scene.remove(m); m.geometry.dispose(); }
       const n = this.build(c, r); this.scene.add(n); this.chunks.set(c, n); if (!m) this.trees.grow(c); left--;
     }
-    if (this.grass) this.grass.update(s, all);
+    if (this.grass) this.grass.update(S, all);
   }
 }
 
 /* ---------- water: one sheet at sea level that shows wherever the land dips below it ---------- */
 export function makeWater(Q) {
-  const geo = new THREE.PlaneGeometry(3200, 3400, 1, 1);
+  const geo = new THREE.PlaneGeometry(3200, 6400, 1, 1);
   const frag = "varying vec3 vWP; varying vec4 vUv4; uniform sampler2D tDiffuse; uniform float uMirror;\n" + GLSL + SKY + `
   void main() {
     vec3 V = vWP - cameraPosition; float D = length(V); V /= D;
@@ -211,13 +213,17 @@ class Grass {
     const my = G.reduce((a, b) => a + b) / G.length; g.boundingSphere = new THREE.Sphere(new THREE.Vector3((tx + 0.5) * T, my, (tz + 0.5) * T), T * 1.1);
     const m = new THREE.Mesh(g, this.mat); m.layers.set(1); return m;
   }
-  update(s, all) {
-    const T = this.T, R = this.Q.reach, z = -s, x = pathX(z); let left = all ? 1e9 : 2;
-    for (const [k, m] of this.tiles) if (m.userData.z > z + T * 1.5) { this.scene.remove(m); m.geometry.dispose(); this.tiles.delete(k); }
-    for (let tz = Math.floor((z + 6) / T); tz * T > z - R - T && left; tz--) for (let tx = Math.floor((x - R) / T); tx * T < x + R && left; tx++) {
-      const k = tx + "," + tz; if (this.tiles.has(k) || Math.hypot((tx + 0.5) * T - x, (tz + 0.5) * T - z) > R + T * 1.6) continue;
-      const m = this.tile(tx, tz); m.userData.z = tz * T; this.scene.add(m); this.tiles.set(k, m); left--;
+  update(S, all) {
+    const T = this.T, R = this.Q.reach, { x, z, f } = S; let left = all ? 1e9 : 2;
+    for (const [k, m] of this.tiles) if (Math.hypot(m.userData.x - x, m.userData.z - z) > R + T * 2.6) { this.scene.remove(m); m.geometry.dispose(); this.tiles.delete(k); }
+    if (left < 9 && this.full && Math.hypot(x - this.full[0], z - this.full[1]) < 3) return;      // nothing new to plant since last time
+    const want = [];
+    for (let tz = Math.floor((z - R) / T); tz * T < z + R; tz++) for (let tx = Math.floor((x - R) / T); tx * T < x + R; tx++) {
+      const dx = (tx + 0.5) * T - x, dz = (tz + 0.5) * T - z, d = Math.hypot(dx, dz);
+      if (d < R + T * 0.8 && !this.tiles.has(tx + "," + tz)) want.push([d - (dx * f.x + dz * f.z) * 0.8, tx, tz]);    // in front of you before behind you
     }
+    want.sort((a, b) => a[0] - b[0]); this.full = want.length <= left ? [x, z] : null;
+    for (const [, tx, tz] of want.slice(0, left)) { const m = this.tile(tx, tz); m.userData.x = (tx + 0.5) * T; m.userData.z = (tz + 0.5) * T; this.scene.add(m); this.tiles.set(tx + "," + tz, m); }
   }
 }
 
@@ -333,13 +339,14 @@ class Trees {
   }
   drop(c) { this.byChunk.delete(c); this.dirty = true; }
   *all() { for (const l of this.byChunk.values()) yield* l; }
-  update(t, cam, active) {
+  update(t, cam, active, view) {
     if (!this.kinds[0].far || (!this.dirty && !active && t - this.last < 0.35)) return;
     this.last = t; this.dirty = false;
     const R2 = this.Q.nearDist ** 2, n = [0, 0, 0], f = [0, 0, 0], m = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), ax = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color();
     for (const o of this.all()) {
-      if (o.z > cam.z + 25) continue;
-      const dx = o.x - cam.x, dz = o.z - cam.z, near = dx * dx + dz * dz < R2 && n[o.kind] < this.Q.nearTrees, K = this.kinds[o.kind];
+      const dx = o.x - cam.x, dz = o.z - cam.z, d2 = dx * dx + dz * dz;
+      if (dx * view.x + dz * view.z < 0.2 * Math.sqrt(d2) - 30 || d2 < 36) continue;      // out of view, or about to brush the camera
+      const near = d2 < R2 && n[o.kind] < this.Q.nearTrees, K = this.kinds[o.kind];
       if (!near && f[o.kind] >= this.Q.farTrees) continue;
       q.setFromAxisAngle(Y, o.rot); col.setScalar(o.tint); let s = o.s;
       if (o.st) {                                     // on fire: blackens, then goes over

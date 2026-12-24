@@ -25,21 +25,20 @@ export function perlin(x, y, per = 256) {
   return (n00 + (n10 - n00) * u) * (1 - v) + (n01 + (n11 - n01) * u) * v;
 }
 
-/* ---------- the route: you travel towards -z along a winding valley ---------- */
+/* ---------- the route: a winding valley along z. You set off towards -z, and can steer from there ---------- */
 export const pathX = z => 60 * Math.sin(z * 0.0021) + 35 * Math.sin(z * 0.0047 + 1.3) - 33.7;
 export const WATER = 0, CELL = 320, DECK = 34, SPANS = 7, SPAN = 26;
 
 /* ---------- places along the way, one group per 320 m ---------- */
 const placeCache = new Map();
 export function places(k) {
-  if (k < 0) return [];
   let out = placeCache.get(k);
   if (out) return out;
   out = [];
   placeCache.set(k, out);                          // set first: height() below asks for this cell again
   const r = rng(k * 31 + 5), z0 = -(k + 0.5) * CELL, side = k % 2 ? 1 : -1;
   const add = (type, d, dz, rad, o = {}) => { const z = z0 + dz; out.push({ id: k + type, type, x: pathX(z) + d, z, r: rad, k, ...o }); };
-  switch (k % 4) {
+  switch (((k % 4) + 4) % 4) {
     case 0:
       add("lake", side * (62 + r() * 10), -10, 78);
       add("cottage", -side * (34 + r() * 8), 20 + r() * 20, 13, { rot: side * (0.9 + r() * 0.5) });
@@ -57,7 +56,7 @@ export function places(k) {
       add("city", -side * (380 + r() * 40), -100, 150);
   }
   for (const p of out) if (p.type !== "lake" && p.type !== "viaduct") p.y = Math.max(p.type === "city" ? 9 : 3.2, Math.min(rawHeight(p.x, p.z), p.type === "city" ? 26 : 16)) + (p.knoll || 0);
-  if (placeCache.size > 40) placeCache.delete(placeCache.keys().next().value);
+  if (placeCache.size > 80) placeCache.delete(placeCache.keys().next().value);
   return out;
 }
 
