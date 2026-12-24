@@ -1,1 +1,0 @@
-{"private":true,"description":"3D landscape for hugolv.tech","scripts":{"build":"sh build.sh"},"dependencies":{"esbuild":"^0.28.2","three":"^0.188.0"}}
