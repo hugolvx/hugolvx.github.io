@@ -250,7 +250,7 @@
     }
     auCtx.globalAlpha = 1;
     ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = n;
-    ctx.drawImage(auCv, 0, 0, W, H);
+    ctx.drawImage(auCv, -pan, 0, W, H);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
   }
 
@@ -1070,7 +1070,7 @@
     }
     ctx.globalAlpha = 1;
   }
-  const offOf = li => cam * layers[li].speed * 10 + parX * layers[li].speed * 70;
+  const offOf = li => cam * layers[li].speed * 10 + parX * layers[li].speed * 70 + pan;
   const leafCol = () => curN < 0.5 ? "#c98a6a" : "#7f86b8";
   function wave(d, e) {                        // a ring of wind running out through the grass
     if (e > 2.5) return 0;
@@ -1312,6 +1312,7 @@
     g.addColorStop(0, "rgba(255,240,185,1)"); g.addColorStop(0.35, "rgba(255,225,150,0.5)"); g.addColorStop(1, "rgba(255,225,150,0)");
     f.fillStyle = g; f.fillRect(0, 0, 32, 32); }
 
+  let pan = 0, panned = 0;      // pixels the view has turned to the right, on its way to facing the 3D landscape
   let cam = 0, last = performance.now(), wind = 0, birds = null, nextBirds = 3000;
   let sceneT = hooks.startAt || 0, train = null, parX = 0, parTX = 0, nextStar = 6;
   const flies = Array.from({ length: 16 }, () => ({ wx: Math.random() * 3000, y: Math.random(), p: Math.random() * 6.28, a: Math.random() * 6.28 }));
@@ -1349,8 +1350,16 @@
 
     mfx = hooks.music ? hooks.music() : mfx;      // how loud the song is, and a kick on the bass
 
-    if (n < 1) ctx.drawImage(sky, 0, 0, W, H);
-    if (n > 0) { ctx.globalAlpha = n; ctx.drawImage(nsky, 0, 0, W, H); ctx.globalAlpha = 1; }
+    if (pan !== panned) {                                  // things placed on the screen, not the land, turn with it
+      const d = pan - panned; panned = pan;
+      for (const list of [parts, clouds, booms, zips, V.lanterns, V.bats, V.balloon ? [V.balloon] : [], V.ufo ? [V.ufo] : [], birds ? [birds] : []]) for (const o of list) if (o.x !== undefined) o.x -= d;
+    }
+    const backdrop = img => {
+      ctx.drawImage(img, -pan, 0, W, H);
+      if (pan > 0) { ctx.save(); ctx.translate(2 * W - pan, 0); ctx.scale(-1, 1); ctx.drawImage(img, 0, 0, W, H); ctx.restore(); }   // carry on past the edge with its mirror image
+    };
+    if (n < 1) backdrop(sky);
+    if (n > 0) { ctx.globalAlpha = n; backdrop(nsky); ctx.globalAlpha = 1; }
 
     // stars: faint at dusk, bright at night
     ctx.fillStyle = "#fff";
@@ -1358,13 +1367,13 @@
     for (const s of stars) {
       if (s.y > starLim) continue;
       ctx.globalAlpha = Math.min(1, (0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * s.s + s.p))) * (1 - s.y / starLim) * starK);
-      ctx.fillRect(s.x, s.y, s.r + n * 0.4, s.r + n * 0.4);
+      ctx.fillRect(((s.x - pan) % W + W) % W, s.y, s.r + n * 0.4, s.r + n * 0.4);
     }
     ctx.globalAlpha = 1;
     drawAurora(t, n);
 
     // sun sets behind the hills, moon rises
-    const sx = W * 0.66, sy = horizon - H * 0.07 + n * H * 0.3;
+    const sx = W * 0.66 - pan, sy = horizon - H * 0.07 + n * H * 0.3;
     const sunR = Math.min(W, H) * 0.035;
     if (n < 0.98) {
       ctx.globalAlpha = 0.45 * (1 - n) + mfx.level * 0.35 + mfx.pulse * 0.25;     // glow breathes with the song
@@ -1379,7 +1388,7 @@
     if (n < 0.9) drawRays(sx, sy, t, n);
     if (n > 0.02) {
       const ms = Math.min(W, H) * (0.26 + mfx.level * 0.03);
-      const mx2 = W * 0.26, my2 = H * 0.2 + (1 - n) * H * 0.45;
+      const mx2 = W * 0.26 - pan, my2 = H * 0.2 + (1 - n) * H * 0.45;
       ctx.globalAlpha = n;
       ctx.drawImage(moonImg, mx2 - ms / 2, my2 - ms / 2, ms, ms);
       if (flare > 0.02 && n > 0.1) { ctx.globalAlpha = flare * n * 0.8; const fs = ms * (0.4 + flare * 0.5); ctx.drawImage(moonImg, mx2 - fs, my2 - fs, fs * 2, fs * 2); }
@@ -1584,7 +1593,7 @@
       const ds = dt / 1000;
       f.ox = ((f.ox || 0) + (f.vx || 0) * ds) * 0.995; f.oy = ((f.oy || 0) + (f.vy || 0) * ds) * 0.995;
       f.vx = (f.vx || 0) * 0.94; f.vy = (f.vy || 0) * 0.94; f.flash = (f.flash || 0) * 0.95;
-      let x = ((f.wx - cam * 5) % (W + 100) + (W + 100)) % (W + 100) - 50 + f.ox;
+      let x = ((f.wx - cam * 5 - pan) % (W + 100) + (W + 100)) % (W + 100) - 50 + f.ox;
       const y = horizon + H * 0.2 + f.y * H * 0.18 + Math.sin(t + f.p) * 6 + f.oy;
       f.sx = x; f.sy = y;
       const gl = Math.max(0.5 + 0.5 * Math.sin(t * 2.2 + f.p), f.flash), r = 2 + gl * 9 + mfx.pulse * 7 + f.flash * 8;
@@ -1602,7 +1611,7 @@
     // foreground grass rushing past
     ctx.strokeStyle = "#07040b"; ctx.lineWidth = 3.2; ctx.lineCap = "round";
     ctx.beginPath();
-    const off = cam * 13 + parX * 60, cell = 8;
+    const off = cam * 13 + parX * 60 + pan, cell = 8;
     const c0 = Math.floor(off / cell) - 2, c1 = Math.ceil((off + W) / cell) + 2;
     for (let c = c0; c <= c1; c++) {
       const x = c * cell - off + hash(c * 2.7) * 4, y = H + 4;
@@ -1624,6 +1633,7 @@
     stop() { running = false; hidden = true; },
     click(x, y, tool) { if (tool && tool !== "poke") useTool(tool, x, y); else poke(x, y); },
     mouse(x) { parTX = x; },
+    turn(px) { pan = px; },
     calm,
     get sceneT() { return sceneT; }, set sceneT(v) { sceneT = v; },
   };
