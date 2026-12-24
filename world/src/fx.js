@@ -77,8 +77,9 @@ export class Fx {
     const q = V3(p.x, p.y + 0.5 * k, p.z);
     if (this.S.onBlast) { const c = q.clone().project(this.S.cam); this.S.onBlast((c.x + 1) / 2, (1 - c.y) / 2, clamp(k * 60 / (20 + this.near(p)), 0, 1.5)); }
     this.S.shake = Math.max(this.S.shake, clamp(1.1 * Math.sqrt(k) * 40 / (30 + this.near(p)), 0, 1.5));
-    this.light(q, 13 * k, [34, 14, 4.5], 0.9);
-    this.add(GLOW, q.x, q.y, q.z, { life: 0.35, s0: 20 * k, s1: 30 * k, r: 1.7, g: 0.75, b: 0.26 });
+    const dim = clamp(this.near(p) / (55 * k), 0.16, 1);      // right in front of you it would fill the screen with white
+    this.light(q, 13 * k, [34 * dim, 14 * dim, 4.5 * dim], 0.9);
+    this.add(GLOW, q.x, q.y, q.z, { life: 0.35, s0: 20 * k * dim, s1: 30 * k * dim, r: 1.7 * dim, g: 0.75 * dim, b: 0.26 * dim });
     this.spray(FIRE, q, quiet ? 9 : 20, 6 * k, () => ({ life: 0.5 + R() * 0.7, s0: 2.2 * k, s1: 5.6 * k, drag: 3, grav: -2 * k, wait: R() * 0.08 }), 4 * k, k);
     this.spray(SMOKE, q, quiet ? 6 : 15, 4.6 * k, () => ({ life: 2.6 + R() * 2.6, s0: 1.8 * k, s1: 7.5 * k, r: 0.10, g: 0.085, b: 0.085, a: 0.80, drag: 1.9, grav: -1.1 * k, heat: 0.95, wait: 0.05 + R() * 0.25 }), 4.5 * k, 1.5 * k);
     this.sparks(q, quiet ? 12 : 34, 15 * Math.sqrt(k) * 1.2, 0.13 * Math.sqrt(k) + 0.02);
