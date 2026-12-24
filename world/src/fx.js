@@ -159,7 +159,7 @@ export class Fx {
   }
 
   update(dt) {
-    const S = this.S, t = S.t, gone = -S.s + 30;
+    const S = this.S, t = S.t, gone = o => S.passed(o.x, o.z, 30, 80);
     for (let i = this.later.length - 1; i >= 0; i--) if ((this.later[i][0] -= dt) <= 0) { const f = this.later.splice(i, 1)[0][1]; f(); }
     /* shells */
     for (let i = this.shells.length - 1; i >= 0; i--) {
@@ -188,7 +188,7 @@ export class Fx {
     this.scorch = this.scorch.filter(s => { s.t += dt; if (s.v.w > 0) s.v.w = clamp(1 - s.t / 7); return s.t < 7; });
     this.gusts = this.gusts.filter(g => { g.t += dt; g.v.z = g.t * 24; g.v.w = g.w * Math.exp(-g.t * 1.2); if (g.t > 3) g.v.w = 0; return g.t < 3; });
     if (this.shock) { this.shock.t += dt; U.uShock.value.z = this.shock.t * 210; U.uShock.value.w = clamp(1 - this.shock.t / 4); if (this.shock.t > 4) this.shock = null; }
-    for (const l of this.lives) { l.t += dt; if (l.v.x === l.x) l.v.z = l.r * (1 - (1 - clamp(l.t / 1.8)) ** 3); if (l.t < 40 && R() < dt * 16 && l.z < gone) { const a = R() * 6.28, d = Math.sqrt(R()) * l.r, x = l.x + Math.cos(a) * d, z = l.z + Math.sin(a) * d; this.add(GLOW, x, Math.max(0, height(x, z)) + 0.8, z, { life: 3.4, s0: 0.9, s1: 0.5, ...[{ r: 0.7, g: 1.9, b: 0.5 }, { r: 2, g: 1.2, b: 0.4 }, { r: 1.7, g: 0.5, b: 1.1 }][R() * 3 | 0], vy: 0.5, vx: (R() - 0.5), vz: (R() - 0.5) }); } }
+    for (const l of this.lives) { l.t += dt; if (l.v.x === l.x) l.v.z = l.r * (1 - (1 - clamp(l.t / 1.8)) ** 3); if (l.t < 40 && R() < dt * 16 && !gone(l)) { const a = R() * 6.28, d = Math.sqrt(R()) * l.r, x = l.x + Math.cos(a) * d, z = l.z + Math.sin(a) * d; this.add(GLOW, x, Math.max(0, height(x, z)) + 0.8, z, { life: 3.4, s0: 0.9, s1: 0.5, ...[{ r: 0.7, g: 1.9, b: 0.5 }, { r: 2, g: 1.2, b: 0.4 }, { r: 1.7, g: 0.5, b: 1.1 }][R() * 3 | 0], vy: 0.5, vx: (R() - 0.5), vz: (R() - 0.5) }); } }
     if (this.lives.length > 3) this.lives.shift();
     this.lava = this.lava.filter(l => {
       l.t += dt; l.v.w = clamp(l.t * 2) * clamp(1.25 - l.t / 9);
@@ -202,13 +202,13 @@ export class Fx {
       f.t += dt; if (f.t < 0) return true; const r = Math.min(f.t * 2.4, 11) * f.k;
       if (!f.v) { f.v = mark("uScorch", f.x, f.z, 0.1, 0); f.id = f.v.x; }
       if (f.v.x === f.id && f.v.y === f.z) f.v.z = r + 1.2;
-      if (f.t < 6.5 && f.z < gone) for (let i = 0; i < 4; i++) if (R() < 0.5) { const a = R() * 6.28, q = r * (0.8 + R() * 0.25), x = f.x + Math.cos(a) * q, z = f.z + Math.sin(a) * q, y = height(x, z); if (y > 0.3) { this.flame(x, y + 0.5, z, 0.9 + R() * 0.8 + f.k * 0.25); if (R() < 0.10) this.add(SMOKE, x, y + 1.5, z, { vy: 2.4, vx: 1, life: 3, s0: 1.2, s1: 5, r: 0.12, g: 0.1, b: 0.1, a: 0.4, heat: 0.4 }); if (R() < 0.2) this.add(SPARK, x, y + 1, z, { vy: 4 + R() * 3, vx: R() * 2, life: 1.4, s0: 0.06, s1: 0.02, r: 1, g: 0.5, b: 0.15 }); } }
+      if (f.t < 6.5 && !gone(f)) for (let i = 0; i < 4; i++) if (R() < 0.5) { const a = R() * 6.28, q = r * (0.8 + R() * 0.25), x = f.x + Math.cos(a) * q, z = f.z + Math.sin(a) * q, y = height(x, z); if (y > 0.3) { this.flame(x, y + 0.5, z, 0.9 + R() * 0.8 + f.k * 0.25); if (R() < 0.10) this.add(SMOKE, x, y + 1.5, z, { vy: 2.4, vx: 1, life: 3, s0: 1.2, s1: 5, r: 0.12, g: 0.1, b: 0.1, a: 0.4, heat: 0.4 }); if (R() < 0.2) this.add(SPARK, x, y + 1, z, { vy: 4 + R() * 3, vx: R() * 2, life: 1.4, s0: 0.06, s1: 0.02, r: 1, g: 0.5, b: 0.15 }); } }
       return f.t < 8;
     });
     /* burning trees */
     this.burning = 0; const trees = this.things.lit;
     for (let i = trees.length - 1; i >= 0; i--) {
-      const o = trees[i]; if (!o.st || o.z > gone) { trees.splice(i, 1); continue; }
+      const o = trees[i]; if (!o.st || gone(o)) { trees.splice(i, 1); continue; }
       const e = t - o.st.t0; if (e < 0) { this.burning++; continue; } if (e > 16) { trees.splice(i, 1); continue; }
       this.burning++; if (e > 7) continue;
       const far = clamp(this.near(o) / 160, 1, 3), fall = clamp((e - 2) / 1.5) ** 2 * 1.42, chance = trees.length > 40 ? 14 / trees.length : 0.55;
@@ -217,7 +217,7 @@ export class Fx {
     }
     /* rubble */
     const M = new THREE.Matrix4(), E = new THREE.Euler(), Qn = new THREE.Quaternion(), P = V3(), Sc = V3(), C = new THREE.Color(); let n = 0;
-    this.rub = this.rub.filter(d => (d.t += dt) < 9 && d.z < gone + 40);
+    this.rub = this.rub.filter(d => (d.t += dt) < 9 && !gone(d));
     for (const d of this.rub) {
       if (!d.still) { d.vy -= 20 * dt * Math.max(1, d.s); d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; d.rx += d.w * dt; d.ry += d.w * 0.7 * dt; if (d.vy < 0) { const h = height(d.x, d.z); if (d.y < h + d.s * 0.3) { d.y = h + d.s * 0.3; if (h < 0) d.still = 1; d.vy *= -0.32; d.vx *= 0.55; d.vz *= 0.55; d.w *= 0.5; if (Math.abs(d.vy) < 1.2) d.still = 1; } } }
       const s = d.s * clamp((9 - d.t) / 1.5); this.rm.setMatrixAt(n, M.compose(P.set(d.x, d.y, d.z), Qn.setFromEuler(E.set(d.rx, d.ry, 0)), Sc.set(s, s * 0.75, s * 1.2))); this.rm.setColorAt(n++, C.setScalar(d.c));

@@ -1,10 +1,10 @@
-// hugolv.tech landscape: a valley you travel forwards through. index.html talks to it through window.World.
+// hugolv.tech landscape: a valley you travel through, steering as you like. index.html talks to it through window.World.
 import * as THREE from "three";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
-import { U, height, pathX, nightAt, clamp, smooth, lerp } from "./core.js";
+import { U, height, pathX, places, nightAt, clamp, smooth, lerp, CELL, DECK } from "./core.js";
 import { makeSky } from "./sky.js";
 import { Land, makeWater } from "./land.js";
 import { Fx } from "./fx.js";
@@ -47,7 +47,15 @@ export function create(canvas, hooks) {
 
   const sky = makeSky(), land = new Land(scene, Q), water = makeWater(Q); scene.add(sky, water);
   land.trees.snapshot(renderer);
-  const state = { t: 0, s: 0, n: 0, cam, scene, Q, land, hooks, turn: 0, shake: 0, flare: 0, flash: 0, sceneT: hooks.startAt || 0 };
+  const state = { t: 0, s: 0, n: 0, cam, scene, Q, land, hooks, x: pathX(0), z: 0, h: 0, rate: 0, steer: 0, idle: 9, free: false, f: { x: 0, z: -1 }, ahead: 1, behind: 0, turn: 0, shake: 0, flare: 0, flash: 0, sceneT: hooks.startAt || 0 };
+  // is this spot more than `m` metres behind you (and at least `d` away)?
+  state.passed = (x, z, m, d) => { const dx = x - state.x, dz = z - state.z; return dx * state.f.x + dz * state.f.z < -m && dx * dx + dz * dz > d * d; };
+  // a spot `dist` ahead and `side` to the right. Along the valley it follows the bends
+  state.front = (dist, side) => {
+    const { x, z, f } = state;
+    if (Math.abs(f.z) > 0.7) { const q = z + Math.sign(f.z) * dist, off = state.free ? clamp(x - pathX(z), -60, 60) : 0; return { x: pathX(q) + off - Math.sign(f.z) * side, z: q }; }
+    return { x: x + f.x * dist - f.z * side, z: z + f.z * dist + f.x * side };
+  };
   if (hooks.blast) state.onBlast = hooks.blast;
   const fx = state.fx = new Fx(state), things = state.things = new Things(state);
   fx.things = things;
@@ -56,7 +64,7 @@ export function create(canvas, hooks) {
   const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.42, 0.75, 1.0), final = new ShaderPass(FINAL); final.renderToScreen = true;
   composer.addPass(new RenderPass(scene, cam)); composer.addPass(bloom); composer.addPass(final);
 
-  let W = 1, H = 1, scale = 1, camY = 0, look = { x: 0, y: 0, tx: 0, ty: 0 }, yaw = 0;
+  let W = 1, H = 1, scale = 1, camY = 0, look = { x: 0, y: 0, tx: 0, ty: 0 };
   function resize() {
     W = innerWidth; H = innerHeight;
     const r = Math.min(devicePixelRatio || 1, Q.px, Math.sqrt((phone ? 1.5e6 : 3.4e6) / (W * H))) * scale;
@@ -80,39 +88,67 @@ export function create(canvas, hooks) {
     amb.setRGB(lerp(0.66, 0.145, n), lerp(0.46, 0.21, n), lerp(0.70, 0.42, n)); U.uAmb.value.copy(amb);
     hemi.color.copy(amb); hemi.groundColor.setRGB(amb.r * 0.42, amb.g * 0.32, amb.b * 0.30); hemi.intensity = 2.6;
     key.color.copy(kc); key.intensity = 1;
-    const f = 95, cx = pathX(-state.s - 60), cz = -state.s - 60, g = f * 2 / Q.shadow * 4;      // move in steps so shadows don't crawl
+    const f = 95, cx = state.x + state.f.x * 60, cz = state.z + state.f.z * 60, g = f * 2 / Q.shadow * 4;      // move in steps so shadows don't crawl
     key.target.position.set(Math.round(cx / g) * g, 5, Math.round(cz / g) * g); key.position.copy(key.target.position).addScaledVector(U.uKeyDir.value, 340);
   }
-  const ground = z => { let m = 0; for (let i = 0; i < 6; i++) m += Math.max(0.5, height(pathX(z - i * 11), z - i * 11)); return m / 6; };
+  /* ---------- travel: along the valley by itself until you steer, then wherever you point it ---------- */
+  const SPEED = 11.5, view = { x: 0, z: -1 }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const along = (x, z, way, off) => Math.atan2(pathX(z + way * 75) + off - x, -way * 75);        // the heading that follows the valley, `off` metres to one side
+  function travel(dt) {
+    if (!state.free) { state.s += dt * SPEED; state.z = -state.s; state.x = pathX(state.z); state.h = along(state.x, state.z, -1, 0); }
+    else {
+      const d = state.x - pathX(state.z), way = state.f.z > 0 ? 1 : -1, out = state.f.x * Math.sign(d) > -0.35;
+      state.idle = state.steer ? 0 : state.idle + dt;
+      let want = state.steer * 0.8;
+      if (!state.steer && state.idle > 1.2) { const e = wrap(along(state.x, state.z, way, clamp(d, -90, 90)) - state.h); if (Math.abs(e) < 0.6) want = clamp(e * 0.8, -0.3, 0.3); }     // roughly along the valley: follow its bends
+      const edge = smooth(95, 150, Math.abs(d));
+      if (edge > 0 && out) want = lerp(want, clamp(wrap(along(state.x, state.z, way, Math.sign(d) * 40) - state.h) * 2, -0.9, 0.9), edge);                                        // the hills are too steep: come round
+      state.rate += (want - state.rate) * Math.min(1, dt * 3.5); state.h = wrap(state.h + state.rate * dt);
+      state.x += Math.sin(state.h) * SPEED * dt; state.z -= Math.cos(state.h) * SPEED * dt; state.s = -state.z;
+    }
+    state.f.x = Math.sin(state.h); state.f.z = -Math.cos(state.h);
+    const a = Math.abs(wrap(state.h - state.turn)), reach = v => Math.max(0, v < 0.85 ? 1 : Math.cos(v - 0.85));      // 0.85: half the width of the view, and a bit
+    state.ahead = reach(a); state.behind = reach(Math.PI - a); if (state.behind < 0.05) state.behind = 0; if (state.ahead < 0.05) state.ahead = 0;
+    view.x = Math.sin(state.h - state.turn); view.z = -Math.cos(state.h - state.turn);
+  }
   function camera(dt) {
-    const z = -state.s, want = Math.max(ground(z) + 7.2, Math.max(0, height(pathX(z), z)) + 4.6);
-    camY = camY ? camY + (want - camY) * Math.min(1, dt * 0.9) : want;
+    const { x, z, f } = state; let m = 0;
+    for (let i = 0; i < 6; i++) m += Math.max(0.5, state.free ? height(x + f.x * i * 11, z + f.z * i * 11) : height(pathX(z - i * 11), z - i * 11)) / 6;
+    let want = Math.max(m + 7.2, Math.max(0, height(x, z)) + 4.6);
+    if (state.free) {                                 // away from the open middle of the valley, climb over the treetops, mills and bridge
+      const off = q => Math.abs(x + f.x * q - pathX(z + f.z * q)), o = Math.max(off(0), off(16)), h = Math.max(height(x + f.x * 14, z + f.z * 14), height(x + f.x * 28, z + f.z * 28));
+      want = Math.max(want, h + 4.6) + 15 * smooth(11, 30, o);
+      for (let k = Math.floor(-z / CELL) - 1, e = k + 2; k <= e; k++) for (const p of places(k)) {
+        if (p.type === "viaduct") want = Math.max(want, lerp(want, DECK + 8, smooth(9, 22, o) * (1 - smooth(35, 75, Math.abs(z - p.z)))));
+        else if (p.type === "windmill" || p.type === "cottage") want = Math.max(want, lerp(want, p.y + (p.type === "windmill" ? 32 : 14), 1 - smooth(14, 45, Math.hypot(x - p.x, z - p.z))));
+      }
+    }
+    camY = camY ? camY + (want - camY) * Math.min(1, dt * (state.free ? 1.5 : 0.9)) : want;
     look.x += (look.tx - look.x) * Math.min(1, dt * 3.2); look.y += (look.ty - look.y) * Math.min(1, dt * 3.2);
-    const t = state.t, sh = state.shake * state.shake, ahead = z - 75;
-    yaw = Math.atan2(pathX(ahead) - pathX(z), 75);
-    cam.position.set(pathX(z) + look.x * 1.6, camY - look.y * 0.8 + Math.sin(t * 0.5) * 0.18, z);
-    cam.rotation.set((W < H ? 0.035 : 0.055) - look.y * 0.075 + (Math.random() - 0.5) * sh * 0.03, state.turn - yaw - look.x * 0.17 + (Math.random() - 0.5) * sh * 0.03, -look.x * 0.012 + Math.sin(t * 0.37) * 0.004 + (Math.random() - 0.5) * sh * 0.02, "YXZ");
+    const t = state.t, sh = state.shake * state.shake;
+    cam.position.set(x - f.z * look.x * 1.6, camY - look.y * 0.8 + Math.sin(t * 0.5) * 0.18, z + f.x * look.x * 1.6);
+    cam.rotation.set((W < H ? 0.035 : 0.055) - look.y * 0.075 + (Math.random() - 0.5) * sh * 0.03, state.turn - state.h - look.x * 0.17 + (Math.random() - 0.5) * sh * 0.03, -look.x * 0.012 - state.rate * 0.07 + Math.sin(t * 0.37) * 0.004 + (Math.random() - 0.5) * sh * 0.02, "YXZ");
     cam.updateMatrixWorld();
   }
 
   let running = false, last = 0, slow = 0, wet = 0;
   function step(dt, all) {
     state.t += dt; state.dt = dt; if (running) state.sceneT += dt;
-    state.s += dt * 11.5;
+    travel(dt);
     U.uTime.value = state.t; U.uWind.value = Math.sin(state.t * 0.5) * 0.5 + Math.sin(state.t * 1.3) * 0.2;
     U.uPulse.value = hooks.music ? hooks.music() : 0; bloom.strength = 0.42 + U.uPulse.value * 0.16;
     state.shake *= Math.exp(-dt * 3.2); state.flare *= Math.exp(-dt * 3.5); state.flash *= Math.exp(-dt * 2.6); U.uFlare.value = state.flare;
     final.uniforms.uFlash.value = clamp(state.flash);
     daylight(); camera(dt);
-    state.jump = all; land.update(state.s, all); if (state.healing > 0) state.healing -= dt; things.update(dt); fx.update(dt); land.trees.update(state.t, cam.position, fx.burning > 0 || state.healing > 0);
+    state.jump = all; land.update(state, all); if (state.healing > 0) state.healing -= dt; things.update(dt); fx.update(dt); land.trees.update(state.t, cam.position, fx.burning > 0 || state.healing > 0 || Math.abs(state.rate) > 0.25 || state.turn !== 0, view);
     sky.position.copy(cam.position);
     // only pay for reflections when there is water in view
     if ((wet -= dt) < 0) {
-      wet = 0.6; let w = false; const z = -state.s;
-      for (let i = 0; i < 26 && !w; i++) for (const d of [-150, -95, -55, -20, 0, 20, 55, 95, 150]) if (height(pathX(z - i * 32) + d, z - i * 32) < 0) { w = true; break; }
+      wet = 0.6; let w = false; const { x, z } = state, f = view;
+      for (let i = 0; i < 26 && !w; i++) for (const d of [-150, -95, -55, -20, 0, 20, 55, 95, 150]) if (height(x + f.x * i * 32 - f.z * d, z + f.z * i * 32 + f.x * d) < 0) { w = true; break; }
       water.visible = w;
     }
-    water.position.set(Math.round(cam.position.x / 50) * 50, 0, Math.round(cam.position.z / 50) * 50 - 1500);
+    water.position.set(Math.round(pathX(state.z) / 50) * 50, 0, Math.round(state.z / 50) * 50);
   }
   function draw() { renderer.info.reset(); composer.render(); }
   function frame(now) {
@@ -132,7 +168,7 @@ export function create(canvas, hooks) {
   }
   addEventListener("resize", () => { resize(); if (!running) draw(); });
   document.addEventListener("visibilitychange", () => { last = performance.now(); });
-  resize(); step(0.016, true); land.trees.update(state.t, cam.position, true); draw();
+  resize(); step(0.016, true); land.trees.update(state.t, cam.position, true, view); draw();
   for (const a of [1.1, 0.6, 0]) { state.turn = a; camera(0.001); draw(); }     // look along the whole turn once, so nothing has to be prepared during it
 
   const ray = new THREE.Raycaster();
@@ -144,6 +180,7 @@ export function create(canvas, hooks) {
     mouse(x, y) { look.tx = clamp(x, -1, 1); look.ty = clamp(y, -1, 1); },
     click(x, y, tool) { ray.setFromCamera(new THREE.Vector2(x / W * 2 - 1, 1 - y / H * 2), cam); things.click(ray.ray, tool || "poke"); },
     turn(a) { state.turn = a; },                        // radians to the left of the way we are travelling
+    steer(v) { state.steer = v; if (v) state.free = true; },    // -1 left, 1 right
     calm() { fx.clear(); },
     info: () => ({ scale, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, trees: land.trees.kinds.map(k => [k.near[0].count, k.far.count]) }),
   };

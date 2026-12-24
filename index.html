@@ -291,10 +291,22 @@
     .arsenal button:active { transform: scale(0.92); }
     .arsenal button.on { background: rgba(255,214,160,0.24); box-shadow: 0 0 0 2px rgba(255,217,168,0.95), 0 0 22px rgba(255,160,90,0.5); }
     .arsenal button[data-tool="life"].on { box-shadow: 0 0 0 2px rgba(160,255,170,0.95), 0 0 22px rgba(90,255,130,0.5); }
+    .arsenal button.steer { display: none; width: 46px; touch-action: none; -webkit-touch-callout: none; }
+    body.in3d .arsenal button.steer { display: grid; place-items: center; }
+    .arsenal .steer svg { width: 26px; height: 26px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; transition: transform 0.2s; }
+    .arsenal .steer.held { background: rgba(255,214,160,0.30); transform: scale(0.94); }
+    .arsenal .steer.held svg { transform: translateX(calc(var(--way) * 4px)); }
+    .arsenal .steer[data-steer="-1"] { --way: -1; } .arsenal .steer[data-steer="1"] { --way: 1; }
     .arsenal button.off { width: 32px; background: none; opacity: .7; }
     .arsenal button.off svg { width: 14px; height: 14px; fill: #fff; }
     .arsenal button.off:hover { opacity: 1; }
-    @media (max-width: 480px) { .arsenal { gap: 4px; padding: 5px; } .arsenal button { width: 47px; height: 50px; } .arsenal img { width: 41px; height: 41px; } .arsenal button.off { width: 26px; } }
+    @media (max-width: 480px) {
+      .arsenal { gap: 3px; padding: 5px; width: min(384px, calc(100vw - 12px)); }
+      .arsenal button, body.in3d .arsenal button.steer { flex: 1 1 0; width: auto; min-width: 0; height: 52px; }
+      body.in3d .arsenal button.steer { flex-grow: 1.15; }
+      .arsenal img { width: 100%; max-width: 41px; height: auto; }
+      .arsenal button.off { flex: 0 0 24px; }
+    }
     .arsenal [data-tip]::after { bottom: calc(100% + 8px); }
 
     /* achievements tab (top right, beside the effects toggle) */
@@ -431,13 +443,15 @@
     <span><b id="achName"></b><small id="achLine"></small></span>
   </div>
 
-  <div class="arsenal" id="arsenal" role="toolbar" aria-label="What a click does">
+  <div class="arsenal" id="arsenal" role="toolbar" aria-label="Weapons and steering">
+    <button class="steer" data-steer="-1" data-tip="turn left" aria-label="Turn left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><kbd>A</kbd></button>
     <button data-tool="poke" class="on" data-tip="poke" aria-label="Poke"><img src="arms/poke.webp" alt="" width="80" height="80" draggable="false"><kbd>1</kbd></button>
     <button data-tool="meteor" data-tip="meteor" aria-label="Meteor"><img src="arms/meteor.webp" alt="" width="80" height="80" draggable="false"><kbd>2</kbd></button>
     <button data-tool="missile" data-tip="missile" aria-label="Missile"><img src="arms/missile.webp" alt="" width="80" height="80" draggable="false"><kbd>3</kbd></button>
     <button data-tool="bomb" data-tip="bomb" aria-label="Bomb"><img src="arms/bomb.webp" alt="" width="80" height="80" draggable="false"><kbd>4</kbd></button>
     <button data-tool="life" data-tip="life bomb" aria-label="Life bomb"><img src="arms/life.webp" alt="" width="80" height="80" draggable="false"><kbd>5</kbd></button>
     <button data-tool="nuke" data-tip="the big one" aria-label="The big one"><img src="arms/nuke.webp" alt="" width="80" height="80" draggable="false"><kbd>6</kbd></button>
+    <button class="steer" data-steer="1" data-tip="turn right" aria-label="Turn right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg><kbd>D</kbd></button>
     <button id="arsenalOff" class="off" data-tip="put away" aria-label="Put the arsenal away"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg></button>
   </div>
 
@@ -767,14 +781,17 @@
     // the arsenal stays hidden until someone has clicked the landscape 15 times, which also turns it 3D; the x on the dock undoes both
     let armed = false, sceneClicks = 0;
     const touchUI = matchMedia("(hover: none)").matches;
+    const note = (name, line) => {               // a quick note in the toast spot
+      const el = document.getElementById("ach");
+      document.getElementById("achName").textContent = name; document.getElementById("achLine").textContent = line;
+      el.classList.add("show"); clearTimeout(note.t); note.t = setTimeout(() => el.classList.remove("show"), 2600);
+    };
     const setArmed = on => {
       armed = on; document.body.classList.toggle("armed", on);
       if (!on) pickTool("poke");
       if (typeof renderAch === "function") renderAch();
-      const el = document.getElementById("ach");             // a quick note in the toast spot
-      document.getElementById("achName").textContent = on ? "Arsenal unlocked" : "Arsenal put away";
-      document.getElementById("achLine").textContent = on ? (touchUI ? "Tap a weapon below to change what a tap does." : "Pick a weapon below, or press 1 to 6.") : (touchUI ? "Keep tapping" : "Keep clicking") + " the landscape to bring it back.";
-      el.classList.add("show"); clearTimeout(setArmed.t); setArmed.t = setTimeout(() => el.classList.remove("show"), 2600);
+      if (on) note("Arsenal unlocked", touchUI ? "Tap a weapon below to change what a tap does." : "Pick a weapon below, or press 1 to 6.");
+      else note("Arsenal put away", (touchUI ? "Keep tapping" : "Keep clicking") + " the landscape to bring it back.");
     };
     const pickTool = name => {
       tool = name;
@@ -941,6 +958,7 @@
       if (turning || to3d === (scene !== flat)) return;
       turning = true;
       try { if (to3d) await buildWorld(); } catch (e) { console.warn("3D landscape unavailable, staying with the flat one", e); turning = false; return; }
+      document.body.classList.toggle("in3d", to3d); letGo();
       const from = scene, to = to3d ? world : flat;
       if (to3d) world.state.sceneT = flat.sceneT; else flat.sceneT = world.state.sceneT;
       pose(to3d ? 0 : 1); stage.classList.add("turning"); to.start();
@@ -956,7 +974,30 @@
       from.stop(); scene = to;
       stage.classList.toggle("in3d", to3d); stage.classList.remove("turning");
       turning = false;
+      if (to3d) { steer(); note("Go where you like", touchUI ? "Hold the arrows below to steer." : "Steer with the arrows, or A and D."); }
     }
+    // steering, in 3D only: hold an arrow on the dock, A or D, or the left and right arrow keys
+    const held = new Map();                      // what is being held down, and which way it steers
+    const steer = () => {
+      const way = Math.sign([...held.values()].reduce((a, b) => a + b, 0));
+      document.querySelectorAll("[data-steer]").forEach(b => b.classList.toggle("held", way === +b.dataset.steer));
+      if (world) world.steer(scene === world && !turning ? way : 0);
+    };
+    const hold = (what, way) => { held.set(what, way); steer(); }, drop = what => { if (held.delete(what)) steer(); }, letGo = () => { held.clear(); steer(); };
+    document.querySelectorAll("[data-steer]").forEach(b => {
+      b.addEventListener("pointerdown", e => { if (e.button) return; b.setPointerCapture(e.pointerId); hold(e.pointerId, +b.dataset.steer); });
+      for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(n, e => drop(e.pointerId));
+      b.addEventListener("contextmenu", e => e.preventDefault());
+      b.addEventListener("click", e => { if (e.detail) return; hold("nudge", +b.dataset.steer); clearTimeout(letGo.t); letGo.t = setTimeout(() => drop("nudge"), 450); });   // Enter or Space on the button
+    });
+    const WAYS = { a: -1, arrowleft: -1, d: 1, arrowright: 1 };
+    addEventListener("keydown", e => {
+      const k = e.key.toLowerCase(), way = WAYS[k];
+      if (!way || scene === flat || reduced || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.("input")) return;
+      e.preventDefault(); if (!e.repeat) hold(k, way);
+    });
+    addEventListener("keyup", e => drop(e.key.toLowerCase()));
+    addEventListener("blur", letGo); document.addEventListener("visibilitychange", letGo);
     onFxOff = () => scene.calm();
     addEventListener("pointermove", e => { if (e.pointerType === "mouse" && !reduced) scene.mouse(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1); });
     addEventListener("pointerdown", e => {

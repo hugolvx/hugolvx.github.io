@@ -233,7 +233,7 @@ export class Things {
     const g = new THREE.Group(); g.position.set(x, y, z);
     if (!skip) { const m = new THREE.Mesh(once("pole", () => { const c = new THREE.CylinderGeometry(0.11, 0.17, T + 6, 8); c.translate(0, T / 2 - 3, 0); const ins = [-1.1, 1.1].map(q => { const s = new THREE.CylinderGeometry(0.07, 0.09, 0.3, 8); s.translate(q, T - 0.42, 0); return s; }); const br = [-1, 1].map(s => { const b = box(0.07, 1.0, 0.07); b.rotateZ(s * 0.85); b.translate(s * 0.42, T - 1.0, 0); return b; }); return merge([c, box(2.6, 0.15, 0.15, 0, T - 0.62, 0), ...ins, ...br]); }), M.wood); m.castShadow = true; m.rotation.y = Math.atan2(pathX(z - 10) - pathX(z + 10), 20) * -1; g.add(m); }
     this.scene.add(g); const o = { i, x, y, z, T, g, skip, wires: [] }; this.poles.set(i, o);
-    const b = this.poles.get(i - 1); if (b && !b.skip && !skip) this.wire(b, o);
+    const b = this.poles.get(i - 1), a = this.poles.get(i + 1); if (b && !b.skip && !skip) this.wire(b, o); if (a && !a.skip && !skip) this.wire(o, a);
     return o;
   }
   ends(o, d) { return V3(d * 1.1, o.T - 0.26, 0).applyQuaternion(o.g.quaternion).add(o.g.position); }
@@ -249,8 +249,8 @@ export class Things {
   fell(o, dx, dz) { if (o.t0 || o.skip) return; o.t0 = this.S.t; o.dx = dx; o.dz = dz; this.ach("power"); const p = V3(o.x, o.y + o.T, o.z); this.S.fx.sparks(p, 40, 11, 0.09, [1, 0.8, 0.45]); this.S.fx.light(p, 12, [9, 7, 4], 0.5); this.rewire(o); }
   rewire(o) { const b = this.poles.get(o.i + 1), a = this.poles.get(o.i - 1); if (b && !b.skip && !o.skip) this.wire(o, b); if (a && !a.skip && !o.skip) this.wire(a, o); }
   runPoles(dt) {
-    const S = this.S, i0 = Math.floor(S.s / 46) - 1, i1 = i0 + 13;
-    for (const [i, o] of this.poles) if (i < i0) { this.scene.remove(o.g); for (const w of o.wires) { this.scene.remove(w); w.geometry.dispose(); } this.poles.delete(i); }
+    const S = this.S, m = Math.floor(S.s / 46), i0 = m - 1 - Math.round(11 * S.behind), i1 = m + 1 + Math.round(11 * S.ahead), clear = o => { for (const w of o.wires) { this.scene.remove(w); w.geometry.dispose(); } o.wires = []; };
+    for (const [i, o] of this.poles) if (i < i0 - 2 || i > i1 + 2) { this.scene.remove(o.g); clear(o); const b = this.poles.get(i - 1); if (b) clear(b); this.poles.delete(i); }
     for (let i = i0; i <= i1; i++) if (!this.poles.has(i)) this.pole(i);
     for (const o of this.poles.values()) {
       if (o.t0 && !o.flat) { const u = clamp((S.t - o.t0) / 1.1), a = u * u * 1.5; o.g.quaternion.setFromAxisAngle(V3(o.dz, 0, -o.dx).normalize(), a); if (u >= 1) { o.flat = 1; S.fx.dust(V3(o.x + o.dx * o.T, height(o.x + o.dx * o.T, o.z + o.dz * o.T) + 0.4, o.z + o.dz * o.T), 1); } }
@@ -260,19 +260,19 @@ export class Things {
 
   /* ---------- visitors ---------- */
   visit(dt) {
-    const S = this.S, T = S.sceneT, n = S.n, N = this.next, z0 = -S.s, fx = S.fx, add = o => { this.vis.push(o); if (o.g) this.scene.add(o.g); return o; };
+    const S = this.S, T = S.sceneT, n = S.n, N = this.next, f = S.f, fx = S.fx, add = o => { this.vis.push(o); if (o.g) this.scene.add(o.g); return o; };
     if (T > N.balloon && !this.vis.some(v => v.kind === "balloon")) {
       N.balloon = T + 34 + R() * 25; const g = new THREE.Group(), pts = []; for (let i = 0; i <= 22; i++) { const u = i / 22; pts.push(new THREE.Vector2(Math.max(0.01, i < 13 ? lerp(1.1, 6.4, Math.sin(u / 0.59 * 1.5708) ** 0.9) : 6.4 * Math.sqrt(Math.max(0, 1 - ((u - 0.59) / 0.41) ** 2))), u * 15)); }
       const hue = R() < 0.5, bal = new THREE.Mesh(new THREE.LatheGeometry(pts, 48), new THREE.MeshLambertMaterial({ map: canvasTex(512, 64, (c, w, h) => { const C = hue ? ["#d1442e", "#f0b23c", "#f3e3c3"] : ["#2d5fa8", "#e9e2d0", "#d9553c"]; for (let i = 0; i < 16; i++) { c.fillStyle = C[i % 2 ? 1 : 0]; c.fillRect(i * 32, 0, 33, h); } c.fillStyle = C[2]; c.fillRect(0, 26, w, 9); }), side: THREE.DoubleSide }));
       lit(bal.material, { oneSided: true, fEmit: "totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0,.55,.24) * uN * .55;" }); bal.position.y = 4.4;
       const bas = new THREE.Mesh(merge([box(1.9, 1.3, 1.9, 0, 0.65, 0), box(2.1, 0.18, 2.1, 0, 1.35, 0), ...[-1, 1].flatMap(a => [-1, 1].map(b => box(0.05, 3.4, 0.05, a * 0.9, 3, b * 0.9)))]), M.wood); g.add(bal, bas, lamps([[0, 4.6, 0, 7, 0.7, 3, 1.4, 0.4]]));
-      const z = z0 - 330, side = R() < 0.5 ? -1 : 1; g.position.set(pathX(z) + side * (30 + R() * 40), 52 + R() * 14, z); g.scale.setScalar(1.25);
-      add({ kind: "balloon", g, r: 9, off: V3(0, 13, 0), v: V3(-side * 0.7, 0, 1.2), up(o) { if (o.pop) { o.vy = (o.vy || 0) - 9 * dt; bal.scale.x = bal.scale.z = Math.max(0.12, bal.scale.x - dt * 1.6); g.rotation.z += dt * 0.25; g.position.y += o.vy * dt; const h = height(g.position.x, g.position.z); if (g.position.y < h) { fx.dust(V3(g.position.x, h, g.position.z), 3); fx.sparks(g.position, 20, 9); o.dead = 1; } } else { g.position.addScaledVector(o.v, dt); g.position.y += Math.sin(S.t * 0.6) * dt * 0.8; g.rotation.y += dt * 0.05; } },
+      const side = R() < 0.5 ? -1 : 1, at = S.front(330, side * (30 + R() * 40)); g.position.set(at.x, 52 + R() * 14, at.z); g.scale.setScalar(1.25);
+      add({ kind: "balloon", g, r: 9, off: V3(0, 13, 0), v: V3(f.z * side * 0.7 - f.x * 1.2, 0, -f.x * side * 0.7 - f.z * 1.2), up(o) { if (o.pop) { o.vy = (o.vy || 0) - 9 * dt; bal.scale.x = bal.scale.z = Math.max(0.12, bal.scale.x - dt * 1.6); g.rotation.z += dt * 0.25; g.position.y += o.vy * dt; const h = height(g.position.x, g.position.z); if (g.position.y < h) { fx.dust(V3(g.position.x, h, g.position.z), 3); fx.sparks(g.position, 20, 9); o.dead = 1; } } else { g.position.addScaledVector(o.v, dt); g.position.y += Math.sin(S.t * 0.6) * dt * 0.8; g.rotation.y += dt * 0.05; } },
         hit: o => { if (o.pop) return; o.pop = 1; this.ach("balloon"); const p = g.position.clone().add(V3(0, 13, 0)); fx.explode(p, 1.6, true); fx.rubble(p, 14, 0.8, 1.6); } });
     }
     if (T > N.deer) {
-      N.deer = T + 13 + R() * 12; const m = deerModel(), side = R() < 0.5 ? -1 : 1, zz = z0 - 150 - R() * 50;
-      for (let i = 0; i < 3; i++) { const z = zz - i * 5 - R() * 4, x = pathX(z) + side * (15 + R() * 16); if (height(x, z) < 1) continue;
+      N.deer = T + 13 + R() * 12; const m = deerModel(), side = R() < 0.5 ? -1 : 1, far = 150 + R() * 50;
+      for (let i = 0; i < 3; i++) { const { x, z } = S.front(far + i * 5 + R() * 4, side * (15 + R() * 16)); if (height(x, z) < 1) continue;
         const g = new THREE.Group(), b = new THREE.Mesh(m.body, M.hide), h = new THREE.Mesh(m.horn, M.cloth); b.castShadow = true; g.add(b); if (i !== 1) g.add(h); const legs = [[0.42, 0.13], [0.42, -0.13], [-0.46, 0.13], [-0.46, -0.13]].map(([a, c]) => { const l = new THREE.Mesh(m.leg, M.hide); l.position.set(a, 1.12, c); g.add(l); return l; });
         g.position.set(x, height(x, z), z); g.rotation.y = R() * 6.28; g.scale.setScalar(1.45);
         add({ kind: "deer", g, r: 2.2, off: V3(0, 1.8, 0), up(o) {
@@ -281,7 +281,7 @@ export class Things {
           hit: () => { this.ach("deer"); this.spook(g.position, 60); } }); }
     }
     if (n > 0.35 && T > N.lanterns) {
-      N.lanterns = T + 9 + R() * 8; const z = z0 - 90 - R() * 60, x = pathX(z) + (R() - 0.5) * 90, geo = once("lantern", () => { const c = new THREE.CylinderGeometry(0.62, 0.42, 1.3, 10, 1); return c; });
+      N.lanterns = T + 9 + R() * 8; const { x, z } = S.front(90 + R() * 60, (R() - 0.5) * 90), geo = once("lantern", () => { const c = new THREE.CylinderGeometry(0.62, 0.42, 1.3, 10, 1); return c; });
       const mat = once("lanternM", () => new THREE.ShaderMaterial({ uniforms: U, vertexShader: "varying vec2 vUv; varying vec3 vWP; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position,1.); vWP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }", fragmentShader: "varying vec2 vUv; varying vec3 vWP;\n" + GLSL + "void main(){ gl_FragColor = vec4(applyFog(mix(vec3(4.2,1.7,.42), vec3(1.1,.30,.07), pow(vUv.y, .8)) * (.9 + .1 * sin(uTime * 9. + vWP.x)), vWP), 1.); }" }));
       for (let i = 0, k = 3 + R() * 5 | 0; i < k; i++) { const lx = x + (R() - 0.5) * 34, lz = z - R() * 30, g = new THREE.Group(); g.add(new THREE.Mesh(geo, mat), lamps([[0, 0, 0, 5.5, 1, 1.5, 0.62, 0.18]])); g.position.set(lx, Math.max(0, height(lx, lz)) + 1.5 + R() * 5, lz); const sp = 1.7 + R() * 1.5, ph = R() * 6;
         add({ kind: "lantern", g, r: 1.3, off: V3(), up() { g.position.y += sp * dt; g.position.x += Math.sin(S.t * 0.6 + ph) * dt * 0.7 + 0.35 * dt; }, hit: o => { this.ach("lantern"); fx.sparks(g.position, 30, 7, 0.10); fx.light(g.position, 6, [9, 4, 1], 0.5); fx.flame(g.position.x, g.position.y, g.position.z, 1.4); o.dead = 1; } }); }
@@ -292,22 +292,22 @@ export class Things {
       const ring = lamps(Array.from({ length: 12 }, (_, i) => [Math.cos(i / 12 * 6.283) * 4.7, -0.1, Math.sin(i / 12 * 6.283) * 4.7, 3, 1, ...(i % 3 === 0 ? [2.4, 0.6, 0.3] : i % 3 === 1 ? [0.4, 2.2, 0.8] : [0.5, 1, 2.6])]));
       const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 9, 1, 32, 1, true), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0 } }, vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }", fragmentShader: "uniform float k; varying vec2 vUv; void main(){ gl_FragColor = vec4(vec3(.35,1.5,1.1) * k * (.15 + .85 * vUv.y), 1.); }" })); beam.layers.set(1);
       g.add(new THREE.Mesh(hull, M.metal), dome, ring, beam); g.scale.setScalar(1.3); const side = R() < 0.5 ? -1 : 1; let q = 0; const lane = side * (34 + R() * 26);
-      add({ kind: "ufo", g, r: 7, off: V3(), t: 0, up: o => { o.t += dt; const z = z0 - 135, ground = Math.max(0, height(g.position.x, g.position.z)); if (o.flee) { o.flee += dt * 90; g.position.x += lane * 0.03 * o.flee * dt * 8; g.position.y += o.flee * dt * 1.6; } else { q = Math.min(1, o.t / 5); const e = 1 - (1 - q) ** 3; g.position.set(pathX(z) + lane * (4 - 3 * e) + Math.sin(S.t * 0.7) * 8, 40 + 60 * (1 - e) + Math.sin(S.t * 1.1) * 2.5, z + Math.cos(S.t * 0.5) * 8); }
+      add({ kind: "ufo", g, r: 7, off: V3(), t: 0, up: o => { o.t += dt; const ground = Math.max(0, height(g.position.x, g.position.z)); if (o.flee) { o.flee += dt * 90; g.position.x += lane * 0.03 * o.flee * dt * 8; g.position.y += o.flee * dt * 1.6; } else { q = Math.min(1, o.t / 5); const e = 1 - (1 - q) ** 3; const at = S.front(135, lane * (4 - 3 * e)); o.at ??= at; const k = Math.min(1, dt * 3); o.at.x += (at.x - o.at.x) * k; o.at.z += (at.z - o.at.z) * k; g.position.set(o.at.x + Math.sin(S.t * 0.7) * 8, 40 + 60 * (1 - e) + Math.sin(S.t * 1.1) * 2.5, o.at.z + Math.cos(S.t * 0.5) * 8); }
         ring.rotation.y = S.t * 1.6; g.rotation.z = Math.sin(S.t * 0.9) * 0.1; const L = g.position.y - ground; beam.scale.y = L / 1.3; beam.position.y = -L / 2.6 - 0.8; beam.material.uniforms.k.value = o.zap ? Math.max(0, 1 - (S.t - o.zap)) : 0.045; if (o.zap && S.t - o.zap > 0.9 && !o.flee) o.flee = 1; if (o.t > 24 && !o.flee) o.flee = 1; if (g.position.y > 900) o.dead = 1; },
         hit: o => { if (o.zap) return; o.zap = S.t; this.ach("ufo"); const p = V3(g.position.x, 0, g.position.z); p.y = Math.max(0, height(p.x, p.z)); fx.later.push([0.35, () => { fx.burst(p, 1.7); this.blast(p, 10); }]); } });
     }
     if (n > 0.6 && T > N.bats) { N.bats = T + 15 + R() * 12; this.flock("bats", 11); }
     if (T > N.birds) { N.birds = T + 13 + R() * 9; if (n < 0.6) this.flock("birds", 9); }
-    if (T > N.star) { N.star = T + 5 + R() * 9; if (n > 0.5) { const a = (R() - 0.5) * 1.5, e = 0.3 + R() * 0.35, D = 3000, p = V3(Math.sin(a) * D * Math.cos(e), Math.sin(e) * D, -Math.cos(a) * D * Math.cos(e)).add(S.cam.position), v = V3((R() < 0.5 ? -1 : 1) * 1500, -520, 0); for (let i = 0; i < 22; i++) fx.add(2, p.x - v.x * i * 0.012, p.y - v.y * i * 0.012, p.z, { vx: v.x, vy: v.y, life: 0.9, s0: 13 * (1 - i / 24), s1: 2, r: 0.9, g: 0.95, b: 1.2, a: 1 - i / 23 }); } }
-    this.vis = this.vis.filter(o => { o.up(o); if (o.dead || o.g.position.z > z0 + 25 || o.g.position.y > 1000) { this.scene.remove(o.g); if (o.kind === "balloon" && !o.pop && !o.dead) N.balloon = Math.min(N.balloon, T + 20); return false; } return true; });
+    if (T > N.star) { N.star = T + 5 + R() * 9; if (n > 0.5) { const a = (R() - 0.5) * 1.5, e = 0.3 + R() * 0.35, D = 3000, b = a + S.h, sp = (R() < 0.5 ? -1 : 1) * 1500, p = V3(Math.sin(b) * D * Math.cos(e), Math.sin(e) * D, -Math.cos(b) * D * Math.cos(e)).add(S.cam.position), v = V3(-f.z * sp, -520, f.x * sp); for (let i = 0; i < 22; i++) fx.add(2, p.x - v.x * i * 0.012, p.y - v.y * i * 0.012, p.z - v.z * i * 0.012, { vx: v.x, vy: v.y, vz: v.z, life: 0.9, s0: 13 * (1 - i / 24), s1: 2, r: 0.9, g: 0.95, b: 1.2, a: 1 - i / 23 }); } }
+    this.vis = this.vis.filter(o => { o.up(o); if (o.dead || S.passed(o.g.position.x, o.g.position.z, 25, 90) || o.g.position.y > 1000) { this.scene.remove(o.g); if (o.kind === "balloon" && !o.pop && !o.dead) N.balloon = Math.min(N.balloon, T + 20); return false; } return true; });
   }
   spook(p, r) { for (const o of this.vis) if (o.kind === "deer" && !o.run && flat(o.g.position, p) < r) { o.run = 1; const away = Math.sign(o.g.position.x - pathX(o.g.position.z)); o.a = away > 0 ? 0.7 + R() * 0.3 : Math.PI - 0.7 - R() * 0.3; } }
-  flock(kind, n) { const z = -this.S.s - (kind === "bats" ? 70 : 200), d = R() < 0.5 ? -1 : 1, y = kind === "bats" ? 20 : 48; this.flocks.push({ kind, d, t: 0, b: Array.from({ length: n }, (_, i) => ({ p: V3(pathX(z) - d * (kind === "bats" ? 60 : 150) - d * Math.abs(i - n / 2) * 3.4 - R() * 3, y + R() * 6 + (kind === "bats" ? R() * 8 : 0), z + (i - n / 2) * 4), v: V3(d * (kind === "bats" ? 13 : 12), 0, 2), ph: R() * 6 })) }); }
+  flock(kind, n) { const S = this.S, f = S.f, far = kind === "bats" ? 70 : 200, sp = kind === "bats" ? 13 : 12, d = R() < 0.5 ? -1 : 1, y = kind === "bats" ? 20 : 48; this.flocks.push({ kind, d, t: 0, b: Array.from({ length: n }, (_, i) => { const at = S.front(far + (i - n / 2) * 4, -d * ((kind === "bats" ? 60 : 150) + Math.abs(i - n / 2) * 3.4 + R() * 3)), v = V3(-f.z * d * sp - f.x * 2, 0, f.x * d * sp - f.z * 2); return { p: V3(at.x, y + R() * 6 + (kind === "bats" ? R() * 8 : 0), at.z), v, z0: v.z, ph: R() * 6 }; }) }); }
   runFlocks(dt) {
     const m = new THREE.Matrix4(), w = new THREE.Matrix4(), t = this.S.t; let n = 0;
-    this.flocks = this.flocks.filter(f => (f.t += dt) < 26 && f.b[0].p.z < -this.S.s + 30);
+    this.flocks = this.flocks.filter(f => (f.t += dt) < 26 && !this.S.passed(f.b[0].p.x, f.b[0].p.z, 30, 60));
     for (const f of this.flocks) for (const b of f.b) {
-      const bat = f.kind === "bats"; if (bat && !f.scared) { b.v.y = Math.sin(t * 3 + b.ph) * 5; b.v.z = Math.cos(t * 2.3 + b.ph) * 4; } else if (!f.scared) b.v.y = Math.sin(t + b.ph) * 0.6;
+      const bat = f.kind === "bats"; if (bat && !f.scared) { b.v.y = Math.sin(t * 3 + b.ph) * 5; b.v.z = b.z0 + Math.cos(t * 2.3 + b.ph) * 4; } else if (!f.scared) b.v.y = Math.sin(t + b.ph) * 0.6;
       b.p.addScaledVector(b.v, dt); const s = bat ? 0.85 : 1.15, fl = Math.sin(t * (f.scared ? 24 : bat ? 19 : 8) + b.ph) * 0.75 + 0.15, yaw = Math.atan2(-b.v.x, -b.v.z);
       for (const q of [1, -1]) { if (n >= 120) break; m.makeRotationY(yaw).setPosition(b.p); w.makeRotationZ(fl * q).multiply(new THREE.Matrix4().makeScale(s * q, s, s)); this.wings.setMatrixAt(n++, m.multiply(w)); }
     }
@@ -316,7 +316,7 @@ export class Things {
   runFlies(dt) {
     const S = this.S, c = S.cam.position, P = this.flyMesh.geometry.attributes.position, L = this.flyMesh.geometry.attributes.lamp, t = S.t;
     this.flies.forEach((f, i) => {
-      if (f.wx === null || f.wz > c.z - 3) { f.wz = c.z - 12 - R() * 62; f.wx = pathX(f.wz) + (R() - 0.5) * 48; f.oy = 0; }
+      if (f.wx === null || S.passed(f.wx, f.wz, -3, 0) || Math.hypot(f.wx - c.x, f.wz - c.z) > 95) { const at = S.front(12 + R() * 62, (R() - 0.5) * 48); f.wx = at.x; f.wz = at.z; f.oy = 0; }
       f.a += (R() - 0.5) * 5 * dt; f.wx += (Math.cos(f.a) * 0.7 + f.vx) * dt; f.wz += (Math.sin(f.a) * 0.7 + f.vz) * dt; f.oy += (f.vy - f.oy * 0.4) * dt; const k = Math.exp(-dt * 1.8); f.vx *= k; f.vy *= k; f.vz *= k; f.flash *= Math.exp(-dt * 2.5);
       const y = f.gy = Math.max(0, height(f.wx, f.wz)) + f.y + f.oy + Math.sin(t + f.p) * 0.3; P.setXYZ(i, f.wx, y, f.wz);
       const gl = Math.max(0.5 + 0.5 * Math.sin(t * 2.2 + f.p), f.flash); L.setX(i, 0.2 + gl * 0.2 + f.flash * 0.6 + U.uPulse.value * 0.14); L.setZ(i, 0.15 + gl + f.flash * 1.5 + U.uPulse.value * 0.7);
@@ -325,10 +325,10 @@ export class Things {
   }
 
   update(dt) {
-    const S = this.S, k0 = Math.floor((S.s - 60) / CELL), k1 = Math.floor((S.s + 1500) / CELL); lampMat.uniforms.uPx.value = this.px || 800;
-    for (const [id, o] of this.objs) if (o.p.z > -S.s + (o.p.type === "city" ? 260 : 60)) { this.drop(o); this.objs.delete(id); }
+    const S = this.S, back = Math.max(60, 1500 * S.behind), fore = Math.max(60, 1500 * S.ahead), k0 = Math.floor((S.s - back) / CELL), k1 = Math.floor((S.s + fore) / CELL); lampMat.uniforms.uPx.value = this.px || 800;
+    for (const [id, o] of this.objs) if (-o.p.z < S.s - back - (o.p.type === "city" ? 260 : 60) || -o.p.z > S.s + fore + 700) { this.drop(o); this.objs.delete(id); }
     let left = S.s < 1 || dt === 0 || S.jump ? 99 : 1;
-    for (let k = Math.max(0, k0 - 1); k <= k1 && left; k++) for (const p of places(k)) if (left && p.type !== "lake" && !this.objs.has(p.id) && p.z < -S.s + (p.type === "city" ? 200 : 20)) { this.objs.set(p.id, this.make(p)); left--; }
+    for (let k = k0 - 1; k <= k1 && left; k++) for (const p of places(k)) if (left && p.type !== "lake" && !this.objs.has(p.id) && -p.z > S.s - back - (p.type === "city" ? 200 : 20)) { this.objs.set(p.id, this.make(p)); left--; }
     let c = 0; for (const o of this.objs.values()) { o.up(dt); if (o.town && c < 3) U.uTown.value[c++].set(o.town.x, o.town.z, o.town.r, 1); } while (c < 3) U.uTown.value[c++].set(0, 0, 0, 0);
     this.runPoles(dt); this.visit(dt); this.runFlocks(dt); this.runFlies(dt);
   }
