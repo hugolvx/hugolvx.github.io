@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>@hugolv</title>
-  <meta name="claude:search" content="A personal landing page set in an animated dusk landscape that drifts past and cycles into a starry night with northern lights. Nearly everything in the scene reacts to clicks, with fires, eruptions and secret achievements. It features the Unmarked football puzzle, with the Hunch trivia game in a dropdown.">
+  <meta name="claude:search" content="A personal landing page set in a 3D valley that you travel forwards through, from sunset into a starry night with northern lights. Nearly everything in the scene reacts to clicks, with fires, eruptions and secret achievements. It features the Unmarked football puzzle and Periodic, with Hunch and the teammate web under more games.">
   <meta name="description" content="Hugo LV · London">
   <meta name="theme-color" content="#ffffff">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://hugolv.tech/">
   <meta property="og:title" content="Hugo LV">
-  <meta property="og:description" content="London. A dusk landscape that drifts past, and everything in it reacts when you click.">
+  <meta property="og:description" content="London. Travel through a 3D valley at dusk. Everything in it reacts when you click.">
   <meta property="og:image" content="https://hugolv.tech/og.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -31,10 +31,10 @@
     }
     @media (pointer: fine) { body, a, button, input { cursor: none; } }
 
-    /* background: real video if bg.mp4 exists, otherwise the animated landscape */
-    #scene, #bgvid { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; }
-    #bgvid { object-fit: cover; opacity: 0; transition: opacity 1.2s; }
-    #bgvid.ready { opacity: 1; }
+    /* the 3D landscape (world.js). The picture is a stand-in while it loads, and on devices without 3D */
+    body { background: #14122a url(still.jpg) center / cover no-repeat; }
+    #scene { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; opacity: 0; transition: opacity 0.8s; touch-action: manipulation; }
+    body.world #scene { opacity: 1; }
     .shade { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 35%, rgba(0,0,0,0.35) 100%); }
 
     /* music icon (top left) */
@@ -103,6 +103,9 @@
     .fxbtn[data-tip]::after { bottom: auto; top: calc(100% + 6px); left: auto; right: 0; transform: translateY(-3px); }
     .fxbtn[data-tip]:hover::after { transform: none; }
 
+    .music, .fxbtn, .achbtn { background: rgba(20, 14, 40, 0.42); -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.13), inset 0 1px 0 rgba(255,255,255,0.22); }
+    .achpanel, .ach { background: rgba(20, 14, 40, 0.62) !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.13); }
+
     /* entry screen */
     #enter {
       position: fixed; inset: 0; z-index: 50;
@@ -129,156 +132,146 @@
     .music { opacity: 0; transition: opacity 0.8s 0.6s; }
     body.entered .music { opacity: 1; }
 
-    /* profile */
+    /* profile. --px/--py: where the mouse is, -1 to 1. --hot: how much an explosion is lighting the page, 0 to 1 */
     main {
-      position: relative; z-index: 2;
-      height: 100%;
-      display: flex; align-items: center; justify-content: center;
-      padding: 1rem;
-      overflow-x: clip;                           /* keep the shade below from widening the page on phones */
+      position: relative; z-index: 2; height: 100%; overflow: hidden auto; scrollbar-width: none;
+      display: grid; place-items: center; padding: 74px 16px 84px; perspective: 1100px;
     }
+    body.armed main { padding-bottom: 104px !important; }
+    main::-webkit-scrollbar { display: none; }
     .profile {
-      position: relative;
-      width: min(420px, 100%);
+      position: relative; width: min(680px, 100%);
       display: flex; flex-direction: column; align-items: center;
-      opacity: 0; transform: scale(0.97);
+      transform: translate3d(calc(var(--px, 0) * -9px), calc(var(--py, 0) * -6px), 0) rotateY(calc(var(--px, 0) * 2.6deg)) rotateX(calc(var(--py, 0) * -2deg));
     }
-    body.entered .profile { animation: show 1s ease forwards 0.35s; }
-    .profile::before {                            /* a soft pool of shade so the text reads over smoke and sunsets */
-      content: ""; position: absolute; inset: -60px -90px; z-index: -1; pointer-events: none;
-      background: radial-gradient(closest-side, rgba(12,8,24,0.38), rgba(12,8,24,0.16) 55%, rgba(12,8,24,0));
-    }
-    @keyframes show { to { opacity: 1; transform: none; } }
+    .name, .facts, .card, .morebtn { opacity: 0; }
+    body.entered :is(.name, .facts, .card, .morebtn) { animation: rise 0.9s cubic-bezier(.16,1.1,.3,1) forwards; }
+    body.entered .facts { animation-delay: 0.12s; }
+    body.entered .card { animation-delay: 0.22s; }
+    body.entered .card + .card { animation-delay: 0.32s; }
+    body.entered .morebtn { animation-delay: 0.44s; }
+    @keyframes rise { from { opacity: 0; translate: 0 34px; } to { opacity: 1; translate: 0 0; } }
 
-    .name h1 {
-      font-size: 34px; font-weight: 700; letter-spacing: 0.01em;
-      white-space: nowrap;
-    }
+    .name h1 { font-size: clamp(58px, 11.5vw, 104px); font-weight: 900; line-height: 1; letter-spacing: -0.045em; white-space: nowrap; transform: translate(calc(var(--px, 0) * -7px), calc(var(--py, 0) * -5px)); filter: drop-shadow(0 4px 18px rgba(16,8,34,0.42)); }
     .name .ch {
-      display: inline-block;
-      text-shadow: 0 0 6px rgba(255,255,255,0.55);
-      animation: bob 3.6s ease-in-out infinite, sunlight 5s ease-in-out infinite;
-      transition: transform 0.35s cubic-bezier(.2,1.8,.4,1);
+      display: inline-block; position: relative; color: #fff; will-change: transform;
+      transform: translateY(calc(var(--near, 0) * -14px)) scale(calc(1 + var(--near, 0) * 0.10));
+      text-shadow: 0 0 calc(var(--near, 0) * 34px) rgba(255,190,110, calc(var(--near, 0) * 0.95)), 0 0 calc(var(--hot, 0) * 46px) rgba(255,130,50, var(--hot, 0));
+      color: color-mix(in srgb, #fff, #ffd9a0 calc((var(--near, 0) + var(--hot, 0) * 0.8) * 100%));
+      animation: bob 5s ease-in-out infinite;
     }
-    .name .sp { display: inline-block; width: 0.28em; }
-    @keyframes bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
-    @keyframes sunlight {
-      0%, 22%, 100% { color: #fff; text-shadow: 0 0 6px rgba(255,255,255,0.55); }
-      9% { color: #ffe6c7; text-shadow: 0 0 10px rgba(255,200,140,0.95), 0 0 26px rgba(255,140,110,0.7); }
-    }
-    .name .ch:hover { transform: translateY(-7px) rotate(-6deg) scale(1.12); }
+    .name .sp { display: inline-block; width: 0.24em; }
+    @keyframes bob { 50% { translate: 0 -3px; } }
 
-    .loc {
-      margin-top: 4px;
-      display: inline-flex; align-items: center; gap: 4px;
-      font-size: 15px; font-weight: 500;
-      color: rgba(255,255,255,0.88);
-      text-shadow: 0 1px 8px rgba(20,10,30,0.5);
+    /* glass: one material for every pill, card and button */
+    .pill, .card {
+      background: rgba(20, 14, 40, 0.42); color: #fff;
+      -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.13), inset 0 1px 0 rgba(255,255,255,0.22), 0 10px 30px rgba(8,4,22,0.30), 0 0 calc(var(--hot, 0) * 60px) rgba(255,130,50, calc(var(--hot, 0) * 0.55));
     }
-    .loc svg { width: 14px; height: 14px; fill: rgba(255,255,255,0.85); }
+    .facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; border-radius: 18px;
+      font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1; text-decoration: none; border: 0;
+      transition: background 0.2s, transform 0.35s cubic-bezier(.2,1.8,.4,1);
+    }
+    .pill svg { width: 16px; height: 16px; fill: #fff; flex-shrink: 0; }
+    a.pill:hover, .morebtn:hover { background: rgba(255,255,255,0.22); transform: translateY(-2px); }
+    .pill:active { transform: scale(0.94); }
 
     [data-tip] { position: relative; }
     [data-tip]::after {
       content: attr(data-tip);
       position: absolute; left: 50%; bottom: calc(100% + 6px);
       transform: translate(-50%, 3px);
-      background: rgba(60, 60, 60, 0.85);
+      background: rgba(20, 14, 40, 0.86);
       color: #fff; font-size: 12.5px; font-weight: 500;
-      padding: 4px 9px; border-radius: 8px;
+      padding: 5px 10px; border-radius: 8px;
       white-space: nowrap; pointer-events: none;
       opacity: 0; transition: opacity 0.15s, transform 0.15s;
-      text-shadow: none;
     }
     [data-tip]:hover::after { opacity: 1; transform: translate(-50%, 0); }
     @media (hover: none) { [data-tip]::after { display: none; } }   /* taps leave hover stuck on phones, so no tooltips there */
 
-    .views {
-      margin-top: 18px;
-      display: inline-flex; align-items: center; gap: 5px;
-      font-size: 14px; font-weight: 600;
-      text-shadow: 0 0 6px rgba(0,0,0,0.4);
+    .projects { width: 100%; margin-top: 30px; display: flex; flex-direction: column; align-items: center; }
+    .cards { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 16px; width: 100%; perspective: 900px; }
+    /* a card leans towards the mouse (--rx, --ry), its picture slides a little further than it does, and light runs across it (--gx, --gy) */
+    .card {
+      position: relative; border-radius: 22px; padding: 8px;
+      transform: rotateX(calc(var(--rx, 0) * 1deg)) rotateY(calc(var(--ry, 0) * 1deg)) translateZ(calc(var(--up, 0) * 26px)) scale(var(--press, 1));
+      will-change: transform;
     }
-    .views svg { width: 16px; height: 16px; fill: #fff; }
-
-    .projects { margin-top: 30px; text-align: center; }
-    .projects .label {
-      font-size: 12px; font-weight: 700; letter-spacing: 0.25em;
-      color: rgba(255,255,255,0.7);
-      text-shadow: 0 1px 8px rgba(20,10,30,0.6);
-    }
-    .projects .soon {
-      margin-top: 4px;
-      font-size: 17px; font-weight: 700;
-      text-shadow: 0 0 7px rgba(255,255,255,0.8);
-    }
-    .projects .soon i { font-style: normal; animation: dot 1.4s infinite; opacity: 0; }
-    .projects .soon i:nth-child(2) { animation-delay: 0.2s; }
-    .projects .soon i:nth-child(3) { animation-delay: 0.4s; }
-    @keyframes dot { 30%, 60% { opacity: 1; } }
-    .projects .proj {
-      display: inline-block; margin-top: 4px;
-      font-size: 17px; font-weight: 700; color: #fff; text-decoration: none;
-      text-shadow: 0 0 7px rgba(255,255,255,0.8);
-      transition: transform 0.25s cubic-bezier(.2,1.8,.4,1), text-shadow 0.2s;
-    }
-    .projects .proj:hover { transform: translateY(-2px); text-shadow: 0 0 8px rgba(255,220,170,0.95), 0 0 22px rgba(255,150,110,0.6); }
-    .pcard {
-      display: flex; align-items: center; gap: 14px; margin-top: 10px;
-      color: #fff; text-decoration: none; text-align: left;
-    }
-    .pcard img {
-      width: 118px; height: auto; border-radius: 10px; display: block; flex-shrink: 0;
-      box-shadow: 0 0 0 1px rgba(255,230,200,0.25), 0 0 18px rgba(255,170,120,0.35), 0 8px 24px rgba(10,5,20,0.5);
-      transform: rotate(-3deg);
-      transition: transform 0.35s cubic-bezier(.2,1.6,.4,1), box-shadow 0.3s;
-    }
-    .pcard:hover img { transform: rotate(0) translateY(-3px) scale(1.05); box-shadow: 0 0 0 1px rgba(255,230,200,0.5), 0 0 28px rgba(255,180,120,0.6), 0 10px 28px rgba(10,5,20,0.55); }
-    .pinfo { display: flex; flex-direction: column; gap: 2px; max-width: 190px; }
-    .pinfo b { font-size: 18px; font-weight: 700; text-shadow: 0 0 7px rgba(255,255,255,0.8); }
-    .pinfo span { font-size: 12.5px; font-weight: 500; color: rgba(255,255,255,0.75); line-height: 1.35; text-shadow: 0 1px 8px rgba(20,10,30,0.6); }
-    .pinfo .play { margin-top: 4px; font-size: 13px; font-weight: 700; color: #ffd9a8; letter-spacing: 0.04em; }
-    .pinfo .play i { font-style: normal; display: inline-block; transition: transform 0.25s; }
-    .pcard:hover .play i { transform: translateX(4px); }
-    .pitem.main .pcard img { width: 150px; }
-    .pitem.main .pinfo b { font-size: 21px; }
-    /* the blurb sits behind a small (i) so the card stays clean */
-    .pitem {
-      display: grid; grid-template-columns: auto auto auto; grid-template-areas: "img name i" "img play ." "desc desc desc";
-      align-items: center; justify-content: center; column-gap: 8px; margin-top: 10px; text-align: left;
-    }
-    .pitem .pcard, .pitem .pinfo { display: contents; }     /* let the image, name and play sit in the grid with the (i) */
-    .pitem .pcard img { grid-area: img; margin-right: 6px; }
-    .pitem .pinfo b { grid-area: name; align-self: end; }
-    .pitem .pinfo .play { grid-area: play; align-self: start; }
+    .card.big { max-width: 332px; width: 100%; }
+    .cards .card:nth-child(odd) { justify-self: end; } .cards .card:nth-child(even) { justify-self: start; }
+    .pcard { position: relative; display: block; color: #fff; text-decoration: none; border-radius: 15px; -webkit-tap-highlight-color: transparent; }
+    .shot { display: block; overflow: hidden; border-radius: 15px; aspect-ratio: 480 / 300; background: rgba(255,255,255,0.10); }
+    .shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; transform: scale(calc(1.05 + var(--up, 0) * 0.05)) translate(calc(var(--ry, 0) * -0.45px), calc(var(--rx, 0) * 0.45px)); }
+    .pinfo { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 38px 5px 8px; }
+    .pinfo b { font-size: 21px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+    .play { font-size: 13.5px; font-weight: 700; color: #ffd9a8; white-space: nowrap; }
+    .play i { font-style: normal; display: inline-block; transition: transform 0.3s cubic-bezier(.2,1.8,.4,1); }
+    .pcard:hover .play i { transform: translateX(5px); }
+    .glare { position: absolute; inset: -8px; border-radius: 22px; pointer-events: none; opacity: var(--up, 0); mix-blend-mode: screen; background: radial-gradient(260px circle at calc(var(--gx, 50) * 1%) calc(var(--gy, 0) * 1%), rgba(255,226,190,0.34), rgba(255,200,150,0.07) 45%, transparent 70%); }
+    .pcard:focus-visible, .pi:focus-visible, .pill:focus-visible { outline: 2px solid #ffd9a8; outline-offset: 3px; }
+    /* the blurb sits behind a small (i), and opens over the picture */
     .pi {
-      grid-area: i; align-self: end; margin-bottom: 3px;
-      width: 20px; height: 20px; border-radius: 50%; padding: 0;
-      border: 1.5px solid rgba(255,255,255,0.55); background: transparent; color: rgba(255,255,255,0.8);
-      font: italic 700 12px/1 Georgia, serif; cursor: pointer; transition: background .2s, color .2s, border-color .2s, transform .25s cubic-bezier(.2,1.8,.4,1);
+      position: absolute; right: 14px; bottom: 14px; z-index: 3; width: 22px; height: 22px; border-radius: 50%; padding: 0;
+      border: 1.5px solid rgba(255,255,255,0.5); background: transparent; color: rgba(255,255,255,0.85);
+      font: italic 700 12px/1 Georgia, serif; transition: background .2s, color .2s, border-color .2s, transform .25s cubic-bezier(.2,1.8,.4,1);
     }
-    .pi:hover, .pi[aria-expanded="true"] { background: rgba(255,255,255,0.9); color: #2a1f33; border-color: transparent; transform: scale(1.08); }
+    .pi::before { content: ""; position: absolute; inset: -11px; }   /* easier to hit with a thumb */
+    .pi:hover, .pi[aria-expanded="true"] { background: #fff; color: #2a1f33; border-color: transparent; transform: scale(1.1); }
     .pdesc {
-      grid-area: desc; justify-self: center; max-width: 260px; margin: 8px 0 0; font-size: 12.5px; font-weight: 500; line-height: 1.4;
-      color: rgba(255,255,255,0.82); text-shadow: 0 1px 8px rgba(20,10,30,0.7); text-align: center; animation: drop .25s ease both;
+      position: absolute; left: 8px; right: 8px; top: 8px; z-index: 2; aspect-ratio: 480 / 300; border-radius: 15px; padding: 16px; margin: 0;
+      display: grid; place-items: center; text-align: center; text-wrap: balance; pointer-events: none;
+      background: rgba(18, 12, 38, 0.88); font-size: 15px; font-weight: 500; line-height: 1.4; animation: drop .25s ease both;
     }
-    .more { margin-top: 14px; }
-    .more summary {
-      list-style: none; display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: 0.2em;
-      color: rgba(255,255,255,0.7); text-shadow: 0 1px 8px rgba(20,10,30,0.6); padding: 4px 8px; border-radius: 8px;
-      transition: color .2s, text-shadow .2s;
+    .pdesc[hidden] { display: none; }
+    @keyframes drop { from { opacity: 0; } }
+
+    .morebtn { margin-top: 18px; }
+    .morebtn i { font-style: normal; display: inline-block; transition: transform .35s cubic-bezier(.2,1.6,.4,1); }
+    .morebtn[aria-expanded="true"] i { transform: rotate(180deg); }
+    .morewrap { width: calc(100% + 40px); display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.45s cubic-bezier(.2,1,.3,1); }
+    .morewrap > .cards { overflow: hidden; min-height: 0; padding: 0 20px; }
+    .morewrap.open { grid-template-rows: 1fr; }
+    .morewrap.open > .cards { padding: 14px 20px 20px; }
+    .morewrap .card { width: 100%; max-width: 332px; opacity: 0; animation: none !important; translate: 0 14px; transition: opacity 0.3s, translate 0.45s cubic-bezier(.2,1.4,.4,1); }
+    .morewrap.open .card { opacity: 1; translate: 0 0; }
+    .morewrap.open .card + .card { transition-delay: 0.07s; }
+    .small .pcard { display: grid; grid-template-columns: 104px 1fr; align-items: center; }
+    .small .shot { aspect-ratio: 104 / 74; border-radius: 13px; }
+    .small .pinfo { flex-direction: column; align-items: flex-start; gap: 3px; padding: 0 34px 0 13px; }
+    .small .pinfo b { font-size: 17px; }
+    .small .pi { bottom: calc(50% - 11px); }
+    .small .pdesc { bottom: 8px; right: 44px; aspect-ratio: auto; font-size: 13px; padding: 6px 12px; }
+
+    @media (max-width: 640px) {                  /* phones: every card becomes a wide row you can hit with a thumb */
+      main { padding: 72px 14px 92px; }
+      .name h1 { font-size: clamp(58px, 19vw, 84px); }
+      .projects { margin-top: 24px; }
+      .cards { grid-template-columns: minmax(0,1fr); gap: 10px; }
+      .cards .card, .card.big { max-width: none; width: 100%; justify-self: stretch; }
+      .big .pcard { display: grid; grid-template-columns: 148px 1fr; align-items: center; }
+      .big .shot { aspect-ratio: 148 / 102; }
+      .big .pinfo { flex-direction: column; align-items: flex-start; gap: 4px; padding: 0 38px 0 15px; }
+      .big .pinfo b { font-size: 23px; }
+      .pi, .small .pi { bottom: calc(50% - 11px); right: 18px; }
+      .pdesc, .small .pdesc { bottom: 8px; right: 52px; aspect-ratio: auto; font-size: 13.5px; padding: 8px 14px; }
+      .pill, .card { background: rgba(20, 14, 40, 0.56); -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); }
     }
-    .more summary::-webkit-details-marker { display: none; }
-    .more summary:hover { color: #fff; text-shadow: 0 0 8px rgba(255,220,170,0.95); }
-    .more summary i { font-style: normal; display: inline-block; transition: transform .25s; }
-    .more[open] summary i { transform: rotate(180deg); }
-    .more[open] .pitem { animation: drop .35s cubic-bezier(.2,1.4,.4,1) both; }
-    .more[open] .pitem + .pitem { animation-delay: .06s; }
-    @keyframes drop { from { opacity: 0; transform: translateY(-8px); } }
+    @media (max-height: 700px) and (min-width: 641px) {
+      main { padding: 20px 16px; }
+      .name h1 { font-size: 66px; } .facts { margin-top: 10px; } .projects { margin-top: 18px; }
+      .card.big { max-width: 264px; }
+    }
 
     /* arsenal dock (bottom centre) */
     .arsenal {
       position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 6;
-      display: flex; gap: 8px; padding: 6px; border-radius: 16px;
+      display: flex; gap: 6px; padding: 7px; border-radius: 21px;
+      background: rgba(20, 14, 40, 0.5); -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.13), inset 0 1px 0 rgba(255,255,255,0.22), 0 10px 30px rgba(8,4,22,0.35);
       opacity: 0; transition: opacity 0.8s 0.8s;
     }
     .arsenal { display: none; }                   /* secret: 15 clicks on the landscape bring it out */
@@ -286,19 +279,21 @@
     body.entered.armed .arsenal { opacity: 1; }
     body.fx-off .arsenal { display: none; }
     .arsenal button {
-      width: 42px; height: 42px; border: 0; border-radius: 12px; display: grid; place-items: center;
-      background: rgba(255,255,255,0.14); transition: background 0.2s, transform 0.25s cubic-bezier(.2,1.8,.4,1), box-shadow 0.2s;
+      width: 58px; height: 58px; border: 0; border-radius: 15px; display: grid; place-items: center; padding: 0;
+      background: rgba(255,255,255,0.09); transition: background 0.2s, transform 0.3s cubic-bezier(.2,1.8,.4,1), box-shadow 0.2s;
     }
-    .arsenal button.off { width: 30px; opacity: .6; margin-left: 2px; }
-    .arsenal button.off svg { width: 14px; height: 14px; }
+    .arsenal img { width: 50px; height: 50px; pointer-events: none; transition: transform 0.35s cubic-bezier(.2,1.8,.4,1); filter: drop-shadow(0 3px 5px rgba(8,4,20,0.5)); }
+    .arsenal kbd { position: absolute; right: 6px; bottom: 4px; font-family: inherit; font-size: 10px; font-weight: 700; line-height: 1; color: rgba(255,255,255,0.6); }
+    @media (hover: none) { .arsenal kbd { display: none; } }
+    .arsenal button:hover { background: rgba(255,255,255,0.20); transform: translateY(-4px); }
+    .arsenal button:hover img, .arsenal button.on img { transform: scale(1.16) rotate(-5deg); }
+    .arsenal button:active { transform: scale(0.92); }
+    .arsenal button.on { background: rgba(255,214,160,0.24); box-shadow: 0 0 0 2px rgba(255,217,168,0.95), 0 0 22px rgba(255,160,90,0.5); }
+    .arsenal button[data-tool="life"].on { box-shadow: 0 0 0 2px rgba(160,255,170,0.95), 0 0 22px rgba(90,255,130,0.5); }
+    .arsenal button.off { width: 32px; background: none; opacity: .7; }
+    .arsenal button.off svg { width: 14px; height: 14px; fill: #fff; }
     .arsenal button.off:hover { opacity: 1; }
-    .arsenal button:hover { background: rgba(255,255,255,0.24); transform: translateY(-2px); }
-    .arsenal button.on { background: rgba(255,255,255,0.28); box-shadow: 0 0 0 1.5px rgba(255,220,170,0.8), 0 0 16px rgba(255,170,110,0.55); }
-    .arsenal button.life.on { box-shadow: 0 0 0 1.5px rgba(170,255,170,0.9), 0 0 16px rgba(110,255,140,0.6); }
-    .arsenal svg { width: 20px; height: 20px; fill: #fff; }
-    .arsenal .life svg path:first-child { fill: #8dffa0; }
-    .arsenal .nuke svg { fill: #ffd84a; }
-    .arsenal button.nuke.on { box-shadow: 0 0 0 1.5px rgba(255,216,74,0.95), 0 0 18px rgba(255,170,40,0.7); }
+    @media (max-width: 480px) { .arsenal { gap: 4px; padding: 5px; } .arsenal button { width: 47px; height: 50px; } .arsenal img { width: 41px; height: 41px; } .arsenal button.off { width: 26px; } }
     .arsenal [data-tip]::after { bottom: calc(100% + 8px); }
 
     /* achievements tab (top right, beside the effects toggle) */
@@ -369,8 +364,6 @@
     .ach small { display: block; font-size: 12px; font-weight: 500; opacity: 0.8; line-height: 1.3; white-space: nowrap; }
     .ach em { font-style: normal; font-size: 11px; font-weight: 500; opacity: 0.7; }
 
-    .projects .sub { margin-top: 2px; font-size: 12.5px; font-weight: 500; color: rgba(255,255,255,0.7); text-shadow: 0 1px 8px rgba(20,10,30,0.6); }
-
     /* cursor: a little firefly that lags behind and sheds embers */
     .cursor {
       position: fixed; top: 0; left: 0; z-index: 100; pointer-events: none;
@@ -388,22 +381,14 @@
       background: #ffcf7a; box-shadow: 0 0 6px 1px rgba(255,180,90,0.8);
     }
 
-    /* socials */
-    .socials { display: flex; gap: 12px; justify-content: center; margin-top: 18px; }
-    .socials a { display: block; width: 32px; height: 32px; transition: transform 0.25s cubic-bezier(.2,1.8,.4,1); }
-    .socials a:hover { transform: translateY(-3px) rotate(-8deg); }
-    .socials svg { width: 32px; height: 32px; fill: #fff; filter: drop-shadow(0 0 5px rgba(255,214,170,0.9)) drop-shadow(0 0 14px rgba(255,150,110,0.45)); }
-
     @media (prefers-reduced-motion: reduce) {
       body.entered .profile { animation: none; opacity: 1; transform: none; }
-      .name .ch, .projects .soon i, .eq i, .moon, #enter p { animation: none; }
+      .name .ch, .eq i, .moon, #enter p { animation: none; }
     }
   </style>
 </head>
 <body>
   <canvas id="scene"></canvas>
-  <!-- Optional: add a landscape video to the repo named bg.mp4, then set USE_BG_VIDEO = true in the script, and it replaces the animated scene -->
-  <video id="bgvid" muted loop playsinline preload="auto"></video>
   <div class="shade"></div>
   <div id="enter" role="button" tabindex="0" aria-label="Enter">
     <div class="moon"></div>
@@ -446,12 +431,12 @@
   </div>
 
   <div class="arsenal" id="arsenal" role="toolbar" aria-label="What a click does">
-    <button data-tool="poke" class="on" data-tip="poke (1)" aria-label="Poke"><svg viewBox="0 0 24 24"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10h.5V3.5a1.5 1.5 0 0 1 3 0V10h.5V5a1.5 1.5 0 0 1 3 0v9c0 4-2.7 7-6.5 7-2.6 0-4.3-1.3-5.6-3.5L4.3 13a1.5 1.5 0 0 1 2.5-1.6L9 14z"/></svg></button>
-    <button data-tool="meteor" data-tip="meteor (2)" aria-label="Meteor"><svg viewBox="0 0 24 24"><circle cx="16" cy="16" r="5"/><path d="M3 3l9.5 7.5M6 2.5l8 6.5M2.5 7l7 6" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg></button>
-    <button data-tool="missile" data-tip="missile (3)" aria-label="Missile"><svg viewBox="0 0 24 24"><path d="M20.5 3.5c-4.5.2-8 2-10.6 5.4L7 12.8l4.2 4.2 3.9-2.9c3.4-2.6 5.2-6.1 5.4-10.6zM6 13.8l-3 .7 2.4-3.3zM10.2 18l-.7 3 3.3-2.4zM5.5 16.5l2 2-3.5 2z"/></svg></button>
-    <button data-tool="bomb" data-tip="bomb (4)" aria-label="Bomb"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="14" r="7"/><path d="M14.5 8.5l2-2M17 4l1.5-1.5M19 6h2M18.5 3.5V2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg></button>
-    <button data-tool="life" data-tip="life bomb (5)" aria-label="Life bomb" class="life"><svg viewBox="0 0 24 24"><path d="M5 19c0-8 5-14 15-15-.5 9.5-6 15-14 15zM5 19c3-4 6-7 10-9" stroke="#fff" stroke-width="0" /><path d="M6 18c2.5-3.5 5.5-6.3 9.5-8.5" stroke="rgba(0,0,0,.35)" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button>
-    <button data-tool="nuke" data-tip="the big one (6)" aria-label="The big one" class="nuke"><svg viewBox="0 0 24 24"><path d="M12 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0M12 2a10 10 0 0 1 8.7 5l-5.2 3a4 4 0 0 0-3.5-2zM3.3 7A10 10 0 0 1 12 2v6a4 4 0 0 0-3.5 2zM8.5 14l-5.2 3A10 10 0 0 0 12 22v-6a4 4 0 0 1-3.5-2zM15.5 14a4 4 0 0 1-3.5 2v6a10 10 0 0 0 8.7-5z" fill-rule="evenodd"/></svg></button>
+    <button data-tool="poke" class="on" data-tip="poke" aria-label="Poke"><img src="arms/poke.webp" alt="" width="80" height="80" draggable="false"><kbd>1</kbd></button>
+    <button data-tool="meteor" data-tip="meteor" aria-label="Meteor"><img src="arms/meteor.webp" alt="" width="80" height="80" draggable="false"><kbd>2</kbd></button>
+    <button data-tool="missile" data-tip="missile" aria-label="Missile"><img src="arms/missile.webp" alt="" width="80" height="80" draggable="false"><kbd>3</kbd></button>
+    <button data-tool="bomb" data-tip="bomb" aria-label="Bomb"><img src="arms/bomb.webp" alt="" width="80" height="80" draggable="false"><kbd>4</kbd></button>
+    <button data-tool="life" data-tip="life bomb" aria-label="Life bomb"><img src="arms/life.webp" alt="" width="80" height="80" draggable="false"><kbd>5</kbd></button>
+    <button data-tool="nuke" data-tip="the big one" aria-label="The big one"><img src="arms/nuke.webp" alt="" width="80" height="80" draggable="false"><kbd>6</kbd></button>
     <button id="arsenalOff" class="off" data-tip="put away" aria-label="Put the arsenal away"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg></button>
   </div>
 
@@ -461,55 +446,70 @@
         <h1 id="title" aria-label="Hugo LV">Hugo LV</h1>
       </div>
 
-      <div class="loc" data-tip="Location">
-        <svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg>
-        London
-      </div>
-
-      <div class="socials">
-        <a href="https://github.com/hugolvx" target="_blank" rel="noopener" data-tip="GitHub" aria-label="GitHub">
+      <div class="facts">
+        <div class="loc pill">
+          <svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg>
+          <span>London</span>
+        </div>
+        <div class="socials">
+          <a class="pill" href="https://github.com/hugolvx" target="_blank" rel="noopener" aria-label="GitHub">
           <svg viewBox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+          <span>GitHub</span>
         </a>
-      </div>
-
-      <div class="views" data-tip="Profile Views">
-        <svg viewBox="0 0 24 24"><path d="M12 5C6.5 5 2.2 8.6 1 12c1.2 3.4 5.5 7 11 7s9.8-3.6 11-7c-1.2-3.4-5.5-7-11-7Zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9Zm0-2.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/></svg>
-        <span id="views">0</span>
+        </div>
+        <div class="views pill" data-tip="Profile Views">
+          <svg viewBox="0 0 24 24"><path d="M12 5C6.5 5 2.2 8.6 1 12c1.2 3.4 5.5 7 11 7s9.8-3.6 11-7c-1.2-3.4-5.5-7-11-7Zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9Zm0-2.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/></svg>
+          <span id="views">0</span>
+        </div>
       </div>
 
       <div class="projects">
-        <div class="label">projects</div>
-        <div class="pitem main">
-          <a class="pcard" href="https://unmarked.hugolv.tech/">
-            <img src="https://unmarked.hugolv.tech/thumb.jpg" alt="The Unmarked game screen: Thierry Henry linked to Lionel Messi on a metro-style line" width="480" height="342">
-            <span class="pinfo"><b>unmarked</b><span class="play">play <i>→</i></span></span>
-          </a>
-          <button class="pi" type="button" aria-expanded="false" aria-controls="pd-unmarked" aria-label="About unmarked">i</button>
-          <p class="pdesc" id="pd-unmarked" hidden>link two footballers through teammates, then find the route nobody else took</p>
+        <div class="cards">
+          <div class="card big" data-card>
+            <a class="pcard" href="https://unmarked.hugolv.tech/">
+              <span class="shot"><img src="https://unmarked.hugolv.tech/thumb.jpg" alt="The Unmarked game screen: Thierry Henry linked to Lionel Messi on a metro-style line" width="480" height="342"></span>
+              <span class="pinfo"><b>unmarked</b><span class="play">play <i>→</i></span></span>
+              <i class="glare"></i>
+            </a>
+            <button class="pi" type="button" aria-expanded="false" aria-controls="pd-unmarked" aria-label="About unmarked">i</button>
+            <p class="pdesc" id="pd-unmarked" hidden>link two footballers through teammates, then find the route nobody else took</p>
+          </div>
+          <div class="card big" data-card>
+            <a class="pcard" href="https://theperiodic.co.uk/">
+              <span class="shot"><img src="periodic.jpg" alt="The Periodic page: daily puzzles for GCSE and A-level revision" width="480" height="342"></span>
+              <span class="pinfo"><b>periodic</b><span class="play">coming soon</span></span>
+              <i class="glare"></i>
+            </a>
+            <button class="pi" type="button" aria-expanded="false" aria-controls="pd-periodic" aria-label="About periodic">i</button>
+            <p class="pdesc" id="pd-periodic" hidden>short daily puzzles for GCSE and A-level maths and science</p>
+          </div>
         </div>
-        <details class="more">
-          <summary>more games <i>▾</i></summary>
-          <div class="pitem">
+        <button class="morebtn pill" id="moreBtn" type="button" aria-expanded="false" aria-controls="more">more games <i>▾</i></button>
+        <div class="morewrap" id="more" inert><div class="cards small">
+          <div class="card " data-card>
             <a class="pcard" href="https://hunch.hugolv.tech/">
-              <img src="https://hunch.hugolv.tech/thumb.jpg" alt="The Hunch game screen: a crowd of little figures above the first question" width="480" height="342">
+              <span class="shot"><img src="https://hunch.hugolv.tech/thumb.jpg" alt="The Hunch game screen: a crowd of little figures above the first question" width="480" height="342"></span>
               <span class="pinfo"><b>hunch</b><span class="play">play <i>→</i></span></span>
+              <i class="glare"></i>
             </a>
             <button class="pi" type="button" aria-expanded="false" aria-controls="pd-hunch" aria-label="About hunch">i</button>
             <p class="pdesc" id="pd-hunch" hidden>daily trivia where you also guess how the crowd did</p>
           </div>
-          <div class="pitem">
+          <div class="card " data-card>
             <a class="pcard" href="https://unmarked.hugolv.tech/web/">
-              <img src="https://unmarked.hugolv.tech/web/thumb.jpg" alt="The teammate web: Thierry Henry's teammates lit up across a web of famous footballers" width="480" height="342">
+              <span class="shot"><img src="https://unmarked.hugolv.tech/web/thumb.jpg" alt="The teammate web: Thierry Henry's teammates lit up across a web of famous footballers" width="480" height="342"></span>
               <span class="pinfo"><b>teammate web</b><span class="play">explore <i>→</i></span></span>
+              <i class="glare"></i>
             </a>
             <button class="pi" type="button" aria-expanded="false" aria-controls="pd-web" aria-label="About teammate web">i</button>
             <p class="pdesc" id="pd-web" hidden>every footballer in unmarked, linked by the clubs they shared. find the chain between any two</p>
           </div>
-        </details>
+        </div></div>
       </div>
     </div>
   </main>
 
+  <script src="world.js" defer></script>
   <script>
   (() => {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -542,7 +542,7 @@
     const title = document.getElementById("title");
     title.innerHTML = [...title.textContent].map((c, i) =>
       c === " " ? '<span class="sp"></span>'
-                : `<span class="ch" aria-hidden="true" style="animation-delay:${(i * 0.18).toFixed(2)}s, ${(i * 0.11).toFixed(2)}s">${c}</span>`
+                : `<span class="ch" aria-hidden="true" style="animation-delay:${(i * 0.18).toFixed(2)}s">${c}</span>`
     ).join("");
 
     /* ---------- views (abacus.jasoncameron.dev) ---------- */
@@ -705,7 +705,7 @@
       burst(e.clientX, e.clientY, 8, 30);
     });
     ui(".socials a", (el, e) => {
-      jiggle(el, [{ transform: "none" }, { transform: "scale(1.35) rotate(-14deg)" }, { transform: "none" }], 500);
+      jiggle(el.querySelector("svg"), [{ transform: "none" }, { transform: "scale(1.45) rotate(-22deg)" }, { transform: "none" }], 500);
       burst(e.clientX, e.clientY, 16, 55);
     });
     ui(".views", (el, e) => {                   // the eye blinks
@@ -713,9 +713,8 @@
       jiggle(el.querySelector("span"), [{ transform: "none" }, { transform: "scale(1.4)" }, { transform: "none" }], 450);
       burst(e.clientX, e.clientY, 8, 30);
     });
-    ui(".projects", (el, e) => {                // the card you pressed shakes (the (i) and the dropdown just sparkle)
-      const card = e.target.closest(".pcard");
-      if (card) jiggle(card.querySelector("img"), [{ transform: "none" }, { transform: "translateX(-7px) rotate(-3deg)" }, { transform: "translateX(6px) rotate(3deg)" }, { transform: "translateX(-3px)" }, { transform: "none" }], 500);
+    ui(".projects", (el, e) => {                // cards and the dropdown throw sparks
+      if (!e.target.closest(".card, .morebtn")) return;
       burst(e.clientX, e.clientY, 10, 40);
     });
     ui(".music button", (el, e) => {
@@ -752,506 +751,6 @@
       cursor.style.transform = `translate(${fx + Math.sin(t / 260) * wob}px, ${fy + Math.cos(t / 330) * wob}px)`;
       requestAnimationFrame(follow);
     })(0);
-
-    /* ---------- background ---------- */
-    const video = document.getElementById("bgvid");
-    let useVideo = false;
-    const USE_BG_VIDEO = false;               // there's no bg.mp4 yet, so don't request one on every visit
-    if (USE_BG_VIDEO) video.src = "bg.mp4";
-    video.addEventListener("loadeddata", () => {
-      useVideo = true;
-      video.classList.add("ready");
-      video.play().catch(() => {});
-    });
-
-    const cv = document.getElementById("scene");
-    const ctx = cv.getContext("2d", { alpha: false });
-    const sky = document.createElement("canvas");
-    const sctx = sky.getContext("2d");
-    const nsky = document.createElement("canvas");
-    const nctx = nsky.getContext("2d");
-    let W, H, horizon, stars, clouds;
-
-    // deterministic noise so the landscape is endless and never repeats exactly
-    const hash = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
-    const noise = x => {
-      const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f);
-      return hash(i) * (1 - u) + hash(i + 1) * u;
-    };
-    const fbm = (x, oct = 4) => {
-      let v = 0, a = 0.5, f = 1;
-      for (let o = 0; o < oct; o++) { v += a * noise(x * f + o * 17.3); a *= 0.5; f *= 2.03; }
-      return v;
-    };
-    const ridge = x => {
-      let v = 0, a = 0.55, f = 1;
-      for (let o = 0; o < 4; o++) { v += a * (1 - Math.abs(noise(x * f + o * 9.1) * 2 - 1)); a *= 0.5; f *= 2.1; }
-      return v;
-    };
-
-    // landscape layers, far -> near. speed = how fast it slides past
-    const layers = [
-      { speed: 0.035, color: "#8d5f86", y: x => horizon - ridge(x * 0.0018) * H * 0.26 + H * 0.02 },
-      { speed: 0.08,  color: "#5e3d68", y: x => horizon - fbm(x * 0.0032 + 40) * H * 0.16 + H * 0.035, haze: true },
-      { speed: 0.18,  color: "#3a2647", y: x => horizon + H * 0.05 - fbm(x * 0.0026 + 90) * H * 0.09, trees: { cell: 16, size: 0.035, density: 0.55 }, marks: "far" },
-      { speed: 0.36,  color: "#23172e", y: x => horizon + H * 0.12 - fbm(x * 0.0035 + 150) * H * 0.07, trees: { cell: 26, size: 0.06, density: 0.5 }, marks: "near" },
-      { speed: 0.75,  color: "#130c1b", y: x => horizon + H * 0.23 - fbm(x * 0.0022 + 210) * H * 0.035, grass: 10, poles: true },
-    ];
-
-    // night colours for each layer (the scene blends towards these as it gets dark)
-    const NIGHT = ["#2c2f5c", "#20234a", "#161a39", "#0e1029", "#07071a"];
-    const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-    for (let i = 0; i < layers.length; i++) { layers[i].day = rgb(layers[i].color); layers[i].night = rgb(NIGHT[i]); }
-    const mix = (a, b, k) => `rgb(${Math.round(a[0] + (b[0] - a[0]) * k)},${Math.round(a[1] + (b[1] - a[1]) * k)},${Math.round(a[2] + (b[2] - a[2]) * k)})`;
-    const smooth = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
-    // dusk holds, fades to night, night holds, back to dusk. Seconds since entering.
-    // quick: a short dusk, night arrives about 15s in and lasts a minute, then a brief sunset before it all comes round again
-    const CYCLE = 95;
-    const nightAt = s => {
-      const c = s % CYCLE;
-      if (c < 6) return 0;
-      if (c < 18) return smooth((c - 6) / 12);
-      if (c < 78) return 1;
-      return 1 - smooth((c - 78) / 17);
-    };
-
-    // pre-rendered sprites: crescent moon, soft glow, lit window
-    const sprite = (w, h, draw) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d")); return c; };
-    const moonImg = sprite(160, 160, m => {
-      const g = m.createRadialGradient(80, 80, 0, 80, 80, 80);
-      g.addColorStop(0, "rgba(220,230,255,0.35)"); g.addColorStop(0.3, "rgba(200,215,255,0.12)"); g.addColorStop(1, "rgba(200,215,255,0)");
-      m.fillStyle = g; m.fillRect(0, 0, 160, 160);
-      const d = sprite(160, 160, k => {
-        k.fillStyle = "#f4f1ff"; k.beginPath(); k.arc(80, 80, 22, 0, 6.283); k.fill();
-        k.globalCompositeOperation = "destination-out";
-        k.beginPath(); k.arc(92, 72, 20, 0, 6.283); k.fill();
-      });
-      m.shadowColor = "rgba(230,235,255,0.9)"; m.shadowBlur = 14;
-      m.drawImage(d, 0, 0);
-    });
-    const glowImg = sprite(128, 128, m => {
-      const g = m.createRadialGradient(64, 64, 0, 64, 64, 64);
-      g.addColorStop(0, "rgba(255,225,170,0.9)"); g.addColorStop(0.3, "rgba(255,190,140,0.35)"); g.addColorStop(1, "rgba(255,170,130,0)");
-      m.fillStyle = g; m.fillRect(0, 0, 128, 128);
-    });
-    const winImg = sprite(32, 32, m => {
-      const g = m.createRadialGradient(16, 16, 0, 16, 16, 16);
-      g.addColorStop(0, "rgba(255,200,120,0.85)"); g.addColorStop(0.4, "rgba(255,170,90,0.3)"); g.addColorStop(1, "rgba(255,170,90,0)");
-      m.fillStyle = g; m.fillRect(0, 0, 32, 32);
-    });
-
-    // The scene is soft, so it's drawn at a lower internal resolution and
-    // stretched to fit. Q drops further automatically if the device struggles.
-    let Q = 1;
-    function buildSky() {
-      W = innerWidth; H = innerHeight;
-      Q = Math.min(Q, 1, Math.sqrt(900000 / (W * H)));
-      horizon = H * 0.6;
-      for (const c of [cv, sky, nsky]) { c.width = Math.round(W * Q); c.height = Math.round(H * Q); }
-      ctx.setTransform(Q, 0, 0, Q, 0, 0);
-      sctx.setTransform(Q, 0, 0, Q, 0, 0);
-      nctx.setTransform(Q, 0, 0, Q, 0, 0);
-
-      const ng = nctx.createLinearGradient(0, 0, 0, horizon + H * 0.1);
-      ng.addColorStop(0, "#03041a");
-      ng.addColorStop(0.45, "#0b1035");
-      ng.addColorStop(0.8, "#1c2556");
-      ng.addColorStop(1, "#33386a");
-      nctx.fillStyle = ng; nctx.fillRect(0, 0, W, H);
-      const mg = nctx.createRadialGradient(W * 0.26, H * 0.2, 0, W * 0.26, H * 0.2, Math.max(W, H) * 0.5);
-      mg.addColorStop(0, "rgba(150,170,255,0.18)"); mg.addColorStop(1, "rgba(150,170,255,0)");
-      nctx.fillStyle = mg; nctx.fillRect(0, 0, W, H);
-      paintMilkyWay(nctx);
-
-      const g = sctx.createLinearGradient(0, 0, 0, horizon + H * 0.1);
-      g.addColorStop(0, "#1a1c4d");
-      g.addColorStop(0.3, "#3b3478");
-      g.addColorStop(0.55, "#8a4f8c");
-      g.addColorStop(0.75, "#e0708a");
-      g.addColorStop(0.9, "#ffa16a");
-      g.addColorStop(1, "#ffd38c");
-      sctx.fillStyle = g; sctx.fillRect(0, 0, W, H);
-
-      const sx = W * 0.66, sy = horizon - H * 0.07;
-      const glow = sctx.createRadialGradient(sx, sy, 0, sx, sy, Math.max(W, H) * 0.6);
-      glow.addColorStop(0, "rgba(255,240,200,1)");
-      glow.addColorStop(0.04, "rgba(255,220,160,0.9)");
-      glow.addColorStop(0.12, "rgba(255,170,120,0.45)");
-      glow.addColorStop(0.35, "rgba(230,110,130,0.15)");
-      glow.addColorStop(1, "rgba(0,0,0,0)");
-      sctx.fillStyle = glow; sctx.fillRect(0, 0, W, H);
-
-      stars = Array.from({ length: Math.floor(W * H / 9000) }, () => ({
-        x: Math.random() * W, y: Math.random() * H * 0.5,
-        r: Math.random() * 1.1 + 0.2, p: Math.random() * 6.28, s: 0.5 + Math.random() * 1.5
-      }));
-
-      clouds = Array.from({ length: 5 }, (_, i) => makeCloud(i));
-    }
-
-    // soft beams fanning up from the low sun at dusk; the mountains drawn after them cut them off
-    function drawRays(sx, sy, t, n) {
-      const tt = reduced ? 0 : t, len = Math.max(W, H) * 0.55, k = (1 - n / 0.9);
-      ctx.globalCompositeOperation = "lighter";
-      for (let i = 0; i < 7; i++) {
-        const a = -Math.PI / 2 + (i - 3) * 0.3 + Math.sin(tt * 0.07 + i * 1.7) * 0.05;
-        const w = 0.02 + 0.014 * Math.sin(i * 2.3 + tt * 0.11);
-        const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, len);
-        g.addColorStop(0, `rgba(255,200,150,${(0.05 * k * (0.6 + 0.4 * Math.sin(tt * 0.5 + i * 2.1))).toFixed(3)})`); g.addColorStop(1, "rgba(255,170,130,0)");
-        ctx.fillStyle = g;
-        ctx.beginPath(); ctx.moveTo(sx, sy);
-        ctx.lineTo(sx + Math.cos(a - w) * len, sy + Math.sin(a - w) * len);
-        ctx.lineTo(sx + Math.cos(a + w) * len, sy + Math.sin(a + w) * len);
-        ctx.closePath(); ctx.fill();
-      }
-      ctx.globalCompositeOperation = "source-over";
-    }
-
-    // the edge of each ridge catches the light: warm on the sunward side at dusk, silver near the moon at night
-    function rimLight(L, li, off, n, sunX, moon) {
-      const lx = n < 0.5 ? sunX : (moon ? moon.x : W * 0.26), reach = W * (0.55 - li * 0.08);
-      const col = n < 0.5 ? "255,196,150" : "190,205,255", a = (n < 0.5 ? 0.55 * (1 - n * 1.6) : 0.22 * (n - 0.5) * 2) * (1 - li * 0.25);
-      if (a <= 0.01) return;
-      const g = ctx.createLinearGradient(lx - reach, 0, lx + reach, 0);
-      g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(0.5, `rgba(${col},${a.toFixed(3)})`); g.addColorStop(1, `rgba(${col},0)`);
-      ctx.strokeStyle = g; ctx.lineWidth = 1.6 - li * 0.3;
-      ctx.beginPath();
-      const x0 = Math.max(0, lx - reach), x1 = Math.min(W + 8, lx + reach);
-      for (let x = x0 - (x0 % 6); x <= x1; x += 6) { const y = L.y(x + off) + 0.8; x === x0 - (x0 % 6) ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
-      ctx.stroke();
-    }
-
-    // low mist that pools along the valleys and drifts a little slower than the land
-    const mistImg = sprite(1024, 96, m => {
-      for (let i = 0; i < 46; i++) {
-        const x = Math.random() * 1024, y = 50 + (Math.random() - 0.5) * 36, r = 25 + Math.random() * 90;
-        for (const dx of [-1024, 0, 1024]) {                                  // drawn three times so the strip tiles
-          const g = m.createRadialGradient(x + dx, y, 0, x + dx, y, r);
-          g.addColorStop(0, `rgba(255,255,255,${(0.08 + Math.random() * 0.12).toFixed(3)})`); g.addColorStop(1, "rgba(255,255,255,0)");
-          m.fillStyle = g; m.beginPath(); m.ellipse(x + dx, y, r, r * 0.32, 0, 0, 6.283); m.fill();
-        }
-      }
-    });
-    const mistTint = [sprite(1024, 96, m => { m.drawImage(mistImg, 0, 0); m.globalCompositeOperation = "source-in"; m.fillStyle = "#ffc2b8"; m.fillRect(0, 0, 1024, 96); }),
-                      sprite(1024, 96, m => { m.drawImage(mistImg, 0, 0); m.globalCompositeOperation = "source-in"; m.fillStyle = "#b8c6ff"; m.fillRect(0, 0, 1024, 96); })];
-    function drawMist(L, li, off, t, n) {
-      const tt = reduced ? 0 : t, mw = Math.max(W, 1024) * 0.9, mh = H * (li === 2 ? 0.09 : 0.11);
-      const base = horizon + H * (li === 2 ? 0.05 : 0.13), shift = (off * 0.85 + tt * 6 * (li - 1.5)) % mw;
-      for (const [img, a] of [[mistTint[0], 1 - n], [mistTint[1], n]]) {
-        if (a < 0.02) continue;
-        ctx.globalAlpha = a * (li === 2 ? 0.45 : 0.6) * (1 - n * 0.35) * (0.85 + 0.15 * Math.sin(tt * 0.3 + li));
-        for (let x = Math.round(-shift - mw); x < W; x += Math.round(mw)) ctx.drawImage(img, x, base - mh / 2, Math.round(mw), mh);
-      }
-      ctx.globalAlpha = 1;
-    }
-
-    // a faint band of the Milky Way across the night sky: a soft glow, thousands of tiny stars and dark dust lanes
-    function paintMilkyWay(c) {
-      const len = Math.hypot(W, H) * 1.2, bw = Math.max(W, H) * 0.11;
-      c.save();
-      c.beginPath(); c.rect(0, 0, W, horizon); c.clip();
-      c.translate(W * 0.62, H * 0.12); c.rotate(0.42);
-      for (const [k, a] of [[2.4, 0.04], [1.2, 0.06], [0.55, 0.07]]) {
-        const g = c.createLinearGradient(0, -bw * k, 0, bw * k);
-        g.addColorStop(0, "rgba(170,180,255,0)"); g.addColorStop(0.5, `rgba(200,195,255,${a})`); g.addColorStop(1, "rgba(170,180,255,0)");
-        c.fillStyle = g; c.fillRect(-len / 2, -bw * k, len, bw * k * 2);
-      }
-      const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
-      for (let i = 0, n = Math.floor(W * H / 260); i < n; i++) {
-        const x = (Math.random() - 0.5) * len, y = gauss() * bw * 1.1, r = Math.random() < 0.93 ? 0.6 : 1.1;
-        c.fillStyle = `rgba(${225 + Math.random() * 30 | 0},${225 + Math.random() * 30 | 0},255,${(0.15 + Math.random() * 0.45) * (1 - Math.abs(y) / (bw * 1.8))})`;
-        c.fillRect(x, y, r, r);
-      }
-      c.globalCompositeOperation = "multiply";            // dust lanes break up the glow
-      for (let i = 0; i < 18; i++) {
-        const x = (Math.random() - 0.5) * len, y = gauss() * bw * 0.35, rx = bw * (0.3 + Math.random() * 0.6);
-        const g = c.createRadialGradient(x, y, 0, x, y, rx);
-        g.addColorStop(0, "rgba(70,70,120,0.22)"); g.addColorStop(1, "rgba(255,255,255,0)");
-        c.fillStyle = g; c.beginPath(); c.ellipse(x, y, rx, rx * 0.35, 0, 0, 6.283); c.fill();
-      }
-      c.restore();
-    }
-
-    // northern lights: a pre-drawn curtain, sliced into strips that sway like a ribbon
-    const auroraImg = (hue) => sprite(64, 256, m => {
-      for (let x = 0; x < 64; x++) {                    // vertical rays of slightly different strength
-        const k = 0.8 + 0.2 * Math.sin(x * 0.4);
-        const g = m.createLinearGradient(0, 0, 0, 256);
-        g.addColorStop(0, `hsla(${hue + 60},80%,70%,0)`);
-        g.addColorStop(0.45, `hsla(${hue + 40},80%,65%,${0.18 * k})`);
-        g.addColorStop(0.82, `hsla(${hue},90%,62%,${0.75 * k})`);
-        g.addColorStop(0.9, `hsla(${hue - 10},95%,75%,${0.9 * k})`);
-        g.addColorStop(1, `hsla(${hue},90%,60%,0)`);
-        m.fillStyle = g; m.fillRect(x, 0, 1, 256);
-      }
-    });
-    const AURORA = [
-      { img: auroraImg(140), y: 0.06, h: 0.3, f1: 0.0042, f2: 0.011, sp: 0.22, a: 0.55, x0: 0.18, x1: 0.95 },
-      { img: auroraImg(285), y: 0.02, h: 0.24, f1: 0.0031, f2: 0.009, sp: -0.17, a: 0.28, x0: 0.4, x1: 1.05 },
-    ];
-    // drawn small into its own canvas (strips overwrite each other there, so no bright seams), then added to the sky in one go
-    const auCv = document.createElement("canvas"), auCtx = auCv.getContext("2d");
-    function drawAurora(t, n) {
-      if (n < 0.05) return;
-      const tt = reduced ? 0 : t, aw = Math.max(80, Math.round(W / 5)), ah = Math.max(60, Math.round(H / 4));
-      if (auCv.width !== aw || auCv.height !== ah) { auCv.width = aw; auCv.height = ah; }
-      auCtx.clearRect(0, 0, aw, ah);
-      auCtx.globalCompositeOperation = "lighter";
-      for (const A of AURORA) {
-        const x0 = Math.round(aw * A.x0), x1 = Math.round(aw * A.x1);
-        for (let x = x0; x < x1; x++) {
-          const X = x * 5;                                                            // position in screen pixels
-          const e = Math.sin(((x - x0) / (x1 - x0)) * Math.PI);
-          const wave = Math.sin(X * A.f1 + tt * A.sp) * H * 0.05 + Math.sin(X * A.f2 - tt * A.sp * 2.3) * H * 0.018;
-          const hh = H * A.h * (0.7 + 0.3 * Math.sin(X * 0.006 + tt * 0.4));
-          auCtx.globalAlpha = A.a * e * (0.65 + 0.35 * Math.sin(X * 0.02 + tt * 0.9));
-          auCtx.drawImage(A.img, 58 - Math.abs(((x * 0.6) % 116) - 58), 0, 5, 256, x, (H * A.y + wave + H * A.h - hh) / 4, 1, hh / 4);
-        }
-      }
-      auCtx.globalAlpha = 1;
-      ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = n;
-      ctx.drawImage(auCv, 0, 0, W, H);
-      ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
-    }
-
-    function makeCloud(i) {
-      const w = (0.3 + Math.random() * 0.25) * Math.max(W, 900), h = w * 0.2;
-      const c = document.createElement("canvas");
-      const cs = 0.35;   // clouds are blurry anyway: build them small, scale up when drawn
-      c.width = Math.ceil(w * cs); c.height = Math.ceil(h * 2.3 * cs);
-      const x = c.getContext("2d");
-      x.scale(cs, cs);
-      for (let k = 0; k < 14; k++) {
-        const r = h * (0.5 + Math.random() * 0.5);
-        const px = r + Math.random() * (w - 2 * r);
-        const py = h * (1.0 + Math.random() * 0.2);
-        const gr = x.createRadialGradient(px, py, 0, px, py, r);
-        const lit = py / (h * 2.3);
-        gr.addColorStop(0, `rgba(255,${Math.round(170 + 50 * (1 - lit))},${Math.round(160 + 30 * (1 - lit))},0.21)`);
-        gr.addColorStop(1, "rgba(255,180,170,0)");
-        x.fillStyle = gr; x.beginPath(); x.arc(px, py, r, 0, 6.283); x.fill();
-      }
-      return { img: c, w, h: h * 2.3, x: Math.random() * (W + w) - w * 0.6, y: H * (0.06 + Math.random() * 0.34), v: 4 + Math.random() * 8 };
-    }
-
-    // landmarks now and then: cottages and lakes on the near hills, windmills and a
-    // a viaduct and a town on the far hills. Placed by world position, so they
-    // come and go as the scene travels.
-    const MARK = { near: 2600, far: 2300 };
-    function markAt(kind, c) {
-      const r = hash(c * 13.7 + (kind === "near" ? 5 : 77));
-      if (kind === "near") return r < 0.22 ? "cottage+lake" : r < 0.42 ? "cottage" : r < 0.6 ? "lake" : null;
-      return r < 0.24 ? "windmill" : r < 0.42 ? "viaduct" : r < 0.72 ? "city" : null;
-    }
-    function clearing(kind, wx) {
-      const cell = MARK[kind], c = Math.floor(wx / cell), m = markAt(kind, c);
-      if (!m || m === "lake") return false;
-      const cx = c * cell + cell * 0.5, half = m === "viaduct" ? cell * 0.16 : m === "city" ? cell * 0.24 : m === "windmill" ? 60 : 80;
-      return Math.abs(wx - cx) < half;
-    }
-    function landmarks(L, li, off, n, t) {
-      const cell = MARK[L.marks], c0 = Math.floor((off - cell) / cell), c1 = Math.ceil((off + W + cell) / cell);
-      for (let c = c0; c <= c1; c++) {
-        const m = markAt(L.marks, c);
-        if (!m) continue;
-        const wx = c * cell + cell * 0.5, x = wx - off;
-        if (m.includes("lake")) lake(L, wx + (m === "cottage+lake" ? 260 : 0), off, n, t);
-        if (m.includes("cottage")) {
-          const h = houses.get(c), s = H * 0.045, gy = L.y(wx);
-          if (h && !h.down && t - h.t0 > 5) { h.down = t; explode(x, gy - s * 0.5, 0.6); ach("house"); }
-          if (h && h.down) {                                      // rubble, still smouldering for a while
-            ctx.fillStyle = "#0e090d"; ctx.beginPath();
-            ctx.moveTo(x - s * 0.95, gy + 4); ctx.lineTo(x - s * 0.5, gy - s * 0.3); ctx.lineTo(x - s * 0.1, gy - s * 0.18);
-            ctx.lineTo(x + s * 0.25, gy - s * 0.42); ctx.lineTo(x + s * 0.4, gy - s * 0.2); ctx.lineTo(x + s * 0.95, gy + 4); ctx.closePath(); ctx.fill();
-            if (t - h.down < 8 && Math.random() < 0.3) emit("smoke", x + (Math.random() - 0.5) * s, gy - s * 0.3, 1, { dir: -Math.PI / 2, spread: 0.4, speed: 25, life: 3, g: -6, size: 4, col: "#3a2d35" });
-            if (t - h.down < 4 && Math.random() < 0.3) emit("fire", x + (Math.random() - 0.5) * s, gy - s * 0.2, 1, { dir: -Math.PI / 2, spread: 0.5, speed: 25, life: 0.6, g: -40, size: 4 });
-          } else {
-            cottage(x, gy, s, h ? "#120a10" : L.color, h ? -1 : n, c);
-            if (h && Math.random() < 0.85) emit("fire", x + (Math.random() - 0.5) * s * 1.4, gy - s * (0.6 + Math.random() * 0.8), 1, { dir: -Math.PI / 2, spread: 0.5, speed: 45, life: 0.8, g: -60, size: 5 });
-            if (h && Math.random() < 0.2) emit("smoke", x, gy - s * 1.4, 1, { dir: -Math.PI / 2, spread: 0.3, speed: 40, life: 3.5, g: -8, size: 5, col: "#2b2026" });
-          }
-        }
-        if (m === "windmill") {
-          const mill = mills.get(c) || { a: hash(c) * 6, boost: 0 };
-          mill.a += frameDt / 1000 * (0.9 + mill.boost); mill.boost *= Math.exp(-frameDt / 1000 * 0.5);
-          mills.set(c, mill);
-          windmill(x, L.y(wx), H * 0.07, L.color, mill.a, mill.broken);
-          if (mill.broken && Math.random() < 0.15) emit("smoke", x, L.y(wx) - H * 0.07, 1, { dir: -Math.PI / 2, spread: 0.3, speed: 30, life: 3, g: -6, size: 4, col: "#2b2026" });
-        }
-        if (m === "viaduct") viaduct(L, wx, off, n, t, c);
-        if (m === "city") city(L, wx, off, n, t, c);
-      }
-    }
-    function lake(L, wx, off, n, t) {
-      const w = H * 0.32, x = wx - off, y = L.y(wx) + H * 0.012, h = H * 0.018;
-      if (x < -w || x > W + w) return;
-      ctx.save();
-      ctx.beginPath(); ctx.ellipse(x, y, w / 2, h, 0, 0, 6.283); ctx.clip();
-      // reflect the band of sky just above the horizon
-      ctx.globalAlpha = 0.85;
-      if (n < 1) ctx.drawImage(sky, 0, (horizon - H * 0.25) * Q, W * Q, H * 0.25 * Q, 0, y + h, W, -H * 0.25);
-      if (n > 0) { ctx.globalAlpha = 0.85 * n; ctx.drawImage(nsky, 0, (horizon - H * 0.25) * Q, W * Q, H * 0.25 * Q, 0, y + h, W, -H * 0.25); }
-      ctx.globalAlpha = 1;
-      // the northern lights and the moon, mirrored in the water
-      if (n > 0.05 && auCv.width) {
-        ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = n * 0.7;
-        ctx.drawImage(auCv, 0, (horizon - H * 0.5) / 4, auCv.width, H * 0.5 / 4, 0, y + h, W, -H * 0.3);
-        ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
-      }
-      if (moonPos && n > 0.05 && Math.abs(moonPos.x - x) < w / 2 + 20) {
-        ctx.globalCompositeOperation = "lighter";
-        for (let k = 0; k < 6; k++) {                  // a broken column of light, wobbling on the ripples
-          const yy = y - h * 0.8 + k * h * 0.32, wob = Math.sin(t * 2.2 + k * 1.9) * 4, ww = (14 - k * 1.6) * (0.7 + 0.3 * Math.sin(t * 3 + k));
-          ctx.globalAlpha = n * (0.55 - k * 0.06);
-          ctx.fillStyle = "#e8ecff";
-          ctx.fillRect(moonPos.x - ww / 2 + wob, yy, ww, Math.max(1, h * 0.14));
-        }
-        ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
-      }
-      // shimmer
-      ctx.strokeStyle = n < 0.5 ? "rgba(255,225,190,0.45)" : "rgba(210,220,255,0.4)"; ctx.lineWidth = 1;
-      ctx.beginPath();
-      for (let k = 0; k < 7; k++) {
-        const yy = y - h * 0.6 + k * h * 0.22, sh = Math.sin(t * 1.5 + k * 2.1) * w * 0.08;
-        const len = w * (0.12 + hash(k * 3.3 + wx) * 0.2);
-        ctx.moveTo(x - len / 2 + sh, yy); ctx.lineTo(x + len / 2 + sh, yy);
-      }
-      ctx.stroke();
-      // ripples where it was clicked
-      const tn = performance.now() / 1000;
-      ctx.strokeStyle = "rgba(255,240,220,0.8)"; ctx.lineWidth = 1;
-      for (const rp of ripples) {
-        const rx = rp.wx - off, e = tn - rp.t0;
-        if (Math.abs(rx - x) > w) continue;
-        for (const lag of [0, 0.35]) {
-          const ee = e - lag; if (ee <= 0) continue;
-          ctx.globalAlpha = Math.max(0, 1 - ee / 1.8) * 0.8;
-          ctx.beginPath(); ctx.ellipse(rx, rp.y, 6 + ee * 70, (6 + ee * 70) * 0.18, 0, 0, 6.283); ctx.stroke();
-        }
-      }
-      ctx.globalAlpha = 1;
-      // darker rim so it sits in the ground
-      ctx.globalAlpha = 0.5; ctx.strokeStyle = L.color; ctx.lineWidth = h * 0.5;
-      ctx.beginPath(); ctx.ellipse(x, y, w / 2, h, 0, 0, 6.283); ctx.stroke();
-      ctx.restore();
-    }
-    function cottage(x, y, s, col, n, c) {
-      if (x < -s * 3 || x > W + s * 3) return;
-      ctx.fillStyle = col;
-      ctx.beginPath();
-      ctx.rect(x - s * 0.7, y - s * 0.75, s * 1.4, s * 0.75 + 6);
-      ctx.moveTo(x - s * 0.85, y - s * 0.7); ctx.lineTo(x, y - s * 1.35); ctx.lineTo(x + s * 0.85, y - s * 0.7);
-      ctx.rect(x + s * 0.35, y - s * 1.3, s * 0.18, s * 0.4);          // chimney
-      ctx.fill();
-      // lit window, warmer at night
-      const off = n < 0, on = off ? 0 : 0.35 + 0.65 * n, wx = x - s * 0.32, wy = y - s * 0.5;
-      ctx.fillStyle = off ? "rgba(20,14,30,0.9)" : `rgba(255,205,130,${(0.5 + 0.5 * on).toFixed(2)})`;
-      ctx.fillRect(wx - s * 0.13, wy - s * 0.13, s * 0.26, s * 0.24);
-      if (hash(c * 2.9) > 0.4) ctx.fillRect(x + s * 0.18, wy - s * 0.13, s * 0.26, s * 0.24);
-      ctx.globalAlpha = on;
-      ctx.drawImage(winImg, wx - s, wy - s, s * 2, s * 2);
-      ctx.globalAlpha = 1;
-    }
-    function windmill(x, y, s, col, a0, broken) {
-      if (x < -s * 2 || x > W + s * 2) return;
-      ctx.fillStyle = col;
-      ctx.beginPath();
-      ctx.moveTo(x - s * 0.22, y + 4); ctx.lineTo(x - s * 0.12, y - s); ctx.lineTo(x + s * 0.12, y - s); ctx.lineTo(x + s * 0.22, y + 4);
-      ctx.closePath(); ctx.fill();
-      const hx = x, hy = y - s * 0.98;
-      if (broken) return;
-      ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.5, s * 0.05);
-      ctx.beginPath();
-      for (let k = 0; k < 4; k++) {
-        const a = a0 + k * Math.PI / 2, ex = hx + Math.cos(a) * s * 0.75, ey = hy + Math.sin(a) * s * 0.75;
-        ctx.moveTo(hx, hy); ctx.lineTo(ex, ey);
-      }
-      ctx.stroke();
-      ctx.lineWidth = Math.max(2.5, s * 0.1);                          // sails
-      ctx.beginPath();
-      for (let k = 0; k < 4; k++) {
-        const a = a0 + k * Math.PI / 2, b = a + 0.18;
-        ctx.moveTo(hx + Math.cos(b) * s * 0.3, hy + Math.sin(b) * s * 0.3);
-        ctx.lineTo(hx + Math.cos(b) * s * 0.72, hy + Math.sin(b) * s * 0.72);
-      }
-      ctx.stroke();
-    }
-    // a small town: blocks of different heights, lit windows after dark, a radio mast
-    function cityBlocks(c) {
-      const span = MARK.far * 0.44, out = [];
-      let x = -span / 2;
-      for (let k = 0; x < span / 2; k++) {
-        const w = H * (0.018 + hash(c * 31 + k) * 0.022), h = H * (0.025 + hash(c * 17 + k * 3) ** 2 * 0.09);
-        out.push({ k, x, w, h, mast: hash(c * 7 + k) > 0.93 });
-        x += w + H * 0.002;
-      }
-      return out;
-    }
-    function city(L, wx, off, n, t, c) {
-      const span = MARK.far * 0.44;
-      if (wx + span / 2 - off < -20 || wx - span / 2 - off > W + 20) return;
-      const hits = towers.get(c);
-      for (const b of cityBlocks(c)) {
-        const bx = wx + b.x - off, gy = Math.max(L.y(wx + b.x), L.y(wx + b.x + b.w)) + 4;
-        const hit = hits && hits.get(b.k), e = hit ? t - hit : 0;
-        const h = hit ? b.h * Math.max(0.18, 1 - Math.min(1, e / 1.4) ** 2 * 0.82) : b.h;
-        ctx.fillStyle = hit ? "#120a10" : L.color;
-        if (hit && e > 1.4) {                        // rubble heap
-          ctx.beginPath(); ctx.moveTo(bx - b.w * 0.15, gy); ctx.lineTo(bx + b.w * 0.3, gy - h); ctx.lineTo(bx + b.w * 0.7, gy - h * 0.7); ctx.lineTo(bx + b.w * 1.15, gy); ctx.closePath(); ctx.fill();
-          if (e < 7 && Math.random() < 0.08) emit("smoke", bx + b.w / 2, gy - h, 1, { dir: -Math.PI / 2, spread: 0.3, speed: 25, life: 3, g: -6, size: 5, col: "#2b2026" });
-          continue;
-        }
-        ctx.fillRect(bx, gy - h, b.w, h + 2);
-        if (hit) { if (Math.random() < 0.5) emit("dust", bx + Math.random() * b.w, gy - h, 1, { speed: 40, life: 1.2, g: -10, size: 4, col: "#4a3a44" }); continue; }
-        if (b.mast) {
-          ctx.fillRect(bx + b.w / 2 - 0.75, gy - h - H * 0.04, 1.5, H * 0.04);
-          if (Math.sin(t * 3 + c) > 0.4) { ctx.fillStyle = "#ff4a4a"; ctx.fillRect(bx + b.w / 2 - 1.5, gy - h - H * 0.042, 3, 3); }
-        }
-        if (n > 0.15) {                               // windows
-          ctx.fillStyle = `rgba(255,210,140,${(0.9 * n).toFixed(2)})`;
-          const ww = Math.max(1.5, b.w * 0.12), rows = Math.floor(h / (ww * 3)), cols = Math.max(1, Math.floor(b.w / (ww * 2.5)));
-          for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) {
-            if (hash(c * 97 + b.k * 13 + i * 7 + j) > 0.45) continue;
-            ctx.fillRect(bx + (j + 0.5) * b.w / cols - ww / 2, gy - h + ww * 1.5 + i * ww * 3, ww, ww * 1.3);
-          }
-        }
-      }
-    }
-
-    function viaduct(L, wx, off, n, t, c) {
-      const span = MARK.far * 0.3, a = wx - span / 2, b = wx + span / 2;
-      if (b - off < -20 || a - off > W + 20) return;
-      const deck = Math.min(L.y(a), L.y(b)) - H * 0.006, th = H * 0.006;
-      const arches = 6, aw = span / arches;
-      const gone = bridges.get(c);
-      ctx.fillStyle = L.color;
-      ctx.beginPath();
-      for (let k = 0; k < arches; k++) if (!gone || !gone.has(k)) ctx.rect(a - off + k * aw, deck, aw, th);
-      for (let k = 0; k <= arches; k++) {
-        const px = a - off + k * aw, ground = L.y(a + k * aw) + 4;
-        const broken = gone && gone.has(k) && gone.has(k - 1);
-        ctx.rect(px - aw * 0.09, broken ? ground - (ground - deck) * 0.35 : deck, aw * 0.18, broken ? (ground - deck) * 0.35 : ground - deck);
-      }
-      ctx.fill();
-      // arch curves between the piers
-      ctx.strokeStyle = L.color; ctx.lineWidth = Math.max(1.5, th * 0.8);
-      ctx.beginPath();
-      for (let k = 0; k < arches; k++) {
-        if (gone && gone.has(k)) continue;
-        const x0 = a - off + k * aw + aw * 0.09, x1 = x0 + aw * 0.82;
-        ctx.moveTo(x0, deck + th + aw * 0.28); ctx.quadraticCurveTo((x0 + x1) / 2, deck + th - aw * 0.05, x1, deck + th + aw * 0.28);
-      }
-      ctx.stroke();
-    }
-
-    function treeAt(L, li, c) {
-      const { cell, size, density } = L.trees;
-      const forest = noise(c * 0.08 + li * 50);
-      if (hash(c + li * 1000) > density * forest * 1.6) return null;
-      const wx = c * cell + hash(c * 3.1 + li) * cell;
-      if (L.marks && clearing(L.marks, wx)) return null;
-      return { wx, s: H * size * (0.6 + hash(c * 7.7 + li) * 0.7), kind: hash(c * 5.3 + li) };
-    }
 
     // (i) buttons open the project blurbs, one at a time
     document.querySelectorAll(".pi").forEach(b => b.addEventListener("click", e => {
@@ -1356,1165 +855,81 @@
       setTimeout(() => { el.classList.remove("show"); setTimeout(() => { achBusy = false; showAch(); }, 500); }, 3400);
     }
 
-    /* ---------- click reactions ---------- */
-    const treeHit = new Map(), mills = new Map(), lights = new Map();
-    const parts = [], waves = [], ripples = [], zips = [], flashes = new Map();
-    let flare = 0, frameDt = 16, sunPos = null, moonPos = null, curN = 0, shake = 0;
-    const booms = [], strikes = [], fires = [], craters = [], burnList = [];
-    const houses = new Map(), poles = new Map(), snapped = new Map(), bridges = new Map(), towers = new Map();
-    function explode(x, y, k = 1) {
-      shake = Math.max(shake, 0.7 * k);
-      booms.push({ x, y, k, t0: performance.now() / 1000 });
-      emit("lava", x, y, Math.round(22 * k), { speed: 260 * k, life: 1.1, g: 420, size: 5 });
-      emit("debris", x, y, Math.round(14 * k), { speed: 230 * k, life: 1.6, g: 520, size: 3.5 * k, col: "#140c18" });
-      emit("smoke", x, y, Math.round(9 * k), { dir: -Math.PI / 2, spread: 1.4, speed: 45, life: 3, g: -12, size: 9 * k, col: "#2b2026", stagger: 0.4 });
-    }
-    const eruptions = [];
-    const lavaImg = sprite(32, 32, m => {
-      const g = m.createRadialGradient(16, 16, 0, 16, 16, 16);
-      g.addColorStop(0, "rgba(255,240,180,1)"); g.addColorStop(0.3, "rgba(255,120,40,0.75)"); g.addColorStop(1, "rgba(200,40,20,0)");
-      m.fillStyle = g; m.fillRect(0, 0, 32, 32);
-    });
-    // things that pass through now and then, each one clickable
-    const V = { balloon: null, deer: [], lanterns: [], bats: [], next: { balloon: 8, deer: 5, lanterns: 0, bats: 0 } };
-    function updateVisitors(t, s, n) {
-      const nx = V.next;
-      if (sceneT > nx.balloon && !V.balloon) {
-        V.balloon = { x: W + 80, y: H * (0.12 + Math.random() * 0.16), vx: -(18 + Math.random() * 14), vy: 0, burn: 0, hue: Math.random() < 0.5 ? 0 : 1, p: Math.random() * 6 };
-        nx.balloon = sceneT + 35 + Math.random() * 25;
-      }
-      if (sceneT > nx.deer) {                       // deer stand on the near hills and scroll past with them
-        const off3 = offOf(3), wx = off3 + W + 60 + Math.random() * 200;
-        const herd = 1 + Math.floor(Math.random() * 3);
-        for (let i = 0; i < herd; i++) V.deer.push({ wx: wx + i * (30 + Math.random() * 30), run: 0, jump: -1, dir: -1, p: Math.random() * 6, s: H * (0.022 + Math.random() * 0.006) });
-        nx.deer = sceneT + 14 + Math.random() * 16;
-      }
-      if (n > 0.35 && sceneT > nx.lanterns) {       // sky lanterns rise from the fields after dark
-        const bx = W * (0.15 + Math.random() * 0.7), k = 2 + Math.floor(Math.random() * 4);
-        for (let i = 0; i < k; i++) {
-          const lx = bx + (Math.random() - 0.5) * 160;
-          V.lanterns.push({ x: lx, y: layers[4].y(lx + offOf(4)) + 12 + Math.random() * 20, vy: -(18 + Math.random() * 16), p: Math.random() * 6, s: 4 + Math.random() * 3, age: 0 });
-        }
-        nx.lanterns = sceneT + 9 + Math.random() * 10;
-      }
-      if (n > 0.5 && sceneT > (nx.ufo || 20) && !V.ufo) {
-        V.ufo = { x: -60, y: H * (0.12 + Math.random() * 0.15), vx: 70 + Math.random() * 40, p: Math.random() * 6, zap: 0, flee: 0 };
-        nx.ufo = sceneT + 50 + Math.random() * 40;
-      }
-      if (V.ufo) {
-        const u = V.ufo;
-        u.x += (u.vx + u.flee * 900) * s; u.y -= u.flee * 300 * s;
-        if (u.zap) { u.zap -= s; if (u.zap <= 0) { u.zap = 0; u.flee = 1; } }
-        if (u.x > W + 100 || u.y < -80) V.ufo = null;
-      }
-      if (n > 0.6 && sceneT > nx.bats) {
-        const y0 = H * (0.2 + Math.random() * 0.25), k = 4 + Math.floor(Math.random() * 4);
-        for (let i = 0; i < k; i++) V.bats.push({ x: -30 - i * 25 - Math.random() * 40, y: y0 + (Math.random() - 0.5) * 60, vx: 110 + Math.random() * 50, vy: 0, p: Math.random() * 6, scared: 0 });
-        nx.bats = sceneT + 16 + Math.random() * 14;
-      }
-      const b = V.balloon;
-      if (b) {
-        b.burn *= Math.exp(-s * 1.2);
-        if (b.popped) { b.vy += 260 * s; b.y += b.vy * s; b.x += b.vx * s * 0.5; if (Math.random() < 0.5) emit("smoke", b.x, b.y + H * 0.06, 1, { speed: 10, life: 2, g: -10, size: 5, col: "#2b2026" }); if (b.y > H) V.balloon = null; }
-        else { b.vy += ((b.burn > 0.05 ? -45 : 6) - b.vy) * s * 0.8; b.x += b.vx * s; b.y = Math.max(H * 0.04, b.y + b.vy * s); }
-        if (b && b.x < -120) V.balloon = null;
-      }
-      for (let i = V.deer.length - 1; i >= 0; i--) {
-        const d = V.deer[i];
-        if (d.run) d.wx += d.dir * d.run * s;
-        if (d.jump >= 0) { d.jump += s * 1.6; if (d.jump > 1) d.jump = -1; }
-        if (d.wx - offOf(3) < -100 || d.wx - offOf(3) > W + 600) V.deer.splice(i, 1);
-      }
-      for (let i = V.lanterns.length - 1; i >= 0; i--) {
-        const l = V.lanterns[i];
-        l.y += l.vy * s; l.x += (wind * 12 + Math.sin(t * 0.7 + l.p) * 6) * s; l.age += s;
-        if (l.y < -30) V.lanterns.splice(i, 1);
-      }
-      for (let i = V.bats.length - 1; i >= 0; i--) {
-        const bt = V.bats[i];
-        bt.scared *= Math.exp(-s * 1.5);
-        bt.x += bt.vx * s * (1 + bt.scared * 1.5);
-        bt.y += (Math.sin(t * 5 + bt.p) * 50 + bt.vy) * s; bt.vy *= 0.96;
-        if (bt.x > W + 60 || bt.y < -60) V.bats.splice(i, 1);
-      }
-    }
-    function drawBalloon(t, n) {
-      const b = V.balloon;
-      if (!b) return;
-      const x = b.x, y = b.y + Math.sin(t * 0.8 + b.p) * 4, r = H * 0.035;
-      if (b.popped) {                                 // just the basket, tumbling
-        ctx.save(); ctx.translate(x, y + r * 1.9); ctx.rotate((t - b.popped) * 3);
-        ctx.fillStyle = "#2a1c26"; ctx.fillRect(-r * 0.28, -r * 0.2, r * 0.56, r * 0.4); ctx.restore();
-        return;
-      }
-      const lit = 0.55 - n * 0.35;
-      const cols = b.hue ? ["#e7a25c", "#b85a4c"] : ["#d6736b", "#7b4f8f"];
-      ctx.globalAlpha = 0.95;
-      for (let k = 0; k < 4; k++) {                  // striped envelope
-        ctx.fillStyle = cols[k % 2];
-        ctx.beginPath(); ctx.ellipse(x, y, r * (1 - k * 0.25), r * 1.15, 0, 0, 6.283); ctx.fill();
-      }
-      ctx.fillStyle = `rgba(10,6,20,${(1 - lit).toFixed(2)})`;   // shade it for dusk and night
-      ctx.beginPath(); ctx.ellipse(x, y, r, r * 1.15, 0, 0, 6.283); ctx.fill();
-      ctx.strokeStyle = "rgba(30,20,35,0.8)"; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(x - r * 0.55, y + r * 0.95); ctx.lineTo(x - r * 0.25, y + r * 1.7); ctx.moveTo(x + r * 0.55, y + r * 0.95); ctx.lineTo(x + r * 0.25, y + r * 1.7); ctx.stroke();
-      ctx.fillStyle = "#2a1c26"; ctx.fillRect(x - r * 0.28, y + r * 1.7, r * 0.56, r * 0.4);
-      const fl = 0.25 + b.burn;                      // burner
-      ctx.globalAlpha = Math.min(1, fl); const gs = r * (0.6 + b.burn * 1.6);
-      ctx.drawImage(lavaImg, x - gs, y + r * 1.45 - gs, gs * 2, gs * 2);
-      ctx.globalAlpha = 1;
-    }
-    function drawDeer(L, off, t) {
-      ctx.fillStyle = L.color; ctx.strokeStyle = L.color; ctx.lineCap = "round";
-      for (const d of V.deer) {
-        const s = d.s, x = d.wx - off;
-        if (x < -60 || x > W + 60) continue;
-        const gy = L.y(d.wx), hop = d.jump >= 0 ? Math.sin(d.jump * Math.PI) * s * 2.2 : 0, y = gy - s * 0.95 - hop;
-        const graze = !d.run && Math.sin(t * 0.6 + d.p) > 0.3, f = d.dir;
-        ctx.beginPath(); ctx.ellipse(x, y, s * 0.7, s * 0.3, 0, 0, 6.283); ctx.fill();
-        const nx = x + f * s * 0.55, ny = y - s * 0.15, hx = nx + f * s * 0.25, hy = graze ? gy - s * 0.1 : y - s * 0.75;
-        ctx.lineWidth = s * 0.18; ctx.beginPath(); ctx.moveTo(nx, ny); ctx.lineTo(hx, hy); ctx.stroke();
-        ctx.beginPath(); ctx.ellipse(hx + f * s * 0.1, hy, s * 0.17, s * 0.1, f * 0.4, 0, 6.283); ctx.fill();
-        ctx.lineWidth = s * 0.06; ctx.beginPath();   // antlers
-        ctx.moveTo(hx, hy - s * 0.05); ctx.lineTo(hx - f * s * 0.1, hy - s * 0.4); ctx.lineTo(hx - f * s * 0.25, hy - s * 0.5);
-        ctx.moveTo(hx - f * s * 0.06, hy - s * 0.25); ctx.lineTo(hx + f * s * 0.08, hy - s * 0.42); ctx.stroke();
-        ctx.lineWidth = s * 0.09; ctx.beginPath();   // legs, galloping when running
-        const g = d.run ? Math.sin(t * 16 + d.p) * s * 0.3 : 0, tuck = hop ? s * 0.25 : 0;
-        for (const [lx, ph] of [[-0.45, 1], [-0.3, -1], [0.35, -1], [0.5, 1]]) {
-          ctx.moveTo(x + lx * s, y + s * 0.15); ctx.lineTo(x + lx * s + g * ph + (hop ? -f * tuck : 0), y + s * 0.95 - tuck);
-        }
-        ctx.stroke();
-      }
-    }
-    function drawLanterns(t) {
-      for (const l of V.lanterns) {
-        const fl = 0.8 + Math.sin(t * 9 + l.p) * 0.1, s = l.s;
-        ctx.globalAlpha = fl * Math.min(1, l.y / (H * 0.3), l.age / 1.5);
-        ctx.drawImage(winImg, l.x - s * 3, l.y - s * 3, s * 6, s * 6);
-        ctx.fillStyle = "rgba(255,190,110,0.95)";
-        ctx.beginPath(); ctx.moveTo(l.x - s * 0.6, l.y - s); ctx.lineTo(l.x + s * 0.6, l.y - s); ctx.lineTo(l.x + s * 0.45, l.y + s); ctx.lineTo(l.x - s * 0.45, l.y + s); ctx.closePath(); ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-    }
-    function drawUfo(t) {
-      const u = V.ufo;
-      if (!u) return;
-      const x = u.x, y = u.y + Math.sin(t * 2 + u.p) * 5, r = H * 0.03;
-      if (u.zap > 0) {                                // the beam
-        const gy = layers[3].y(x + offOf(3));
-        ctx.globalAlpha = 0.35 + Math.random() * 0.2; ctx.fillStyle = "rgba(170,255,210,1)";
-        ctx.beginPath(); ctx.moveTo(x - r * 0.3, y + r * 0.2); ctx.lineTo(x + r * 0.3, y + r * 0.2); ctx.lineTo(x + r * 1.2, gy); ctx.lineTo(x - r * 1.2, gy); ctx.closePath(); ctx.fill();
-        ctx.globalAlpha = 1;
-        if (Math.random() < 0.5) emit("spark", x + (Math.random() - 0.5) * r * 2, gy, 2, { speed: 140, life: 0.6, g: 200, size: 4 });
-      }
-      ctx.fillStyle = "#1a1726"; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.28, 0, 0, 6.283); ctx.fill();
-      ctx.fillStyle = "rgba(170,230,255,0.6)"; ctx.beginPath(); ctx.ellipse(x, y - r * 0.2, r * 0.42, r * 0.35, 0, Math.PI, 0); ctx.fill();
-      for (let k = 0; k < 5; k++) {
-        ctx.fillStyle = Math.sin(t * 8 + k) > 0 ? "#9fffd0" : "#ffd27a";
-        ctx.fillRect(x - r * 0.7 + k * r * 0.35 - 1.5, y - 1.5, 3, 3);
-      }
-    }
-    function drawBats(t, n) {
-      if (!V.bats.length) return;
-      ctx.strokeStyle = `rgba(8,6,16,${(0.6 + 0.3 * n).toFixed(2)})`; ctx.lineWidth = 1.8; ctx.lineCap = "round";
-      ctx.beginPath();
-      for (const b of V.bats) {
-        const f = Math.sin(t * 24 + b.p) * 5;
-        ctx.moveTo(b.x - 8, b.y - f); ctx.quadraticCurveTo(b.x - 3, b.y + 2, b.x, b.y); ctx.quadraticCurveTo(b.x + 3, b.y + 2, b.x + 8, b.y - f);
-      }
-      ctx.stroke();
-    }
-    function pokeVisitors(x, y, t) {
-      if (train && train.boxes && !train.dead) {
-        for (const [x0, y0, x1, y1] of train.boxes) {
-          if (x > x0 - 6 && x < x1 + 6 && y > y0 - 8 && y < y1 + 6) {
-            for (const [a0, b0, a1, b1] of train.boxes) explode((a0 + a1) / 2, (b0 + b1) / 2, 0.55);
-            train.dead = true; return true;
-          }
-        }
-      }
-      const u = V.ufo;
-      if (u && !u.zap && !u.flee && Math.abs(x - u.x) < H * 0.035 && Math.abs(y - u.y) < H * 0.025) {
-        u.zap = 1.1; u.vx = 0; ach("ufo");
-        const gx = u.x, gy = layers[3].y(gx + offOf(3));
-        setTimeout(() => { explode(gx, gy, 1.3); craters.push({ wx: gx + offOf(3), t0: performance.now() / 1000 }); }, 500);
-        return true;
-      }
-      for (let i = V.lanterns.length - 1; i >= 0; i--) {
-        const l = V.lanterns[i];
-        if (Math.hypot(x - l.x, y - l.y) < l.s * 3) {
-          emit("spark", l.x, l.y, 22, { speed: 150, life: 1.1, g: 90, size: 5 });
-          V.lanterns.splice(i, 1); ach("lantern"); return true;
-        }
-      }
-      let hitBat = false;
-      for (const b of V.bats) if (Math.hypot(x - b.x, y - b.y) < 45) { hitBat = true; break; }
-      if (hitBat) { ach("bats"); for (const b of V.bats) { b.scared = 1; b.vy = (b.y < y ? -1 : 1) * 160; } return true; }
-      const b = V.balloon;
-      if (b) {
-        const r = H * 0.035, by = b.y + Math.sin(t * 0.8 + b.p) * 4;
-        if (((x - b.x) / r) ** 2 + ((y - by) / (r * 1.15)) ** 2 < 1.3 || (Math.abs(x - b.x) < r * 0.4 && y > by + r && y < by + r * 2.2)) {
-          if (b.popped) return true;
-          b.popped = t; b.vy = 0; ach("balloon");                     // the envelope bursts, the basket drops
-          emit("debris", b.x, by, 26, { speed: 200, life: 1.8, g: 300, size: 4, col: b.hue ? "#e7a25c" : "#d6736b" });
-          emit("fire", b.x, by, 18, { speed: 140, life: 0.8, size: 6 });
-          booms.push({ x: b.x, y: by, k: 0.6, t0: t });
-          return true;
-        }
-      }
-      const off3 = offOf(3);
-      for (const d of V.deer) {
-        const dx = d.wx - off3, gy = layers[3].y(d.wx);
-        if (Math.abs(x - dx) < d.s * 1.2 && y > gy - d.s * 2.2 && y < gy + 4) {
-          for (const o of V.deer) { if (Math.abs(o.wx - d.wx) < 200) { o.jump = 0; o.run = 260 + Math.random() * 80; o.dir = x < dx ? 1 : -1; } }
-          emit("dust", dx, gy, 8, { speed: 30, life: 1, g: -6, size: 3, col: "#b99aa8" });
-          ach("deer");
-          return true;
-        }
-      }
-      return false;
-    }
-
-    // ordnance: meteors, missiles, bombs and the life bomb
-    const shells = [], zones = [];
-    const greenImg = sprite(64, 64, m => {
-      const g = m.createRadialGradient(32, 32, 0, 32, 32, 32);
-      g.addColorStop(0, "rgba(235,255,225,1)"); g.addColorStop(0.3, "rgba(120,255,140,0.6)"); g.addColorStop(1, "rgba(60,220,90,0)");
-      m.fillStyle = g; m.fillRect(0, 0, 64, 64);
-    });
-    function useTool(kind, x, y) {
-      const t = performance.now() / 1000;
-      if (kind === "meteor") { ach("meteor"); strikes.push({ x0: x + H * 0.25, y0: -40, x1: x, y1: y, t0: t, wx: null, R: H * 0.11 }); return; }
-      if (kind === "missile") {
-        const x0 = x < W / 2 ? W + 30 : -30;
-        shells.push({ kind, x0, y0: H + 30, x1: x, y1: y, t0: t, dur: 0.6 + Math.hypot(x - x0, y - H) / 1400 });
-        return;
-      }
-      shells.push({ kind, x, y: -30, vy: 0, y1: y, t0: t });     // bombs fall from the top of the screen
-    }
-    function updateShells(t, s) {
-      for (let i = shells.length - 1; i >= 0; i--) {
-        const sh = shells[i];
-        if (sh.kind === "missile") {
-          const p = Math.min(1, (t - sh.t0) / sh.dur), cx = (sh.x0 + sh.x1) / 2, cy = Math.min(sh.y0, sh.y1) - H * 0.35;
-          const x = (1 - p) ** 2 * sh.x0 + 2 * p * (1 - p) * cx + p * p * sh.x1, y = (1 - p) ** 2 * sh.y0 + 2 * p * (1 - p) * cy + p * p * sh.y1;
-          const dx = 2 * (1 - p) * (cx - sh.x0) + 2 * p * (sh.x1 - cx), dy = 2 * (1 - p) * (cy - sh.y0) + 2 * p * (sh.y1 - cy), a = Math.atan2(dy, dx);
-          emit("smoke", x, y, 1, { speed: 8, life: 1.6, g: -6, size: 4, col: "#c9c0cc" });
-          ctx.save(); ctx.translate(x, y); ctx.rotate(a);
-          ctx.fillStyle = "#e8e2ea"; ctx.fillRect(-12, -2.5, 16, 5);
-          ctx.beginPath(); ctx.moveTo(4, -2.5); ctx.lineTo(9, 0); ctx.lineTo(4, 2.5); ctx.fill();
-          ctx.fillStyle = "#5a4f66"; ctx.beginPath(); ctx.moveTo(-12, -2.5); ctx.lineTo(-15, -6); ctx.lineTo(-9, -2.5); ctx.moveTo(-12, 2.5); ctx.lineTo(-15, 6); ctx.lineTo(-9, 2.5); ctx.fill();
-          ctx.drawImage(lavaImg, -24, -6, 12, 12);
-          ctx.restore();
-          if (p >= 1) { explode(sh.x1, sh.y1, 1.2); blast(sh.x1, sh.y1, H * 0.1); shells.splice(i, 1); }
-          continue;
-        }
-        if (sh.kind === "nuke") {                    // slow, heavy and finned, with a whistle of sparks
-          sh.vy = Math.min(sh.vy + 420 * s, 520); sh.y += sh.vy * s;
-          ctx.save(); ctx.translate(sh.x, sh.y);
-          ctx.fillStyle = "#3b3546"; ctx.beginPath(); ctx.ellipse(0, 0, 11, 22, 0, 0, 6.283); ctx.fill();
-          ctx.fillStyle = "#ffd84a"; ctx.fillRect(-11, -4, 22, 5);
-          ctx.fillStyle = "#2a2433"; ctx.beginPath(); ctx.moveTo(-11, -14); ctx.lineTo(-17, -30); ctx.lineTo(17, -30); ctx.lineTo(11, -14); ctx.fill();
-          ctx.restore();
-          if (Math.random() < 0.5) emit("spark", sh.x, sh.y - 28, 1, { dir: -Math.PI / 2, spread: 0.5, speed: 60, life: 0.5, size: 3 });
-          if (sh.y >= sh.y1 - 16) { nuke(sh.x, sh.y1, t); shells.splice(i, 1); }
-          continue;
-        }
-        sh.vy += 900 * s; sh.y += sh.vy * s;
-        const life = sh.kind === "life";
-        ctx.fillStyle = life ? "#2f8f45" : "#141018";
-        ctx.beginPath(); ctx.arc(sh.x, sh.y, 9, 0, 6.283); ctx.fill();
-        ctx.strokeStyle = life ? "#bfffc8" : "#8a7d6a"; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(sh.x + 5, sh.y - 7); ctx.lineTo(sh.x + 9, sh.y - 13); ctx.stroke();
-        ctx.drawImage(life ? greenImg : lavaImg, sh.x + 3, sh.y - 19, 12, 12);
-        if (sh.y >= sh.y1) {
-          if (life) rewild(sh.x, sh.y1, t);
-          else { explode(sh.x, sh.y1, 2); blast(sh.x, sh.y1, H * 0.17); }
-          shells.splice(i, 1);
-        }
-      }
-    }
-    // everything inside the radius gets wrecked
-    function blast(x, y, R) {
-      const t = performance.now() / 1000;
-      for (const li of [2, 3]) {
-        const L = layers[li], off = offOf(li), cell = L.trees.cell;
-        for (let c = Math.floor((x - R + off) / cell); c <= Math.ceil((x + R + off) / cell); c++) {
-          const T = treeAt(L, li, c); if (!T) continue;
-          const tx = T.wx - off, ty = L.y(T.wx) - T.s * 0.7, key = li + ":" + c;
-          if (!treeHit.has(key) && Math.hypot(tx - x, ty - y) < R) { treeHit.set(key, { t0: t + Math.random() * 0.3, dir: tx < x ? -1 : 1, wx: T.wx, li }); ach("tree"); }
-        }
-      }
-      const L3 = layers[3], off3 = offOf(3), L2 = layers[2], off2 = offOf(2);
-      for (let cc = Math.floor((x - R + off3) / MARK.near) - 1; cc <= Math.floor((x + R + off3) / MARK.near) + 1; cc++) {
-        const m = markAt("near", cc); if (!m || !m.includes("cottage")) continue;
-        const wx = cc * MARK.near + MARK.near * 0.5, cx = wx - off3;
-        if (Math.hypot(cx - x, L3.y(wx) - y) < R && !(houses.get(cc) || {}).down) { houses.set(cc, { t0: t, down: t }); ach("house"); }
-      }
-      for (let cc = Math.floor((x - R + off2) / MARK.far) - 1; cc <= Math.floor((x + R + off2) / MARK.far) + 1; cc++) {
-        const m = markAt("far", cc); if (!m) continue;
-        const wx = cc * MARK.far + MARK.far * 0.5, cx = wx - off2;
-        if (m === "city") {
-          const hits = towers.get(cc) || new Map();
-          for (const b of cityBlocks(cc)) { const bx = cx + b.x + b.w / 2, gy = L2.y(wx + b.x) - b.h / 2; if (!hits.has(b.k) && Math.hypot(bx - x, gy - y) < R) { hits.set(b.k, t + Math.random() * 0.4); ach("building"); } }
-          towers.set(cc, hits);
-        }
-        if (m === "windmill" && Math.hypot(cx - x, L2.y(wx) - H * 0.05 - y) < R) { const mill = mills.get(cc) || { a: 0, boost: 0 }; if (!mill.broken) { mill.broken = true; ach("mill"); } mills.set(cc, mill); }
-        if (m === "viaduct") {
-          const span = MARK.far * 0.3, a = wx - span / 2;
-          for (let k = 0; k < 6; k++) { const ax = a + (k + 0.5) * span / 6 - off2; if (Math.hypot(ax - x, L2.y(wx) - y) < R) { const g = bridges.get(cc) || new Set(); g.add(k); bridges.set(cc, g); ach("bridge"); } }
-        }
-      }
-      const L4 = layers[4], off4 = offOf(4);
-      for (let cc = Math.floor((x - R + off4) / 620); cc <= Math.ceil((x + R + off4) / 620); cc++) {
-        const px = cc * 620 - off4, base = L4.y(cc * 620);
-        if (Math.abs(px - x) < R && y > base - H * 0.25 - R && !poles.has(cc)) { poles.set(cc, { t0: t, dir: px < x ? -1 : 1 }); ach("power"); }
-      }
-      if (y >= L4.y(x + off4) - R * 0.5) fires.push({ wx: x + off4, t0: t });
-      const b = V.balloon; if (b && !b.popped && Math.hypot(b.x - x, b.y - y) < R * 1.2) { b.popped = t; ach("balloon"); }
-      for (const d of V.deer) { const dx = d.wx - off3; if (Math.abs(dx - x) < R * 2) { d.jump = 0; d.run = 300; d.dir = dx < x ? -1 : 1; } }
-    }
-    // the big one: a white-out, a shockwave across the whole screen, a huge blast and a mushroom cloud
-    const nukes = [];
-    const puffSprite = c => sprite(64, 64, m => {
-      const g = m.createRadialGradient(32, 32, 0, 32, 32, 32);
-      g.addColorStop(0, `rgba(${c},0.9)`); g.addColorStop(0.45, `rgba(${c},0.55)`); g.addColorStop(0.8, `rgba(${c},0.12)`); g.addColorStop(1, `rgba(${c},0)`);
-      m.fillStyle = g; m.fillRect(0, 0, 64, 64);
-    });
-    const puffCache = {};
-    const smokeDark = puffSprite("78,62,70"), smokeLight = puffSprite("128,108,114"), fireImg = puffSprite("255,160,80");
-    function nuke(x, y, t) {
-      ach("nuke");
-      // the cloud is built from soft puffs: a rolling cap, a column and a skirt that spreads along the ground
-      const R = Math.random, puffs = [];
-      for (let j = 0; j < 46; j++) puffs.push({ part: "cap", a: R() * 6.283, d: 0.25 + R() * 0.75, r: 0.32 + R() * 0.3, ph: R() * 6.3, v: R() });
-      for (let j = 0; j < 26; j++) puffs.push({ part: "stem", h: j / 25, j: (R() - 0.5) * 2, r: 0.5 + R() * 0.35, ph: R() * 6.3, v: R() });
-      for (let j = 0; j < 22; j++) puffs.push({ part: "skirt", side: j % 2 ? 1 : -1, d: R(), r: 0.5 + R() * 0.5, ph: R() * 6.3, v: R() });
-      puffs.sort((p, q) => (p.part === "cap" ? 2 + Math.sin(p.a) : p.part === "stem" ? 1 : 0) - (q.part === "cap" ? 2 + Math.sin(q.a) : q.part === "stem" ? 1 : 0));
-      nukes.push({ wx: x + offOf(2), x, y, t0: t, puffs });
-      shake = 3; flare = 1;
-      explode(x, y, 4);
-      for (let k = 0; k < 10; k++) { const a = (k / 10) * 6.283, d = H * (0.12 + Math.random() * 0.25); setTimeout(() => explode(x + Math.cos(a) * d * 1.6, y + Math.sin(a) * d * 0.4, 1.2), 150 + k * 90); }
-      blast(x, y, H * 0.6);
-      const off4 = offOf(4);
-      waves.push({ x4: x + off4, xf: x + cam * 13, t0: t });
-      for (let k = -4; k <= 4; k++) fires.push({ wx: x + off4 + k * W * 0.12, t0: t + Math.abs(k) * 0.08 });
-      for (const li of [0, 1]) {                    // mountains in reach blow their tops
-        const L = layers[li], off = offOf(li);
-        for (let dx = -H * 0.7; dx <= H * 0.7; dx += H * 0.35) eruptions.push({ li, wx: x + dx + off, t0: t, k: 1 });
-      }
-      for (const b of V.bats) { b.scared = 1; b.vy = -200; }
-      const u = V.ufo; if (u) { u.zap = 1.1; u.vx = (u.x < x ? -1 : 1) * 600; }
-    }
-    function drawNukes(t) {
-      for (let i = nukes.length - 1; i >= 0; i--) {
-        const k = nukes[i], e = t - k.t0, x = k.wx - offOf(2), y = k.y;
-        if (e > 14) { nukes.splice(i, 1); continue; }
-        if (e < 0.9) {                              // white-out
-          ctx.fillStyle = `rgba(255,250,235,${(1 - e / 0.9).toFixed(3)})`; ctx.fillRect(0, 0, W, H);
-        }
-        if (e < 1.6) {                              // shockwave
-          const r = (e / 1.6) * Math.max(W, H) * 1.2;
-          ctx.strokeStyle = `rgba(255,240,210,${(0.8 * (1 - e / 1.6)).toFixed(3)})`; ctx.lineWidth = 6 + e * 10;
-          ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.45, 0, 0, 6.283); ctx.stroke();
-        }
-        const rise = Math.min(1, e / 4), ease = 1 - Math.pow(1 - rise, 3), fade = e < 8 ? 1 : Math.max(0, 1 - (e - 8) / 6);
-        const top = y - H * 0.5 * ease, capR = H * (0.05 + 0.11 * ease) * (1 + Math.max(0, e - 4) * 0.025), heat = Math.max(0, 1 - e / 5);
-        const base = Math.max(0, 1 - e / 2.5);       // the fireball at the base fades first
-        if (base > 0) { const fs = H * 0.22 * (0.6 + e * 0.4); ctx.globalAlpha = base; ctx.drawImage(glowImg, x - fs, y - fs * 0.8, fs * 2, fs * 2); }
-        for (const p of k.puffs) {
-          let px, py, pr, lift;                     // lift: 0 at the bottom of the cloud, 1 at the top (lit from below)
-          if (p.part === "cap") {                   // a torus rolling outwards and over
-            const a = p.a + e * 0.35, rx = capR * p.d, ry = capR * 0.42 * p.d;
-            px = x + Math.cos(a) * rx; py = top + Math.sin(a) * ry * 0.6 - Math.cos(a * 2 + p.ph) * capR * 0.12 * p.d;
-            pr = capR * p.r * (0.8 + ease * 0.4); lift = 0.6 - Math.sin(a) * 0.3;
-          } else if (p.part === "stem") {
-            const hh = p.h * ease, wob = Math.sin(e * 1.3 + p.ph) * capR * 0.06;
-            py = y - (y - top) * hh; px = x + p.j * capR * (0.12 + (1 - hh) * 0.18) + wob;
-            pr = capR * p.r * (0.28 + (1 - hh) * 0.25); lift = hh * 0.5;
-          } else {                                  // base surge along the ground
-            const spread = Math.min(1, e / 3) * H * 0.45 * (0.3 + p.d * 0.7);
-            px = x + p.side * spread; py = y - capR * 0.08 * (1 - p.d) + Math.sin(p.ph + e) * 3;
-            pr = H * 0.05 * p.r * (0.6 + Math.min(1, e / 3)); lift = 0;
-          }
-          const wisp = 0.75 + Math.sin(e * 0.8 + p.ph) * 0.1;
-          ctx.globalAlpha = fade * wisp * (p.part === "skirt" ? 0.6 * Math.max(0, 1 - e / 10) : 0.85);
-          ctx.drawImage(p.v < 0.5 ? smokeDark : smokeLight, px - pr, py - pr, pr * 2, pr * 2);
-          const glow = heat * (1 - lift) * (p.part === "skirt" ? 0.5 : 0.9);   // underlit by the fire
-          if (glow > 0.02) { ctx.globalAlpha = fade * glow; ctx.drawImage(fireImg, px - pr, py - pr, pr * 2, pr * 2); }
-        }
-        ctx.globalAlpha = 1;
-        if (e > 2 && e < 12 && Math.random() < 0.3) emit("dust", Math.random() * W, -10, 1, { dir: Math.PI / 2, spread: 0.3, speed: 30, life: 6, g: 8, size: 2.5, col: "#6a5a62" });   // ash
-      }
-    }
-
-    // the life bomb: puts back whatever was wrecked nearby and leaves a vivid patch full of life
-    // Life flows along the ground it lands on: easily downhill and along valleys,
-    // slowly uphill, so the patch takes the shape of the land.
-    function spreadOf(li, wx0) {
-      const L = layers[li], step = 6, budget = H * 0.3, out = [];
-      for (const dir of [-1, 1]) {
-        let cost = 0, d = 0, y0 = L.y(wx0);
-        while (d < H * 0.75) {
-          const y1 = L.y(wx0 + dir * (d + step)), rise = y0 - y1;     // screen y grows downwards
-          cost += rise > 0 ? step + rise * 5 : Math.max(1.2, step + rise * 1.6);
-          if (cost > budget) break;
-          d += step; y0 = y1;
-        }
-        out.push(Math.max(d, H * 0.05));
-      }
-      return out;                                                    // [left, right]
-    }
-    function rewild(x, y, t) {
-      let li = 4;                                                    // the slope it landed on
-      for (let k = 4; k >= 0; k--) if (y >= layers[k].y(x + offOf(k)) - 4) { li = k; break; }
-      const offL = offOf(li), wx0 = x + offL, gy = layers[li].y(wx0);
-      const [dl, dr] = spreadOf(li, wx0), band = H * 0.11;
-      const R = Math.max(dl, dr);
-      booms.push({ x, y: gy, k: 1.2, t0: t, green: true });
-      emit("leaf", x, gy, 40, { speed: 220, life: 2.2, g: 60, size: 3, col: "#6fe27f" });
-      const inR = (sx, sy) => sx > x - dl && sx < x + dr && sy > layers[li].y(sx + offL) - band;
-      for (const [k, st] of treeHit) { const L = layers[st.li]; if (inR(st.wx - offOf(st.li), L.y(st.wx))) treeHit.delete(k); }
-      const off3 = offOf(3), off2 = offOf(2), off4 = offOf(4);
-      for (const k of [...houses.keys()]) { const wx = k * MARK.near + MARK.near * 0.5; if (inR(wx - off3, layers[3].y(wx))) houses.delete(k); }
-      for (const [k, m] of mills) { const wx = k * MARK.far + MARK.far * 0.5; if (inR(wx - off2, layers[2].y(wx))) { m.broken = false; m.boost = 0; } }
-      for (const k of [...bridges.keys()]) { const wx = k * MARK.far + MARK.far * 0.5; if (inR(wx - off2, layers[2].y(wx))) bridges.delete(k); }
-      for (const [k, hits] of towers) { const wx = k * MARK.far + MARK.far * 0.5; if (Math.abs(wx - off2 - x) < R + MARK.far * 0.22) for (const b of cityBlocks(k)) if (inR(wx + b.x - off2, layers[2].y(wx))) hits.delete(b.k); }
-      for (const m of [poles, snapped]) for (const k of [...m.keys()]) { const px = k * 620 - off4; if (px > x - dl - 310 && px < x + dr + 310 && li >= 3) m.delete(k); }
-      for (let i = craters.length - 1; i >= 0; i--) if (inR(craters[i].wx - off3, layers[3].y(craters[i].wx))) craters.splice(i, 1);
-      for (let i = fires.length - 1; i >= 0; i--) { const fx = fires[i].wx - off4; if (fx > x - dl && fx < x + dr) fires.splice(i, 1); }
-      for (let i = eruptions.length - 1; i >= 0; i--) if (inR(eruptions[i].wx - offOf(eruptions[i].li), layers[eruptions[i].li].y(eruptions[i].wx))) eruptions.splice(i, 1);
-      zones.push({ li, wx: wx0, dl, dr, band, t0: t, bugs: Array.from({ length: 7 }, () => ({ p: Math.random() * 6.3, q: Math.random() * 6.3, col: ["#ff7ab8", "#ffd84a", "#ffffff", "#9fd0ff", "#c792ff"][Math.floor(Math.random() * 5)] })) });
-      if (zones.length > 3) zones.shift();
-      ach("life");
-    }
-    const VCOL = ["#8fb8e6", "#7cc79a", "#58b866", "#46a553", "#338f40"], TCOL = [null, null, "#2f8a40", "#277a36", "#1f662b"];
-    const FLOW = ["#ff5d8f", "#ffd23f", "#ffffff", "#b47bff", "#ff8a3d"];
-    // drawn straight after the slope it landed on, so it scrolls with that slope
-    // and anything nearer still passes in front of it
-    function drawZones(t, li) {
-      for (let zi = zones.length - 1; zi >= 0; zi--) {
-        const z = zones[zi];
-        if (z.li !== li) continue;
-        const L = layers[li], off = offOf(li), sx = z.wx - off, e = t - z.t0;
-        if (sx + z.dr < -60) { zones.splice(zi, 1); continue; }
-        if (sx - z.dl > W + 60) continue;
-        const g = 1 - Math.pow(1 - Math.min(1, e / 1.6), 3), gl = z.dl * g, gr = z.dr * g, gy = L.y(z.wx);
-        const edge = [];
-        for (let x = sx - gl; x <= sx + gr + 4; x += 4) {
-          const xx = Math.min(x, sx + gr), u = xx < sx ? (sx - xx) / gl : (xx - sx) / gr, tap = Math.sqrt(Math.max(0, 1 - u * u));
-          edge.push([xx, L.y(xx + off), tap * (1 + Math.sin((xx + off) * 0.05 + z.t0) * 0.12)]);
-        }
-        const depth = H * 0.16 + Math.max(0, H - gy) * 0.05;
-        ctx.save();
-        ctx.beginPath();
-        edge.forEach(([x, y, k], i) => i ? ctx.lineTo(x, y - z.band * k) : ctx.moveTo(x, y - z.band * k));
-        for (let i = edge.length - 1; i >= 0; i--) { const [x, y, k] = edge[i]; ctx.lineTo(x, y + depth * k); }
-        ctx.closePath(); ctx.clip();
-        const x0 = sx - gl - 10, x1 = sx + gr + 10;
-        ctx.fillStyle = VCOL[li]; ctx.beginPath(); ctx.moveTo(x0, H);
-        for (let x = Math.floor(x0 / 6) * 6; x <= x1 + 6; x += 6) ctx.lineTo(x, L.y(x + off));
-        ctx.lineTo(x1 + 6, H); ctx.closePath(); ctx.fill();
-        if (L.trees) {
-          const cell = L.trees.cell;
-          ctx.fillStyle = TCOL[li]; ctx.beginPath();
-          for (let c = Math.floor((x0 - 60 + off) / cell); c <= Math.ceil((x1 + 60 + off) / cell); c++) {
-            const T = treeAt(L, li, c); if (T) tree(T.wx - off, L.y(T.wx), T.s, T.kind);
-          }
-          ctx.fill();
-        }
-        for (let wx = Math.floor((x0 + off) / 11) * 11; wx < x1 + off; wx += 11) {   // flowers in the grass
-          const h = hash(wx * 0.37 + li); if (h > 0.4) continue;
-          const fx = wx - off, fy = L.y(wx) + 3 + hash(wx * 1.3) * (li === 4 ? 30 : li === 3 ? 14 : 8);
-          ctx.fillStyle = FLOW[Math.floor(h * 12.5) % FLOW.length];
-          ctx.beginPath(); ctx.arc(fx, fy, li === 4 ? 2.6 : li === 3 ? 1.8 : 1.3, 0, 6.283); ctx.fill();
-        }
-        for (const b of z.bugs) {                     // butterflies
-          const bx = sx - gl * 0.8 + (Math.cos(t * 0.55 + b.p) * 0.5 + 0.5) * (gl + gr) * 0.8, by = L.y(bx + off) - z.band * 0.5 + Math.sin(t * 0.9 + b.q) * z.band * 0.4, f = Math.abs(Math.sin(t * 14 + b.p)) * 5 + 1;
-          ctx.fillStyle = b.col;
-          ctx.beginPath(); ctx.ellipse(bx - 3, by, f, 4, -0.4, 0, 6.283); ctx.ellipse(bx + 3, by, f, 4, 0.4, 0, 6.283); ctx.fill();
-        }
-        ctx.restore();
-        if (Math.random() < 0.08) { const lx = sx - gl + Math.random() * (gl + gr); emit("leaf", lx, L.y(lx + off) - Math.random() * z.band, 1, { speed: 20, life: 2, g: 20, size: 2.5, col: "#8cf09a" }); }
-      }
-    }
-
-    // crater glow and lava running down both slopes
-    function drawEruptions(L, li, off, t) {
-      for (const e of eruptions) {
-        if (e.li !== li) continue;
-        const age = t - e.t0, x = e.wx - off, y = L.y(e.wx), fade = Math.max(0, 1 - age / 7);
-        if (fade <= 0 || x < -300 || x > W + 300) continue;
-        const gs = H * 0.08 * (1 + Math.sin(t * 9) * 0.08);
-        ctx.globalAlpha = fade; ctx.drawImage(lavaImg, x - gs, y - gs, gs * 2, gs * 2);
-        const len = Math.min(age * 55, H * 0.25);
-        ctx.strokeStyle = `rgba(255,${Math.round(110 + 60 * fade)},40,${(0.9 * fade).toFixed(2)})`; ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        for (const side of [-1, 1]) {
-          ctx.moveTo(x, y + 1);
-          for (let d = 5; d <= len; d += 5) { const wx = e.wx + side * d * 0.7; ctx.lineTo(wx - off + Math.sin(d * 0.2 + side) * 2, L.y(wx) + 2); }
-        }
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-        if (age < 2.6 && parts.length < 420) {                       // keeps spitting for a moment
-          if (Math.random() < 0.6) emit("lava", x, y, 1, { dir: -Math.PI / 2, spread: 0.8, speed: 260, life: 1.6, g: 300, size: 5 });
-          if (Math.random() < 0.25) emit("smoke", x, y, 1, { dir: -Math.PI / 2, spread: 0.4, speed: 55, life: 4, g: -8, size: 8, col: "#2a1d27" });
-        }
-      }
-    }
-    // a clicked tree catches fire, shudders, topples and burns away
-    function treeAngle(st, t) {
-      const e = t - st.t0;
-      if (e < 1.1) return Math.sin(e * 30) * 0.05 * st.dir;
-      const p = Math.min(1, (e - 1.1) / 0.8);
-      return st.dir * 1.5 * p * p;
-    }
-    function emit(kind, x, y, n, o = {}) {
-      for (let i = 0; i < n && parts.length < 450; i++) {
-        const a = (o.dir ?? -Math.PI / 2) + (Math.random() - 0.5) * (o.spread ?? 6.283);
-        const sp = (o.speed ?? 120) * (0.4 + Math.random() * 0.8);
-        parts.push({ kind, x: x + (Math.random() - 0.5) * (o.jx || 0), y: y + (Math.random() - 0.5) * (o.jy || 0),
-          vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0, max: (o.life ?? 1) * (0.6 + Math.random() * 0.6),
-          g: o.g ?? 0, size: (o.size ?? 3) * (0.6 + Math.random() * 0.8), rot: Math.random() * 6.283,
-          vr: (Math.random() - 0.5) * 8, col: o.col || "#fff", delay: (o.delay || 0) + (o.stagger || 0) * Math.random() });
-      }
-    }
-    function drawParts(dt) {
-      const s = dt / 1000;
-      for (let i = parts.length - 1; i >= 0; i--) {
-        const p = parts[i];
-        if (p.delay > 0) { p.delay -= s; continue; }
-        p.life += s;
-        if (p.life > p.max) { parts.splice(i, 1); continue; }
-        const k = 1 - p.life / p.max;
-        if (p.kind === "ring") {
-          ctx.globalAlpha = k * 0.5; ctx.strokeStyle = p.col; ctx.lineWidth = 1.5;
-          ctx.beginPath(); ctx.ellipse(p.x, p.y, p.size + p.life * 110, (p.size + p.life * 110) * 0.35, 0, 0, 6.283); ctx.stroke();
-          continue;
-        }
-        p.vy += p.g * s; p.x += p.vx * s; p.y += p.vy * s; p.rot += p.vr * s;
-        if (p.kind === "leaf") { p.vx += (wind * 40 - p.vx) * s * 1.5; if (p.vy > 55) p.vy = 55; }
-        if (p.kind === "fire") {
-          ctx.globalAlpha = Math.min(1, k * 1.5) * (0.75 + Math.random() * 0.25);
-          const r = p.size * (0.5 + k * 0.8);
-          ctx.drawImage(lavaImg, p.x - r, p.y - r, r * 2, r * 2);
-        } else if (p.kind === "debris") {
-          ctx.globalAlpha = Math.min(1, k * 2); ctx.fillStyle = p.col;
-          ctx.beginPath(); ctx.ellipse(p.x, p.y, p.size, p.size * 0.6, p.rot, 0, 6.283); ctx.fill();
-        } else if (p.kind === "lava") {
-          ctx.globalAlpha = Math.min(1, k * 1.6);
-          const r = p.size * (0.7 + k * 0.6);
-          ctx.drawImage(lavaImg, p.x - r, p.y - r, r * 2, r * 2);
-        } else if (p.kind === "spark" || p.kind === "ember") {
-          ctx.globalAlpha = Math.min(1, k * 1.4);
-          const r = p.size * (0.6 + k);
-          ctx.drawImage(fly, p.x - r, p.y - r, r * 2, r * 2);
-          if (p.kind === "spark") { ctx.fillStyle = "#fff6d8"; ctx.fillRect(p.x - 0.8, p.y - 0.8, 1.6, 1.6); }
-        } else if (p.kind === "leaf") {
-          ctx.globalAlpha = Math.min(1, k * 2); ctx.fillStyle = p.col;
-          ctx.beginPath(); ctx.ellipse(p.x, p.y, p.size, p.size * 0.45, p.rot, 0, 6.283); ctx.fill();
-        } else if (p.kind === "drop") {
-          ctx.globalAlpha = k * 0.7; ctx.strokeStyle = "rgba(205,220,255,1)"; ctx.lineWidth = 1;
-          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 0.03, p.y - p.vy * 0.03); ctx.stroke();
-        } else if (p.kind === "meteor") {
-          ctx.globalAlpha = k; ctx.strokeStyle = "rgba(255,250,235,1)"; ctx.lineWidth = 1.6;
-          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 0.14, p.y - p.vy * 0.14); ctx.stroke();
-          ctx.drawImage(fly, p.x - 6, p.y - 6, 12, 12);
-        } else if (p.kind === "smoke") {            // soft puffs that swell and thin out
-          const img = puffCache[p.col] || (puffCache[p.col] = puffSprite(rgb(p.col).join(",")));
-          ctx.globalAlpha = k * 0.5 * Math.min(1, p.life * 4);
-          const r = p.size * (1.5 + (1 - k) * 3);
-          ctx.drawImage(img, p.x - r, p.y - r, r * 2, r * 2);
-        } else {                                   // dust
-          ctx.globalAlpha = k * 0.4; ctx.fillStyle = p.col;
-          ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (1 + (1 - k) * 2.2), 0, 6.283); ctx.fill();
-        }
-      }
-      ctx.globalAlpha = 1;
-    }
-    const offOf = li => cam * layers[li].speed * 10 + parX * layers[li].speed * 70;
-    const leafCol = () => curN < 0.5 ? "#c98a6a" : "#7f86b8";
-    function wave(d, e) {                        // a ring of wind running out through the grass
-      if (e > 2.5) return 0;
-      const r = e * 380, k = Math.exp(-((Math.abs(d) - r) ** 2) / 3200) * Math.exp(-e * 1.2);
-      return Math.sign(d) * k;
-    }
-
-    function poke(x, y) {
-      const t = performance.now() / 1000;
-      if (pokeVisitors(x, y, t)) return;
-      // fireflies
-      for (const f of flies) {
-        if (f.sx !== undefined && Math.hypot(f.sx - x, f.sy - y) < 24) {
-          f.flash = 1;
-          emit("spark", f.sx, f.sy, 14, { speed: 110, life: 0.8, g: 60, size: 5 });
-          return;
-        }
-      }
-      // wires and poles on the near field
-      const L4 = layers[4], off4 = offOf(4), gap = 620;
-      const c = Math.floor((x + off4) / gap);
-      for (const cc of [c, c + 1]) {
-        const px = cc * gap - off4, base = L4.y(cc * gap) + 4, top = base - H * 0.2;
-        if (Math.abs(x - px) < 16 && y > top - 6 && y < base) {
-          emit("spark", px, top + 8, 40, { speed: 260, life: 1, g: 420, size: 5 });
-          if (!poles.has(cc)) { poles.set(cc, { t0: t, dir: x < px ? 1 : -1 }); shake = Math.max(shake, 0.4); ach("power"); }
-          return;
-        }
-      }
-      {
-        const ax = c * gap - off4, bx = ax + gap, ay = L4.y(c * gap) + 4 - H * 0.2 + 8, by = L4.y((c + 1) * gap) + 4 - H * 0.2 + 8;
-        for (const d of [-12, 12]) {
-          const u = (x - ax - d) / (bx - ax);
-          if (u < 0 || u > 1) continue;
-          const wy = (1 - u) ** 2 * ay + 2 * u * (1 - u) * (ay + H * 0.045) + u * u * by;
-          if (Math.abs(y - wy) < 12) {
-            emit("spark", x, wy, 30, { speed: 200, life: 0.9, g: 420, size: 4.5 });
-            flashes.set(c, t);
-            zips.push({ c, d, u, dir: 1 }, { c, d, u, dir: -1 });
-            if (!snapped.has(c)) ach("power");
-            snapped.set(c, { t0: t, u });                // the line snaps where it was clicked
-            return;
-          }
-        }
-      }
-      // the near field: a gust through the grass, fireflies scatter, embers rise
-      if (y >= L4.y(x + off4) - 6) {
-        fires.push({ wx: x + off4, t0: t }); ach("grass");
-        if (fires.length > 6) fires.shift();
-        waves.push({ x4: x + off4, xf: x + cam * 13, t0: t });
-        if (waves.length > 5) waves.shift();
-        for (const f of flies) {
-          if (f.sx === undefined) continue;
-          const dx = f.sx - x, dy = f.sy - y, d = Math.hypot(dx, dy);
-          if (d < 260) { const k = (260 - d) / 260 * 420 / (d || 1); f.vx += dx * k; f.vy += dy * k; f.flash = Math.max(f.flash || 0, 0.6); }
-        }
-        emit("fire", x, y, 14, { dir: -Math.PI / 2, spread: 1.2, speed: 60, life: 0.9, g: -50, size: 6, jx: 30 });
-        return;
-      }
-      // near hills: cottages, lakes, trees
-      const L3 = layers[3], off3 = offOf(3);
-      const hitTree = (L, li, off, wide) => {
-        const cell = L.trees.cell, c0 = Math.floor((x + off - 80) / cell), c1 = Math.ceil((x + off + 80) / cell);
-        let best = null, bd = 1e9;
-        for (let cc = c0; cc <= c1; cc++) {
-          const T = treeAt(L, li, cc);
-          if (!T) continue;
-          const tx = T.wx - off, ty = L.y(T.wx), key = li + ":" + cc, st = treeHit.get(key);
-          if (st) continue;
-          const inside = Math.abs(x - tx) < T.s * 0.6 + wide && y > ty - T.s * 1.7 - wide && y < ty + 6 + wide;
-          const d = Math.abs(x - tx) + Math.abs(y - (ty - T.s * 0.8)) * 0.5;
-          if (inside && d < bd) { bd = d; best = { key, tx, ty, T, li }; }
-        }
-        if (!best) return false;
-        const dir = x < best.tx ? 1 : -1;
-        treeHit.set(best.key, { t0: t, dir, wx: best.T.wx, li }); ach("tree");
-        emit("spark", x, y, 12, { speed: 120, life: 0.6, g: 200, size: 4 });
-        return true;
+    /* ---------- the page leans with the mouse, letters rise to meet it, cards tilt towards it ---------- */
+    const root = document.documentElement, letters = [...document.querySelectorAll(".name .ch")];
+    const spring = (k = 0.16, d = 0.74) => ({ v: 0, x: 0, to: 0, step(f) { this.v = (this.v + (this.to - this.x) * k * f) * Math.pow(d, f); this.x += this.v * f; return this.x; } });
+    const lean = { x: spring(0.05, 0.8), y: spring(0.05, 0.8) }, near = letters.map(() => spring()), hot = { v: 0 };
+    const cards = [...document.querySelectorAll("[data-card]")].map(el => {
+      const c = { el, rx: spring(), ry: spring(), up: spring(0.14, 0.76), press: spring(0.28, 0.66), idle: true }; c.press.x = c.press.to = 1;
+      const aim = e => {
+        const r = el.getBoundingClientRect(), u = (e.clientX - r.left) / r.width, v = (e.clientY - r.top) / r.height, k = Math.min(1, 300 / r.width);
+        c.ry.to = (u - 0.5) * 20 * k; c.rx.to = (0.5 - v) * 15 * k; c.up.to = 1; el.style.setProperty("--gx", (u * 100).toFixed(1)); el.style.setProperty("--gy", (v * 100).toFixed(1));
       };
-      for (const cc of [Math.floor((x + off3) / MARK.near), Math.floor((x + off3) / MARK.near) - 1, Math.floor((x + off3) / MARK.near) + 1]) {
-        const m = markAt("near", cc);
-        if (!m) continue;
-        const wx = cc * MARK.near + MARK.near * 0.5, cx = wx - off3, cy = L3.y(wx), s = H * 0.045;
-        if (m.includes("cottage") && Math.abs(x - cx) < s * 0.95 && y > cy - s * 1.45 && y < cy + 6) {
-          const h = houses.get(cc);
-          if (!h) houses.set(cc, { t0: t });                     // first click: it catches fire
-          else if (!h.down) { h.down = t; explode(cx, cy - s * 0.5, 0.8); ach("house"); }   // again: it collapses
-          return;
-        }
-        if (m.includes("lake")) {
-          const lwx = wx + (m === "cottage+lake" ? 260 : 0), lx = lwx - off3, ly = L3.y(lwx) + H * 0.012;
-          if (Math.abs(x - lx) < H * 0.16 && Math.abs(y - ly) < H * 0.03) {
-            ripples.push({ wx: x + off3, y: ly, t0: t });
-            if (ripples.length > 6) ripples.shift();
-            emit("drop", x, ly, 8, { dir: -Math.PI / 2, spread: 1.2, speed: 90, life: 0.6, g: 300 });
-            return;
-          }
-        }
-      }
-      if (hitTree(L3, 3, off3, 0)) return;
-      if (y >= L3.y(x + off3)) { if (!hitTree(L3, 3, off3, 40)) emit("dust", x, y, 8, { speed: 30, life: 1.2, g: -6, size: 3, col: "#b99aa8" }); return; }
-      // far hills: windmills, the viaduct, trees
-      const L2 = layers[2], off2 = offOf(2);
-      for (const cc of [Math.floor((x + off2) / MARK.far), Math.floor((x + off2) / MARK.far) - 1, Math.floor((x + off2) / MARK.far) + 1]) {
-        const m = markAt("far", cc);
-        if (!m) continue;
-        const wx = cc * MARK.far + MARK.far * 0.5, cx = wx - off2, gy = L2.y(wx), s = H * 0.07;
-        if (m === "windmill" && Math.abs(x - cx) < s * 0.85 && y > gy - s * 1.8 && y < gy + 6) {
-          const mill = mills.get(cc) || { a: 0, boost: 0 };
-          if (mill.broken) return;
-          mill.boost += 9; mills.set(cc, mill);
-          emit("spark", cx, gy - s, 6, { speed: 90, life: 0.6, g: 200, size: 3 });
-          if (mill.boost > 20) {                         // spun too hard: the sails fly off
-            mill.broken = true; ach("mill");
-            for (let k = 0; k < 4; k++) emit("debris", cx, gy - s * 0.98, 3, { dir: mill.a + k * Math.PI / 2, spread: 0.4, speed: 260, life: 2.2, g: 380, size: s * 0.12, col: L2.color });
-            explode(cx, gy - s, 0.5);
-          }
-          return;
-        }
-        if (m === "city") {
-          const span = MARK.far * 0.44;
-          if (x > cx - span / 2 && x < cx + span / 2) {
-            for (const b of cityBlocks(cc)) {
-              const bx = cx + b.x, gy2 = Math.max(L2.y(wx + b.x), L2.y(wx + b.x + b.w)) + 4;
-              if (x >= bx - 2 && x <= bx + b.w + 2 && y >= gy2 - b.h - 6 && y <= gy2 + 4) {
-                const hits = towers.get(cc) || new Map();
-                if (!hits.has(b.k)) {
-                  hits.set(b.k, t); towers.set(cc, hits); ach("building");
-                  explode(bx + b.w / 2, gy2 - b.h * 0.6, 0.7);
-                  // neighbours sometimes go down with it
-                  for (const nb of [b.k - 1, b.k + 1]) if (Math.random() < 0.45 && !hits.has(nb)) setTimeout(() => hits.set(nb, performance.now() / 1000), 350 + Math.random() * 300);
-                }
-                return;
-              }
-            }
-          }
-        }
-        if (m === "viaduct") {
-          const span = MARK.far * 0.3, a = wx - span / 2 - off2, deck = Math.min(L2.y(wx - span / 2), L2.y(wx + span / 2)) - H * 0.006;
-          if (x > a && x < a + span && y > deck - H * 0.03 && y < deck + H * 0.08) {
-            const gone = bridges.get(cc) || new Set();
-            gone.add(Math.max(0, Math.min(5, Math.floor((x - a) / (span / 6))))); bridges.set(cc, gone); ach("bridge");
-            if (train && train.c === cc && train.boxes && train.boxes.length && !train.dead) {
-              for (const [a0, b0, a1, b1] of train.boxes) explode((a0 + a1) / 2, (b0 + b1) / 2, 0.55);
-              train.dead = true;
-            }
-            explode(x, deck, 0.9);
-            return;
-          }
-        }
-      }
-      if (hitTree(L2, 2, off2, 0)) return;
-      if (y >= L2.y(x + off2)) { if (!hitTree(L2, 2, off2, 30)) emit("dust", x, y, 8, { speed: 25, life: 1.2, g: -5, size: 3, col: "#b99aa8" }); return; }
-      // mountains: an echo ring and a little rockfall
-      for (const li of [1, 0]) {
-        const L = layers[li], off = offOf(li);
-        if (y < L.y(x + off)) continue;
-        let px = x, py = L.y(x + off);              // erupt from the nearest summit
-        for (let sx = x - 110; sx <= x + 110; sx += 4) { const yy = L.y(sx + off); if (yy < py) { py = yy; px = sx; } }
-        eruptions.push({ li, wx: px + off, t0: t, k: li === 0 ? 0.8 : 1 }); ach("volcano");
-        if (eruptions.length > 4) eruptions.shift();
-        shake = 1;
-        emit("lava", px, py, 46, { dir: -Math.PI / 2, spread: 1.1, speed: 340, life: 2, g: 300, size: 6 });
-        emit("smoke", px, py, 12, { dir: -Math.PI / 2, spread: 0.5, speed: 60, life: 4, g: -10, size: 8, col: "#2a1d27", stagger: 0.6 });
-        return;
-      }
-      // sky: birds, sun, moon, clouds, otherwise a shooting star
-      if (birds && x > birds.x - 20 && x < birds.x + birds.n * 22 + 20 && Math.abs(y - birds.y - 20) < 45) { birds.scared = t; return; }
-      if (sunPos && curN < 0.9 && Math.hypot(x - sunPos.x, y - sunPos.y) < sunPos.r * 3) { flare = 1; emit("spark", sunPos.x, sunPos.y, 16, { speed: 160, life: 1, size: 5 }); return; }
-      if (moonPos && curN > 0.1 && Math.hypot(x - moonPos.x, y - moonPos.y) < moonPos.r) { flare = 1; emit("ember", moonPos.x, moonPos.y, 14, { speed: 90, life: 1.6, size: 4 }); return; }
-      for (const cl of clouds) {
-        if (x > cl.x + cl.w * 0.12 && x < cl.x + cl.w * 0.88 && y > cl.y + cl.h * 0.25 && y < cl.y + cl.h * 0.8) {
-          cl.push = 160;
-          emit("smoke", x, y, 14, { dir: Math.PI, spread: 1.2, speed: 90, life: 1.6, size: 6, col: "#f3d6d6", jy: 20 });
-          return;
-        }
-      }
-      // empty sky: call down a meteor that hits the hills
-      const tx = x - H * 0.25, L3b = layers[3];
-      ach("meteor");
-      strikes.push({ x0: x + H * 0.1, y0: y - H * 0.08, x1: tx, y1: L3b.y(tx + offOf(3)), t0: t, wx: tx + offOf(3) });
-    }
-    function drawStrikes(t) {
-      for (let i = strikes.length - 1; i >= 0; i--) {
-        const s = strikes[i], p = (t - s.t0) / 0.55;
-        if (p >= 1) {
-          explode(s.x1, s.y1, 1.4);
-          if (s.R) blast(s.x1, s.y1, s.R);
-          if (s.wx !== null) { craters.push({ wx: s.wx, t0: t }); if (craters.length > 6) craters.shift(); }
-          strikes.splice(i, 1); continue;
-        }
-        const x = s.x0 + (s.x1 - s.x0) * p, y = s.y0 + (s.y1 - s.y0) * p;
-        ctx.strokeStyle = "rgba(255,230,190,0.9)"; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - (s.x1 - s.x0) * 0.25, y - (s.y1 - s.y0) * 0.25); ctx.stroke();
-        ctx.drawImage(lavaImg, x - 16, y - 16, 32, 32);
-        if (Math.random() < 0.8) emit("fire", x, y, 1, { speed: 20, life: 0.5, size: 5 });
-      }
-      for (let i = booms.length - 1; i >= 0; i--) {
-        const b = booms[i], e = t - b.t0;
-        if (e > 0.5) { booms.splice(i, 1); continue; }
-        ctx.globalAlpha = 1 - e / 0.5; const r = H * 0.12 * b.k * (0.6 + e * 2);
-        ctx.drawImage(b.green ? greenImg : glowImg, b.x - r, b.y - r, r * 2, r * 2);
-        ctx.globalAlpha = 1;
-      }
-    }
-    function drawCraters(L, off, t) {
-      for (const c of craters) {
-        const x = c.wx - off, y = L.y(c.wx), e = t - c.t0;
-        if (x < -100 || x > W + 100) continue;
-        ctx.fillStyle = "#070407"; ctx.beginPath(); ctx.ellipse(x, y + 3, H * 0.04, H * 0.012, 0, 0, 6.283); ctx.fill();
-        if (e < 6) { ctx.globalAlpha = Math.max(0, 1 - e / 6) * 0.8; const g = H * 0.05; ctx.drawImage(lavaImg, x - g, y - g * 0.5, g * 2, g); ctx.globalAlpha = 1; }
-        if (e < 5 && Math.random() < 0.25) emit("smoke", x, y, 1, { dir: -Math.PI / 2, spread: 0.4, speed: 30, life: 3, g: -8, size: 6, col: "#2b2026" });
-      }
-    }
-    onFxOff = () => { parts.length = 0; eruptions.length = 0; zips.length = 0; waves.length = 0; ripples.length = 0; flashes.clear(); flare = 0; shake = 0; strikes.length = 0; booms.length = 0; fires.length = 0; shells.length = 0; nukes.length = 0; };
-    addEventListener("pointerdown", e => {
-      if (!running || reduced || useVideo || !fxOn) return;
-      if (e.target.closest && e.target.closest("a, button, input, .music, #enter, .name, .loc, .views, .projects, .socials, .fxbtn, .arsenal, .achbtn, .achpanel")) return;
-      if (armed && tool !== "poke") useTool(tool, e.clientX, e.clientY);
-      else poke(e.clientX, e.clientY);
-      if (!armed && ++sceneClicks >= 15) setArmed(true);   // keep playing with the scene and the arsenal shows up
+      const rest = () => { c.rx.to = c.ry.to = c.up.to = 0; c.press.to = 1; };
+      el.addEventListener("pointermove", aim); el.addEventListener("pointerdown", e => { aim(e); c.press.to = 0.955; });
+      el.addEventListener("pointerup", e => { c.press.to = 1; if (e.pointerType !== "mouse") rest(); }); for (const n of ["pointerleave", "pointercancel"]) el.addEventListener(n, rest);
+      return c;
     });
+    let mX = -1e4, mY = -1e4, boxes = [], boxesAt = 0, lt = performance.now();
+    addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; mX = e.clientX; mY = e.clientY; lean.x.to = mX / innerWidth * 2 - 1; lean.y.to = mY / innerHeight * 2 - 1; });
+    document.addEventListener("pointerleave", () => { mX = -1e4; lean.x.to = lean.y.to = 0; });
+    const moving = s => Math.abs(s.to - s.x) + Math.abs(s.v) > 0.002;
+    (function tick(now) {
+      requestAnimationFrame(tick);
+      if (reduced) return;
+      const f = Math.min(3, (now - lt) / 16.7); lt = now;
+      if (moving(lean.x) || moving(lean.y)) { root.style.setProperty("--px", lean.x.step(f).toFixed(3)); root.style.setProperty("--py", lean.y.step(f).toFixed(3)); }
+      if (now - boxesAt > 400) { boxesAt = now; const p = document.getElementById("title").getBoundingClientRect(); boxes = letters.map(l => p.left + l.offsetLeft - document.getElementById("title").offsetLeft + l.offsetWidth / 2); boxes.y = p.top + p.height / 2; }
+      letters.forEach((l, i) => { const d = Math.hypot(mX - boxes[i], (mY - boxes.y) * 0.9); near[i].to = Math.max(0, 1 - d / 150) ** 1.4; if (moving(near[i])) l.style.setProperty("--near", Math.max(0, near[i].step(f)).toFixed(3)); });
+      if (hot.v > 0.004) { hot.v *= Math.pow(0.93, f); root.style.setProperty("--hot", hot.v > 0.004 ? hot.v.toFixed(3) : 0); }
+      for (const c of cards) if ([c.rx, c.ry, c.up, c.press].some(moving)) { const s = c.el.style; s.setProperty("--rx", c.rx.step(f).toFixed(2)); s.setProperty("--ry", c.ry.step(f).toFixed(2)); s.setProperty("--up", Math.max(0, c.up.step(f)).toFixed(3)); s.setProperty("--press", c.press.step(f).toFixed(4)); }
+    })(lt);
+    // an explosion lights the page and knocks everything back, away from where it went off (x, y: 0 to 1 across the screen)
+    const onBlast = (x, y, k) => {
+      if (reduced || !fxOn || k < 0.12) return;
+      hot.v = Math.min(1, Math.max(hot.v, k * 0.9)); root.style.setProperty("--hot", hot.v.toFixed(3));
+      for (const c of cards) { const r = c.el.getBoundingClientRect(), dx = (r.left + r.width / 2) / innerWidth - x, dy = (r.top + r.height / 2) / innerHeight - y; c.ry.v += Math.sign(dx) * 3.2 * k; c.rx.v -= (Math.sign(dy) || 1) * 3.2 * k; c.press.v -= 0.022 * k; }
+      near.forEach((n, i) => { n.v += (0.10 + Math.random() * 0.16) * k; });
+    };
+    const moreBtn = document.getElementById("moreBtn"), more = document.getElementById("more");
+    moreBtn.addEventListener("click", () => { const open = !more.classList.contains("open"); more.classList.toggle("open", open); more.inert = !open; moreBtn.setAttribute("aria-expanded", open); if (open) setTimeout(() => more.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" }), 320); });
 
-    // trees as silhouettes
-    function tree(x, y, s, kind) {
-      if (kind < 0.55) {            // conifer
-        ctx.moveTo(x, y - s * 1.6);
-        ctx.lineTo(x + s * 0.45, y - s * 0.4);
-        ctx.lineTo(x + s * 0.2, y - s * 0.4);
-        ctx.lineTo(x + s * 0.55, y + 2);
-        ctx.lineTo(x - s * 0.55, y + 2);
-        ctx.lineTo(x - s * 0.2, y - s * 0.4);
-        ctx.lineTo(x - s * 0.45, y - s * 0.4);
-        ctx.closePath();
-      } else {                       // round tree
-        ctx.moveTo(x + s * 0.5, y - s * 0.75);
-        ctx.arc(x, y - s * 0.75, s * 0.5, 0, 6.283);
-        ctx.moveTo(x + s * 0.38, y - s * 1.1);
-        ctx.arc(x + s * 0.12, y - s * 1.1, s * 0.38, 0, 6.283);
-        ctx.rect(x - s * 0.06, y - s * 0.5, s * 0.12, s * 0.55);
-      }
-    }
-
-    const fly = document.createElement("canvas");
-    fly.width = fly.height = 32;
-    { const f = fly.getContext("2d"), g = f.createRadialGradient(16, 16, 0, 16, 16, 16);
-      g.addColorStop(0, "rgba(255,240,185,1)"); g.addColorStop(0.35, "rgba(255,225,150,0.5)"); g.addColorStop(1, "rgba(255,225,150,0)");
-      f.fillStyle = g; f.fillRect(0, 0, 32, 32); }
-
-    let cam = 0, last = performance.now(), wind = 0, birds = null, nextBirds = 3000;
-    let sceneT = 0, bassAvg = 0, train = null, parX = 0, parTX = 0, nextStar = 6;
+    /* ---------- the 3D landscape: world.js draws it, this passes it clicks, music and the time of day ---------- */
     // start the sky at roughly the visitor's own time of day: after dark it opens at night, around
     // sunrise it opens on the way back to dusk, otherwise at dusk (night still falls about 15s in)
+    let startAt = 0;
     {
       const d = new Date(), hr = d.getHours() + d.getMinutes() / 60;
       const sunset = 18.25 + 2.25 * Math.cos(2 * Math.PI * (d.getMonth() + 0.5 - 6) / 12), sunrise = 24 - sunset;
-      if (hr >= sunset + 0.75 || hr < sunrise - 0.75) sceneT = 22;           // night
-      else if (hr < sunrise + 1) sceneT = 82;                                  // dawn: light coming back
+      if (hr >= sunset + 0.75 || hr < sunrise - 0.75) startAt = 22;
+      else if (hr < sunrise + 1) startAt = 82;
     }
-    addEventListener("pointermove", e => { if (e.pointerType === "mouse" && !reduced) parTX = (e.clientX / innerWidth - 0.5) * 2; });
-    const flies = Array.from({ length: 16 }, () => ({ wx: Math.random() * 3000, y: Math.random(), p: Math.random() * 6.28, a: Math.random() * 6.28 }));
-
-    let running = false, slow = 0;
-    function frame(now) {
-      const raw = now - last, dt = Math.min(50, raw); last = now;
-      if (useVideo) return;
-      if (running && raw < 200) {
-        slow = slow * 0.95 + (raw > 24 ? 1 : 0) * 0.05;     // share of slow frames lately
-        if (slow > 0.5 && Q > 0.45) { Q *= 0.8; slow = 0; buildSky(); }
-      }
-      const t = now / 1000;
-      cam += dt * 0.06;        // travel speed
-      if (running) sceneT += dt / 1000;
-      parX += (parTX - parX) * Math.min(1, dt / 400);       // eased, so the scene drifts rather than snaps
-      // a shooting star now and then after dark
-      if (running && sceneT > nextStar) {
-        nextStar = sceneT + 5 + Math.random() * 9;
-        if (nightAt(sceneT) > 0.5) emit("meteor", W * (0.3 + Math.random() * 0.7), H * (0.04 + Math.random() * 0.2), 1, { dir: 2.6, spread: 0.3, speed: 520, life: 0.8 });
-      }
-      frameDt = dt; flare *= 0.93;
-      shake *= 0.9;
-      const shk = shake > 0.02 ? shake * 9 : 0;
-      ctx.setTransform(Q, 0, 0, Q, (Math.random() - 0.5) * shk * Q, (Math.random() - 0.5) * shk * Q);
-      while (eruptions.length && t - eruptions[0].t0 > 7) eruptions.shift();
-      if (running) updateVisitors(t, dt / 1000, nightAt(sceneT));
-      for (const [k, st] of treeHit) if (st.wx - offOf(st.li) < -400) treeHit.delete(k);
-      while (waves.length && t - waves[0].t0 > 2.5) waves.shift();
-      { const o4 = offOf(4) / 620; for (const m of [poles, snapped]) for (const k of m.keys()) if (k < o4 - 3) m.delete(k); }
-      for (const m of [houses, mills, bridges, towers]) if (m.size > 30) m.clear();
-      while (craters.length && t - craters[0].t0 > 60) craters.shift();
-      while (ripples.length && t - ripples[0].t0 > 2.2) ripples.shift();
-      wind = Math.sin(t * 0.5) * 0.5 + Math.sin(t * 1.3) * 0.2;
-      const n = nightAt(sceneT); curN = n;
-
-      // music: overall loudness and a kick on the bass
+    let bassAvg = 0, world = null, wantStart = false;
+    const musicPulse = () => {                   // a kick on the bass makes the fireflies and lights swell
       if (mfx.analyser && !audio.paused && fxOn) {
         mfx.analyser.getByteFrequencyData(mfx.bins);
-        let bass = 0, all = 0;
-        for (let i = 1; i < 7; i++) bass += mfx.bins[i];
-        for (let i = 1; i < 64; i++) all += mfx.bins[i];
-        bass /= 6 * 255; all /= 63 * 255;
+        let bass = 0; for (let i = 1; i < 7; i++) bass += mfx.bins[i]; bass /= 6 * 255;
         bassAvg = bassAvg * 0.96 + bass * 0.04;
-        mfx.level += (Math.min(1, all * 2.2) - mfx.level) * 0.15;
-        const kick = Math.max(0, bass - bassAvg * 1.12) * 6;
-        mfx.pulse = Math.max(mfx.pulse * 0.9, Math.min(1, kick));
-      } else { mfx.level *= 0.95; mfx.pulse *= 0.9; }
-
-      if (n < 1) ctx.drawImage(sky, 0, 0, W, H);
-      if (n > 0) { ctx.globalAlpha = n; ctx.drawImage(nsky, 0, 0, W, H); ctx.globalAlpha = 1; }
-
-      // stars: faint at dusk, bright at night
-      ctx.fillStyle = "#fff";
-      const starLim = H * (0.32 + 0.18 * n), starK = 0.45 + 0.75 * n;
-      for (const s of stars) {
-        if (s.y > starLim) continue;
-        ctx.globalAlpha = Math.min(1, (0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * s.s + s.p))) * (1 - s.y / starLim) * starK);
-        ctx.fillRect(s.x, s.y, s.r + n * 0.4, s.r + n * 0.4);
-      }
-      ctx.globalAlpha = 1;
-      drawAurora(t, n);
-
-      // sun sets behind the hills, moon rises
-      const sx = W * 0.66, sy = horizon - H * 0.07 + n * H * 0.3;
-      const sunR = Math.min(W, H) * 0.035;
-      if (n < 0.98) {
-        ctx.globalAlpha = 0.45 * (1 - n) + mfx.level * 0.35 + mfx.pulse * 0.25;     // glow breathes with the song
-        const gs = sunR * (7 + mfx.level * 4);
-        ctx.drawImage(glowImg, sx - gs, sy - gs, gs * 2, gs * 2);
-        ctx.globalAlpha = 1;
-        ctx.fillStyle = "rgba(255,245,215,0.95)";
-        ctx.beginPath(); ctx.arc(sx, sy, sunR, 0, 6.283); ctx.fill();
-        if (flare > 0.02 && n < 0.9) { ctx.globalAlpha = flare; const fs = sunR * (6 + 10 * flare); ctx.drawImage(glowImg, sx - fs, sy - fs, fs * 2, fs * 2); ctx.globalAlpha = 1; }
-      }
-      sunPos = n < 0.98 ? { x: sx, y: sy, r: sunR } : null;
-      if (n < 0.9) drawRays(sx, sy, t, n);
-      if (n > 0.02) {
-        const ms = Math.min(W, H) * (0.26 + mfx.level * 0.03);
-        const mx2 = W * 0.26, my2 = H * 0.2 + (1 - n) * H * 0.45;
-        ctx.globalAlpha = n;
-        ctx.drawImage(moonImg, mx2 - ms / 2, my2 - ms / 2, ms, ms);
-        if (flare > 0.02 && n > 0.1) { ctx.globalAlpha = flare * n * 0.8; const fs = ms * (0.4 + flare * 0.5); ctx.drawImage(moonImg, mx2 - fs, my2 - fs, fs * 2, fs * 2); }
-        ctx.globalAlpha = 1;
-        moonPos = { x: mx2, y: my2, r: ms * 0.2 };
-      } else moonPos = null;
-
-      // clouds drift (dim at night)
-      ctx.globalAlpha = 1 - 0.65 * n;
-      for (const c of clouds) {
-        c.x -= (c.v + 6 + (c.push || 0)) * dt / 1000;
-        if (c.push) c.push *= 0.985;
-        if (c.x < -c.w) { c.x = W + Math.random() * 200; c.y = H * (0.06 + Math.random() * 0.34); }
-        ctx.drawImage(c.img, c.x, c.y, c.w, c.h);
-      }
-      ctx.globalAlpha = 1;
-
-      drawBalloon(t, n);
-      drawUfo(t);
-
-      // birds now and then
-      nextBirds -= dt;
-      if (!birds && nextBirds < 0) {
-        birds = { x: W + 40, y: H * (0.15 + Math.random() * 0.2), n: 3 + Math.floor(Math.random() * 5) };
-        nextBirds = 9000 + Math.random() * 9000;
-      }
-      if (birds) {
-        birds.x -= dt * (birds.scared ? 0.2 : 0.06);
-        if (birds.scared) birds.y -= dt * 0.05;
-        ctx.strokeStyle = "rgba(30,20,40,0.8)"; ctx.lineWidth = 1.4; ctx.lineCap = "round";
-        ctx.beginPath();
-        for (let i = 0; i < birds.n; i++) {
-          const bx = birds.x + i * 22 + (i % 2) * 6, by = birds.y + Math.abs(i - birds.n / 2) * 9 + Math.sin(t * 2 + i) * 3;
-          const f = Math.sin(t * (birds.scared ? 22 : 9) + i * 1.7) * 4;
-          ctx.moveTo(bx - 6, by - f); ctx.quadraticCurveTo(bx - 2, by - 1, bx, by);
-          ctx.quadraticCurveTo(bx + 2, by - 1, bx + 6, by - f);
-        }
-        ctx.stroke();
-        if (birds.x < -200) birds = null;
-      }
-
-      // landscape layers
-      for (let li = 0; li < layers.length; li++) {
-        const L = layers[li];
-        const off = offOf(li);
-        if (li === 4 && V.lanterns.length) drawLanterns(t);   // they rise from behind the near field
-        L.color = mix(L.day, L.night, n);
-        ctx.fillStyle = L.color;
-        ctx.beginPath();
-        ctx.moveTo(0, H);
-        for (let x = 0; x <= W + 8; x += 8) ctx.lineTo(x, L.y(x + off));
-        ctx.lineTo(W + 8, H); ctx.closePath();
-
-        if (L.trees) {
-          const { cell, size, density } = L.trees;
-          const c0 = Math.floor((off - 60) / cell), c1 = Math.ceil((off + W + 60) / cell);
-          for (let c = c0; c <= c1; c++) {
-            const T = treeAt(L, li, c);
-            if (!T) continue;
-            const sx2 = T.wx - off, ty = L.y(T.wx), st = treeHit.get(li + ":" + c);
-            if (st) { if (!st.gone) burnList.push({ x: sx2, y: ty, T, st }); continue; }   // drawn on their own, charred
-            tree(sx2, ty, T.s, T.kind);
-          }
-        }
-        ctx.fill();
-        if (burnList.length) {                     // burning trees: black, on fire, then gone
-          for (const b of burnList) {
-            const e = t - b.st.t0, a = treeAngle(b.st, t), fade = e < 2.6 ? 1 : Math.max(0, 1 - (e - 2.6) / 1.2);
-            if (fade <= 0) { b.st.gone = true; continue; }
-            ctx.globalAlpha = fade; ctx.fillStyle = "#0c0709";
-            ctx.save(); ctx.translate(b.x, b.y + 2); ctx.rotate(a); ctx.translate(-b.x, -b.y - 2);
-            ctx.beginPath(); tree(b.x, b.y, b.T.s, b.T.kind); ctx.fill();
-            ctx.restore();
-            ctx.globalAlpha = 1;
-            if (e < 3.2 && Math.random() < 0.7) {
-              const h = b.T.s * (0.3 + Math.random() * 1.1), ang = a - Math.PI / 2;
-              emit("fire", b.x + Math.cos(ang) * h + (Math.random() - 0.5) * b.T.s * 0.5, b.y + Math.sin(ang) * h, 1, { dir: -Math.PI / 2, spread: 0.6, speed: 40, life: 0.7, g: -50, size: 4 + b.T.s * 0.08 });
-            }
-            if (e > 1.85 && e < 1.95) emit("dust", b.x + b.st.dir * b.T.s, b.y, 6, { speed: 40, life: 1, g: -8, size: 4, col: "#4a3a44" });
-          }
-          burnList.length = 0;
-          ctx.fillStyle = L.color;
-        }
-        if (zones.length) { drawZones(t, li); ctx.fillStyle = L.color; }
-        if (li < 3) rimLight(L, li, off, n, sx, moonPos);
-        if (li === 2 || li === 3) drawMist(L, li, off, t, n);
-        if (li < 2 && eruptions.length) drawEruptions(L, li, off, t);
-        if (L.marks) landmarks(L, li, off, n, t);
-        if (li === 3 && V.deer.length) drawDeer(L, off, t);
-        if (li === 3 && craters.length) drawCraters(L, off, t);
-
-        // haze after the mid mountains for depth (pink at dusk, blue mist at night)
-        if (L.haze) {
-          const hz = ctx.createLinearGradient(0, horizon - H * 0.06, 0, horizon + H * 0.12);
-          const hc = n < 0.5 ? "255,150,140" : "120,140,220", ha = 0.28 * (n < 0.5 ? 1 - n * 1.4 : (n - 0.5) * 0.9);
-          hz.addColorStop(0, `rgba(${hc},0)`);
-          hz.addColorStop(0.5, `rgba(${hc},${Math.max(0, ha).toFixed(3)})`);
-          hz.addColorStop(1, `rgba(${hc},0)`);
-          ctx.fillStyle = hz; ctx.fillRect(0, horizon - H * 0.06, W, H * 0.18);
-        }
-
-        if (L.grass && fires.length) {                // grass fires: spread out both ways, scorch, burn out
-          for (const f of fires) {
-            const e = t - f.t0, rr = Math.min(e * 70, 260), x = f.wx - off;
-            if (e < 0 || e > 9 || x < -400 || x > W + 400) continue;
-            ctx.globalAlpha = Math.min(1, e) * Math.max(0, 1 - e / 9) * 0.55; ctx.fillStyle = "#050305";
-            ctx.beginPath(); ctx.ellipse(x, L.y(f.wx) + 6, rr + 10, 10, 0, 0, 6.283); ctx.fill();
-            ctx.globalAlpha = 1;
-            if (e < 6) for (let k = 0; k < 3; k++) {
-              const fx = f.wx + (Math.random() < 0.5 ? -1 : 1) * rr * (0.75 + Math.random() * 0.25);
-              emit("fire", fx - off, L.y(fx) + 2, 1, { dir: -Math.PI / 2, spread: 0.5, speed: 50, life: 0.8, g: -50, size: 5 + Math.random() * 3 });
-            }
-            if (e < 7 && Math.random() < 0.15) emit("smoke", x + (Math.random() - 0.5) * rr * 2, L.y(f.wx) - 5, 1, { dir: -Math.PI / 2, spread: 0.4, speed: 30, life: 3.5, g: -8, size: 7, col: "#2b2026" });
-          }
-          if (t - fires[0].t0 > 10) fires.shift();
-        }
-        if (L.grass) {
-          ctx.strokeStyle = L.color; ctx.lineWidth = 1.3;
-          ctx.beginPath();
-          const cell = 5, c0 = Math.floor(off / cell), c1 = Math.ceil((off + W) / cell);
-          for (let c = c0; c <= c1; c++) {
-            const wx = c * cell, x = wx - off, y = L.y(wx) + 1;
-            const h = L.grass * (0.4 + hash(c * 1.3) * 1.2);
-            let g = 0; for (const wv of waves) g += wave(wx - wv.x4, t - wv.t0);
-            const sw = (wind + Math.sin(t * 2 + c * 0.3) * 0.3) * h * 0.5 - h * 0.2 + g * h * 0.9;
-            ctx.moveTo(x, y); ctx.quadraticCurveTo(x + sw * 0.3, y - h * 0.5, x + sw, y - h);
-          }
-          ctx.stroke();
-        }
-
-        // telegraph poles + wires: really sells the sense of moving
-        if (L.poles) {
-          const gap = 620, c0 = Math.floor((off - gap) / gap), c1 = Math.ceil((off + W + gap) / gap);
-          const tops = [];
-          ctx.strokeStyle = L.color; ctx.lineWidth = 3;
-          ctx.beginPath();
-          for (let c = c0; c <= c1; c++) {
-            const wx = c * gap, x = wx - off, base = L.y(wx) + 4, top = base - H * 0.2, pb = poles.get(c);
-            if (pb) {                                     // snapped pole: topples over
-              const a = pb.dir * 1.25 * Math.min(1, ((t - pb.t0) / 0.7) ** 2), len = H * 0.2;
-              const ex = x + Math.sin(a) * len, ey = base - Math.cos(a) * len;
-              ctx.moveTo(x, base); ctx.lineTo(ex, ey);
-              tops.push([ex, ey, c, true]);
-              continue;
-            }
-            ctx.moveTo(x, base); ctx.lineTo(x, top);
-            ctx.moveTo(x - 14, top + 8); ctx.lineTo(x + 14, top + 8);
-            tops.push([x, top + 8, c]);
-          }
-          ctx.stroke();
-          ctx.lineWidth = 0.9; ctx.strokeStyle = "rgba(19,12,27,0.75)";
-          ctx.beginPath();
-          const dangle = [];
-          for (let i = 0; i < tops.length - 1; i++) {
-            const [ax, ay, ca, fa] = tops[i], [bx, by, cb, fb] = tops[i + 1], sn = snapped.get(ca);
-            if (fa || fb || sn) {                         // broken span: both ends hang down to the ground
-              const u = sn ? sn.u : 0.5, g = L.y(ca * gap + gap * u) + 2;
-              for (const d of [-12, 12]) {
-                if (!fa) { ctx.moveTo(ax + d, ay); ctx.quadraticCurveTo(ax + d + (bx - ax) * u * 0.4, ay + H * 0.02, ax + d + (bx - ax) * u * 0.55, g); dangle.push([ax + d + (bx - ax) * u * 0.55, g]); }
-                if (!fb) { ctx.moveTo(bx + d, by); ctx.quadraticCurveTo(bx + d - (bx - ax) * (1 - u) * 0.4, by + H * 0.02, bx + d - (bx - ax) * (1 - u) * 0.55, g); dangle.push([bx + d - (bx - ax) * (1 - u) * 0.55, g]); }
-              }
-              continue;
-            }
-            for (const d of [-12, 12]) {
-              ctx.moveTo(ax + d, ay); ctx.quadraticCurveTo((ax + bx) / 2 + d, ay + H * 0.045, bx + d, by);
-            }
-          }
-          ctx.stroke();
-          for (const [dx, dy] of dangle) if (Math.random() < 0.04) emit("spark", dx, dy, 3, { speed: 90, life: 0.4, g: 300, size: 3 });
-          // clicked spans glow for a moment, and a spark runs along the wire
-          const tn = performance.now() / 1000;
-          for (let i = 0; i < tops.length - 1; i++) {
-            const ft = flashes.get(tops[i][2]);
-            if (ft === undefined) continue;
-            const e = tn - ft;
-            if (e > 0.6) { flashes.delete(tops[i][2]); continue; }
-            const [ax, ay] = tops[i], [bx, by] = tops[i + 1];
-            ctx.strokeStyle = `rgba(255,220,160,${(0.8 * (1 - e / 0.6)).toFixed(2)})`; ctx.lineWidth = 1.8;
-            ctx.beginPath();
-            for (const d of [-12, 12]) { ctx.moveTo(ax + d, ay); ctx.quadraticCurveTo((ax + bx) / 2 + d, ay + H * 0.045, bx + d, by); }
-            ctx.stroke();
-          }
-          for (let i = zips.length - 1; i >= 0; i--) {
-            const z = zips[i], k = tops.findIndex(q => q[2] === z.c);
-            z.u += z.dir * frameDt / 1000 * 1.6;
-            if (k < 0 || k >= tops.length - 1 || z.u < 0 || z.u > 1) {
-              if (k >= 0 && k < tops.length - 1) { const [ex, ey] = tops[k + (z.u > 1 ? 1 : 0)]; emit("spark", ex + z.d, ey, 6, { speed: 120, life: 0.5, g: 400, size: 3.5 }); }
-              zips.splice(i, 1); continue;
-            }
-            const [ax, ay] = tops[k], [bx, by] = tops[k + 1], u = z.u;
-            const zx = ax + z.d + (bx - ax) * u, zy = (1 - u) ** 2 * ay + 2 * u * (1 - u) * (ay + H * 0.045) + u * u * by;
-            ctx.globalAlpha = 1; ctx.drawImage(fly, zx - 9, zy - 9, 18, 18);
-            if (Math.random() < 0.3) emit("spark", zx, zy, 1, { speed: 50, life: 0.4, g: 300, size: 2.5 });
-          }
-        }
-      }
-
-      // fireflies over the near field
-      for (const f of flies) {
-        f.a += (Math.random() - 0.5) * 0.15;
-        f.wx += Math.cos(f.a) * 0.3;
-        const ds = dt / 1000;
-        f.ox = ((f.ox || 0) + (f.vx || 0) * ds) * 0.995; f.oy = ((f.oy || 0) + (f.vy || 0) * ds) * 0.995;
-        f.vx = (f.vx || 0) * 0.94; f.vy = (f.vy || 0) * 0.94; f.flash = (f.flash || 0) * 0.95;
-        let x = ((f.wx - cam * 5) % (W + 100) + (W + 100)) % (W + 100) - 50 + f.ox;
-        const y = horizon + H * 0.2 + f.y * H * 0.18 + Math.sin(t + f.p) * 6 + f.oy;
-        f.sx = x; f.sy = y;
-        const gl = Math.max(0.5 + 0.5 * Math.sin(t * 2.2 + f.p), f.flash), r = 2 + gl * 9 + mfx.pulse * 7 + f.flash * 8;
-        ctx.globalAlpha = Math.min(1, (0.6 + 0.4 * n) * gl + mfx.pulse * 0.5);
-        ctx.drawImage(fly, x - r, y - r, r * 2, r * 2);
-      }
-      ctx.globalAlpha = 1;
-
-      updateShells(t, dt / 1000);
-      if (nukes.length) drawNukes(t);
-      drawStrikes(t);
-      drawBats(t, n);
-      drawParts(dt);
-
-      // foreground grass rushing past
-      ctx.strokeStyle = "#07040b"; ctx.lineWidth = 3.2; ctx.lineCap = "round";
-      ctx.beginPath();
-      const off = cam * 13 + parX * 60, cell = 8;
-      const c0 = Math.floor(off / cell) - 2, c1 = Math.ceil((off + W) / cell) + 2;
-      for (let c = c0; c <= c1; c++) {
-        const x = c * cell - off + hash(c * 2.7) * 4, y = H + 4;
-        const h = H * 0.05 + hash(c * 9.1) * H * 0.1 * (0.5 + noise(c * 0.05));
-        let g = 0; for (const wv of waves) g += wave(c * cell - wv.xf, t - wv.t0);
-        const sw = (wind * 0.8 + Math.sin(t * 1.7 + c * 0.2) * 0.25) * h * 0.4 - h * 0.15 + g * h * 0.6;
-        ctx.moveTo(x, y); ctx.quadraticCurveTo(x + sw * 0.3, y - h * 0.5, x + sw, y - h);
-      }
-      ctx.stroke();
-
-      if (running && !reduced) requestAnimationFrame(frame);
-    }
-
-    addEventListener("resize", () => { buildSky(); if (!running) frame(performance.now()); });
-    buildSky();
-    requestAnimationFrame(frame);          // one still frame behind the entry screen
-    window.__startScene = () => {
-      if (running) return;
-      running = true; last = performance.now();
-      requestAnimationFrame(frame);
+        mfx.pulse = Math.max(mfx.pulse * 0.9, Math.min(1, Math.max(0, bass - bassAvg * 1.12) * 6));
+      } else mfx.pulse *= 0.9;
+      return mfx.pulse;
     };
+    addEventListener("load", () => {
+      try {
+        world = World.create(document.getElementById("scene"), { ach, blast: onBlast, music: musicPulse, startAt });
+        document.body.classList.add("world");
+        if (wantStart && !reduced) world.start();
+      } catch (e) { console.warn("3D landscape unavailable, showing the still picture instead", e); }
+    });
+    window.__startScene = () => { wantStart = true; if (world && !reduced) world.start(); };
+    onFxOff = () => { if (world) world.calm(); };
+    addEventListener("pointermove", e => { if (world && e.pointerType === "mouse" && !reduced) world.mouse(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1); });
+    addEventListener("pointerdown", e => {
+      if (!world || !entered || reduced || !fxOn) return;
+      if (e.target.closest && e.target.closest("a, button, input, .music, #enter, .name, .pill, .card, .arsenal, .achpanel")) return;
+      world.click(e.clientX, e.clientY, armed ? tool : "poke");
+      if (!armed && ++sceneClicks >= 15) setArmed(true);   // keep playing with the scene and the arsenal shows up
+    });
   })();
   </script>
 </body>
