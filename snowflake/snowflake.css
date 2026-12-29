@@ -217,3 +217,11 @@ article button{background:#173b58;color:white;margin-right:5px}
 @media(max-width:600px),(max-height:500px){#travelHint{font-size:clamp(11px,3.3vw,13px);bottom:calc(84px + env(safe-area-inset-bottom))}}
 @media(max-height:500px){#travelHint{bottom:67px}}
 @media(prefers-reduced-motion:reduce){#travelHint{animation:none}}
+
+#detail{display:block;margin-top:9px;border:1px solid #b6e0ff38;background:#061321cc;color:#c5e8ff;border-radius:18px;padding:5px 10px;font:inherit;letter-spacing:.03em;cursor:pointer}
+#detail[aria-pressed=true]{color:#b9ebff;border-color:#97d9ff66}
+#detail:hover,#detail:focus-visible{background:#174165;color:white}
+#detail[hidden]{display:none}
+#ice{transform-origin:center center}
+.tag,.tools,#caption,#hint{text-shadow:0 1px 4px #020c1b,0 0 9px #020c1b}
+@media(max-width:520px){#detail{margin-top:6px;padding:4px 8px}}
