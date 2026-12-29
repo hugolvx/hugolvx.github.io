@@ -225,3 +225,44 @@ article button{background:#173b58;color:white;margin-right:5px}
 #ice{transform-origin:center center}
 .tag,.tools,#caption,#hint{text-shadow:0 1px 4px #020c1b,0 0 9px #020c1b}
 @media(max-width:520px){#detail{margin-top:6px;padding:4px 8px}}
+
+/* Arrival: who this is, and two ways in */
+#showcaseBrand{position:absolute;z-index:2;top:max(clamp(20px,3.6vh,48px),env(safe-area-inset-top));left:max(clamp(20px,3vw,54px),env(safe-area-inset-left));min-height:52px;display:flex;align-items:center;gap:16px;text-decoration:none;color:#f3fbff;text-shadow:0 1px 6px #001028,0 0 18px #000d26}
+#showcaseBrand b{font:normal clamp(28px,2.5vw,38px)/1 Georgia,'Times New Roman',serif;letter-spacing:-.03em}
+#showcaseBrand small{padding-left:16px;border-left:1px solid #b8e4ff4d;color:#c5deef}
+#ways{position:absolute;z-index:2;top:max(clamp(20px,3.6vh,48px),env(safe-area-inset-top));right:max(clamp(20px,3vw,54px),env(safe-area-inset-right));display:flex;gap:10px}
+#ways a{position:static;width:auto;height:52px;padding:0 22px;display:flex;align-items:center;gap:12px;font-size:15px;font-weight:500;text-decoration:none;color:#f3fbff;border:1px solid #b8e4ff4d;border-radius:100px;background:linear-gradient(125deg,#17385396,#06162cb8);box-shadow:0 10px 35px #0008184d,inset 0 1px 0 #defaff13;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);transition:background-color .25s,border-color .25s,box-shadow .25s}
+#ways a:hover,#ways a:focus-visible{border-color:#beecffcc;background-color:#4492c666;box-shadow:0 0 25px #60bbff4f}
+#ways a:first-child{background:#d5efff;color:#071a2c;border-color:#d5efff}#ways a:first-child:hover{background:#fff}
+#ways svg{fill:none;stroke:currentColor}
+#travelHint .finger{display:none}
+@media(hover:none){#travelHint .finger{display:inline}#travelHint .mouse{display:none}}
+@media(max-width:600px){#ways a{height:46px;padding:0 17px;font-size:14px}#ways a:first-child{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 118px)}#showcaseBrand small{display:none}}
+@media(max-height:500px){#ways{top:14px}#showcaseBrand{top:11px}#ways a{height:44px}}
+
+/* Labels stay readable when ice fills the view */
+#stage::before,#stage::after{content:"";position:absolute;z-index:0;pointer-events:none;left:0}
+#stage::before{top:0;right:0;height:120px;background:linear-gradient(#040c19d9,transparent)}
+#stage::after{bottom:0;width:min(560px,100%);height:230px;background:radial-gradient(ellipse at 0 100%,#040c19eb,transparent 70%)}
+.cinema #stage::before,.cinema #stage::after{display:none}
+.tag,.tools,#caption,#hint,#controls,#axis,#maker,#toast{z-index:1}
+.tools{background:#06101fd9;border-radius:30px;padding:3px 12px 3px 3px}.tools button:not(#grow){min-height:38px}
+.tag{background:radial-gradient(ellipse at 20% 50%,#06101fd9,transparent 75%);margin:-10px -20px;padding:10px 20px}
+#grow{border-color:#d5efff;background:#d5efff;color:#071a2c;font-weight:600}#grow:hover{background:#fff}
+
+/* Grow your own */
+#maker[hidden]{display:none}
+#maker{position:absolute;top:72px;right:var(--pad);width:308px;padding:18px 20px 16px;border:1px solid var(--rule);border-radius:14px;background:#0b1829f2;box-shadow:0 18px 50px #00061480}
+#maker h2{font-size:25px}#maker .row{margin:0}
+#closeMaker{border:0;background:none;min-height:44px;width:44px;padding:0;margin-right:-12px}#closeMaker svg{width:20px;height:20px}
+#maker label{display:block;margin-top:12px;font-size:14px;font-weight:500;color:var(--ink)}
+#maker input{display:block;width:100%;height:34px;margin:0}
+#maker p{display:flex;justify-content:space-between;margin:-3px 0 0;font-size:12px;color:#a9c2d8}
+#maker .row:has(.solid){margin-top:18px;gap:10px;justify-content:stretch}#maker .row:has(.solid) button{flex:1;min-height:44px;font-size:14px}
+#maker .fine{display:block;margin:13px 0 0;line-height:1.5}
+@media(max-width:780px){#maker{top:auto;bottom:0;left:0;right:0;width:auto;border-width:1px 0 0;border-radius:18px 18px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom));z-index:3}}
+@media(max-height:600px){#maker{top:8px;bottom:8px;overflow:auto;z-index:3}}
+@media(max-width:780px){#maker{background:#0b1829}}
+@media(max-width:480px){body:not(.lab) :is(#fit,#top,#side){display:none}}
+#maker input:focus-visible{outline-offset:-2px;border-radius:8px}
+body.lab #share{display:none}

@@ -11,17 +11,23 @@ async function loadGroup(id){
  if(!Array.isArray(data)||data.length!==(id<6?4:1))throw Error('Incomplete recording group '+id);
  return data;
 }
+const groupOf=i=>i<24?i>>2:i-18;
+const idOf=(g,k)=>g<6?4*g+k:18+g;
+// One promise for each group, with a second try if the connection drops.
+function crystalStore(){
+ const groups=new Map();
+ return g=>{
+  if(!groups.has(g))groups.set(g,loadGroup(g).catch(()=>new Promise(r=>setTimeout(r,900)).then(()=>loadGroup(g))).catch(e=>{groups.delete(g);throw e}));
+  return groups.get(g);
+ };
+}
 async function boot(){
  const note=document.getElementById('progress');
  try{
   if(!globalThis.DecompressionStream)throw Error('browser');
-  let count=0;
-  const groups=await Promise.all([0,1,2,3,4,5,6,7,8,9].map(async i=>{
-    const group=await loadGroup(i);
-    count+=group.length;note.textContent=count+' of 28 crystals loaded';
-    return group;
-  }));
-  launch(groups.flat());
+  const store=crystalStore();
+  const [records,first]=await Promise.all([fetch('crystals.json?v=1').then(r=>{if(!r.ok)throw Error('Catalogue');return r.json()}),store(6)]);
+  launch(records,store,first);
   document.getElementById('loading').hidden=true;
  }catch(e){
   console.error(e);
@@ -491,7 +497,7 @@ function midnight(ctx,W,H){
 function winterSpace(records,presets){
  const {sin,cos,abs,floor,ceil,min,max,sqrt,imul}=Math;
  const pitch=.59, focus=1.56;
- const state={at:[0,0,0],yaw:0,tilt:0,zoom:1,clock:0};
+ const state={at:[0,0,0],yaw:0,tilt:0,zoom:1,clock:0,came:[]};   // came: when each recording arrived
  const models=new Map();
  function model(id){
   if(models.has(id))return models.get(id);
@@ -582,6 +588,7 @@ function winterSpace(records,presets){
   for(let x=lower[0];x<=upper[0];x++)for(let y=lower[1];y<=upper[1];y++)for(let z=lower[2];z<=upper[2];z++){
    const c=sample(x,y,z);if(!c)continue;
    const {id,phase:p,home,size}=c,theta=t*c.rate,amp=c.special?.64:1;
+   if(state.came[id]===undefined)continue;
    const world=[home[0]-at[0]+amp*.054*(sin(theta+p)-sin(p)),
     home[1]-at[1]+amp*.071*(cos(theta*.93+p)-cos(p)),
     home[2]-at[2]+amp*.065*(sin(theta*.71-p)+sin(p))];
@@ -589,7 +596,7 @@ function winterSpace(records,presets){
    if(depth<.52||depth>=2.57)continue;
    const cx=dot(axes[0],world),cy=dot(axes[1],world);
    if(abs(cx)>depth*kx+size*.54*sqrt(1+kx*kx)||abs(cy)>depth*ky+size*.54*sqrt(1+ky*ky))continue;
-   const opacity=ease((depth-.59)/.61)*(1-.90*ease((depth-1.66)/.79))*ease((2.57-depth)/.29);
+   const opacity=ease((depth-.59)/.61)*(1-.90*ease((depth-1.66)/.79))*ease((2.57-depth)/.29)*ease((t-state.came[id])/1.8);
    if(opacity<.006)continue;
    const A=c.spin+t*c.turn*amp,B=c.tilt+amp*.37*(sin(theta*.51+p)-sin(p)),C=c.bank+amp*.31*(cos(theta*.42+p)-cos(p));
    // Columns of Ry(C) Rx(B) Rz(A), expressed in camera coordinates.
@@ -740,6 +747,8 @@ void main(){
     buf=gl.createBuffer();cache.set(a.stream,buf);
     gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,a.stream,gl.STATIC_DRAW);
    }else gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+   // A crystal that is still growing only sends the cells it has gained.
+   if(a.gained)gl.bufferSubData(gl.ARRAY_BUFFER,a.gained[0]*16,a.stream.subarray(a.gained[0]*4,a.gained[1]*4));
    gl.vertexAttribPointer(0,4,gl.FLOAT,false,0,0);
    gl.uniform3fv(pass.centre,a.center);gl.uniformMatrix3fv(pass.basis,false,a.rotation);
    gl.uniform1f(pass.spacing,a.spacing);gl.uniform1f(pass.fade,a.opacity);gl.uniform1f(pass.phase,a.phase);
@@ -756,7 +765,8 @@ void main(){
   cache.clear();textures.forEach(t=>gl.deleteTexture(t));gl.deleteFramebuffer(target);
   gl.deleteProgram(pass.id);gl.deleteProgram(post.id);
  }
- return {resize,draw,release,fast:true};
+ const widest=gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1];
+ return {resize,draw,release,fast:true,widest,drop(stream){const b=cache.get(stream);if(b){gl.deleteBuffer(b);cache.delete(stream)}}};
 }
 
 // Software projection for browsers without WebGL 2. Each site retains
@@ -1041,17 +1051,21 @@ function createShowcase(records,presets){
   else return;
   e.preventDefault();dirty=true;hintOff();
  };
- return {show,frame,resize};
+ return {show,frame,resize,arrive(id,settled){cam.came[id]=settled||quiet.matches?-9:cam.clock;dirty=true}};
 }
-function launch(records){
+
+function launch(records,store,first){
 const $=id=>document.getElementById(id);
 
 const canvas=$('ice'),ctx=canvas.getContext('2d'),renderer=iceRenderer();
 const lens=crystalLens(canvas,ctx);
 let fractal=true,manualExtent=0,lensActive=false;
-function detailed(){
+const CLOSE=10;                                   // pixels across one cell before frost is drawn between them
+function deepable(){
  return fractal&&page==='explore'&&!live&&$('material').value==='ice'&&$('slice').value==='all'&&!+$('gap').value&&!activeCut();
 }
+const cellSize=()=>projection(canvas.clientWidth,canvas.clientHeight,1,1).scale;
+const detailed=()=>deepable()&&cellSize()>=CLOSE;
 const camera={spin:-.15,tilt:.48,zoom:1,x:0,y:0};
 const fmt=n=>n.toLocaleString('en-GB'),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const binary=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -1061,8 +1075,28 @@ function decode(s){
  for(let j=0;j<n;j++)for(let k=0;k<4;k++)out[4*j+k]=bytes[2*k*n+j]|(bytes[(2*k+1)*n+j]<<8);
  return out;
 }
-const presets=records.map(a=>decode(a.log));
-let index=0,config,log,available=0,tick=0,playing=false,live=false,end='',worker=null,pending=false,
+const presets=[],arrived=[];
+let onArrival=()=>{};
+function ingest(g,list){
+ list.forEach((r,k)=>{
+  const id=idOf(g,k);if(presets[id])return;
+  presets[id]=decode(r.log);if(r.samples)records[id].samples=r.samples;
+  arrived.push(id);onArrival(id);
+ });
+}
+ingest(6,first);
+const need=i=>presets[i]?Promise.resolve():store(groupOf(i)).then(list=>ingest(groupOf(i),list));
+// Run now if those crystals are here, otherwise as soon as they are.
+function when(ids,fn){
+ if(ids.every(i=>presets[i])){fn();return}
+ notify('Loading that crystal…');
+ Promise.all(ids.map(need)).then(()=>{$('toast').hidden=true;fn()},()=>notify('That crystal couldn’t load. Check your connection and try again.'));
+}
+// The order of the atlas: the four largest crystals first.
+const ORDER=[24,25,26,27,...Array.from({length:24},(_,i)=>(i+13)%24)];
+const place=i=>ORDER.indexOf(i)+1;
+const slug=i=>records[i].name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+let index=24,config,log,available=0,tick=0,playing=false,live=false,end='',worker=null,pending=false,
  page='',count=0,dirty=true,selected=-1,manual=false,focus=null,timing=0,
  elapsed=0,frames=0,fps=0,started=performance.now(),last=0,credit=0,stamp=0,tid,dragging=false;
 const isPrism=c=>c.model==='prism';
@@ -1175,6 +1209,7 @@ $('testRun').onclick=()=>{
  }
  try{
   const i=isPrism(config)?21:modelName(config)==='Slab 02'?13:6;
+  if(!presets[i]){need(i).then(()=>{b.disabled=false;b.click()},()=>finish('The reference crystal couldn’t load.'));return}
   const expected=presets[i],ref=records[i];
   let at=isPrism(ref.config)?76:4,ms=0;
   probe=growthWorker();
@@ -1236,9 +1271,9 @@ function load(i,custom=null){
  tick=live?0:Math.floor(a.time*.78);
  elapsed=0;selected=-1;credit=0;fill(config);resetView();layerOptions();
  resetSection();$('slice').value='all';$('material').value='ice';
- $('name').textContent=live?'Live crystal':a.name;
- $('number').textContent=live?'Custom run   /   '+modelName(config):'Specimen  '+String(index+1).padStart(2,'0')+'   /   '+records.length;
- $('grow').textContent=live?'New run':'Grow live';
+ $('name').textContent=live?nameOf(config):a.name;
+ $('number').textContent=live?'Your crystal   /   '+modelName(config):'Specimen  '+String(place(index)).padStart(2,'0')+'   /   '+records.length;
+ labelGrow();
  $('site').textContent='Select a crystal cell to inspect it.';
  document.body.classList.toggle('live',live);
  if(live){
@@ -1274,21 +1309,98 @@ $('play').onclick=()=>{restoreStep=null;play(!playing)};
 $('scrub').oninput=e=>pauseAt(+e.target.value);
 $('step').onclick=()=>{if(tick<available)pauseAt(tick+1);else if(worker&&!pending){single=true;issue(1)}};
 $('restart').onclick=()=>{restoreStep=null;tick=0;play(true)};
-$('grow').onclick=()=>load(index,{...config});
-$('run').onclick=()=>{const c=read();if(c)load(index,c)};
+$('grow').onclick=()=>{if(page==='laboratory')grow({...config});else openMaker($('maker').hidden)};
+$('run').onclick=()=>{const c=read();if(c)grow(c)};
 $('applyShape').onclick=$('run').onclick;
 $('shuffleSeed').onclick=()=>{
  const c=read();if(!c||!c.variation)return;
  c.seed=1+((c.seed+Math.floor(Math.random()*9998))%9999);
- load(index,c);
+ grow(c);
 };
 $('defaults').onclick=()=>{fill(records[index].config);notify('Preset settings restored. Run from seed to apply.')};
+// The address always says which crystal is on show, so Back works and a link is enough to share one.
+let shown='';
+const keyOf=()=>live?(isPrism(config)?'p=':'c=')+(isPrism(config)?prismSettings:settings).map(([id])=>config[id]??(id==='seed'?1:0)).join('_'):'s='+slug(index);
 function choose(i,dest){
- if(live&&confirm('Save your current configuration before switching crystals?'))saveConfig();
- load(i);location.hash=dest;
+ when([i],()=>{load(i);shown=keyOf();location.hash=dest+'?'+shown});
 }
-$('prev').onclick=()=>choose(index-1,page);
-$('next').onclick=()=>choose(index+1,page);
+function grow(c,dest=page==='laboratory'?'laboratory':'explore'){
+ const p=isPrism(c),base=isPrism(records[index].config)===p?index:p?18:13;
+ when(p?[18]:[],()=>{load(base,c);shown=keyOf();location.hash=dest+'?'+shown});
+}
+// Read a shared recipe with the same limits as the sliders. Anything else is refused.
+function recipe(text,p){
+ const list=p?prismSettings:settings,values=text.split('_').map(Number);
+ if(values.length!==list.length)return null;
+ const c=p?{model:'prism'}:{limit:3400};
+ for(let k=0;k<list.length;k++){
+  const [id,,min,max,step]=list[k],v=values[k];
+  if(!Number.isFinite(v)||v<min||v>max||Math.abs(Math.round(v/step)-v/step)>1e-6)return null;
+  c[id]=v;
+ }
+ return c;
+}
+function open(query){
+ const q=new URLSearchParams(query),t=Number(q.get('t')),step=q.has('t')&&Number.isInteger(t)&&t>=0?t:null;
+ const custom=q.has('c')?recipe(q.get('c'),false):q.has('p')?recipe(q.get('p'),true):null;
+ const key=custom?(isPrism(custom)?'p=':'c=')+q.get(isPrism(custom)?'p':'c'):q.has('s')?'s='+q.get('s'):'';
+ const lost=()=>{notify('That link doesn’t match a crystal.');history.replaceState(null,'','#'+page+'?'+shown)};
+ if(!key){if(['s','c','p'].some(k=>q.has(k)))lost();return}
+ if(key===shown&&step===null)return;
+ if(custom){
+  const p=isPrism(custom),base=isPrism(records[index].config)===p?index:p?18:13;
+  when(p?[18]:[],()=>{load(base,custom);shown=key;if(worker&&step!==null){if(step)restoreStep=Math.min(step,custom.limit);else play(false)}});
+  return;
+ }
+ const i=records.findIndex((_,k)=>'s='+slug(k)===key);
+ if(i<0){lost();return}
+ when([i],()=>{load(i);shown=key;if(step!==null)pauseAt(step)});
+}
+$('share').onclick=async()=>{
+ const whole=tick>=available&&(end||playing),url=location.origin+location.pathname+'#explore?'+keyOf()+(whole||live&&playing?'':'&t='+tick);
+ const title=(live?nameOf(config):records[index].name)+' · Snowflake';
+ if(navigator.share&&matchMedia('(hover:none)').matches){try{await navigator.share({title,url});return}catch(e){if(e?.name==='AbortError')return}}
+ try{await navigator.clipboard.writeText(url);notify(live?'Link copied. Whoever opens it will watch this exact crystal grow.':'Link copied.')}
+ catch{prompt('Copy this link',url)}
+};
+
+// Grow your own. Three dials over the project's own slab recipes. The solver and its rules are untouched.
+const CURATED=[[.36,.000012,.006,.00001],[.395,.00002,.006,.000012],[.435,.000075,.008,.000065],[.49,.00016,.012,.00013],[.615,.0004,.018,.0008],[.7,.0004,.036,.002]];
+const snap=(v,step)=>+(Math.round(v/step)*step).toFixed(6);
+function mix(vapour,irregular,lopsided,seed){
+ const b=.36+.34*vapour;let i=0;while(i<CURATED.length-2&&b>CURATED[i+1][0])i++;
+ const [lo,hi]=[CURATED[i],CURATED[i+1]],k=(b-lo[0])/(hi[0]-lo[0]),between=j=>lo[j]+(hi[j]-lo[j])*k,variation=snap(.05*irregular,.001);
+ return {beta:snap(b,.001),feed:snap(between(1),.000001),basal:snap(between(2),.0001),flux:snap(between(3),.00001),drift:snap(.14*lopsided,.001),R:132,H:variation?3:2,variation,seed,limit:3400};
+}
+let seedling=1+Math.floor(Math.random()*9998);
+const dials=['vapour','irregular','lopsided'];
+function openMaker(on){
+ $('maker').hidden=!on;$('grow').setAttribute('aria-expanded',String(on));
+ if(on){if(matchMedia('(hover:hover)').matches)$('vapour').focus({preventScroll:true});else $('grow').blur()}
+}
+$('maker').onsubmit=e=>{
+ e.preventDefault();
+ grow(mix(...dials.map(id=>$(id).value/100),seedling),'explore');
+ if(matchMedia('(max-width:780px),(max-height:600px)').matches)openMaker(false);
+};
+$('surprise').onclick=()=>{
+ seedling=1+Math.floor(Math.random()*9998);
+ $('vapour').value=Math.round(Math.random()*100);
+ $('irregular').value=Math.random()<.45?0:Math.round(15+Math.random()*85);
+ $('lopsided').value=Math.random()<.6?0:Math.round(20+Math.random()*80);
+ $('maker').requestSubmit();
+};
+$('closeMaker').onclick=()=>{openMaker(false);$('grow').focus()};
+function labelGrow(){$('grow').textContent=page==='laboratory'?(live?'New run':'Grow live'):'Grow your own'}
+// The same settings always give the same crystal, so they always give it the same name.
+function nameOf(c){
+ const A=['Quiet','Silver','Northern','Paper','Hollow','Winter','Midnight','Slow','Bright','Little','Distant','Velvet','First','Pale','Drifting','Lantern'];
+ const B=['Compass','Harbour','Comet','Anchor','Thistle','Wheel','Orchard','Arrow','Sparrow','Cathedral','Feather','Meadow','Signal','Window','Lighthouse','Almanac'];
+ let h=2166136261;for(const ch of JSON.stringify([c.beta,c.feed,c.basal,c.flux,c.drift,c.R,c.H,c.variation,c.seed,c.initialRho,c.rho,c.rhoEnd,c.faceZ,c.faceXY,c.corner,c.melt,c.retain,c.switchAt]))h=Math.imul(h^ch.charCodeAt(0),16777619);
+ h=(h^(h>>>15))>>>0;return A[h&15]+' '+B[(h>>>7)&15];
+}
+$('prev').onclick=()=>choose(ORDER[(place(index)+26)%28],page);
+$('next').onclick=()=>choose(ORDER[place(index)%28],page);
 $('inspect').onclick=()=>location.hash=page==='laboratory'?'explore':'laboratory';
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{notify('Fullscreen unavailable. Press C for cinema view.')}};
 $('gap').onchange=()=>{if(+$('gap').value){manual=false;camera.zoom=1;camera.x=camera.y=0;focus=null}if(+$('gap').value&&Math.abs(camera.tilt)<.75)camera.tilt=1.15;dirty=true};
@@ -1314,9 +1426,11 @@ $('detail').onclick=()=>{
  dirty=true;
 };
 const showcase=createShowcase(records,presets);
+for(const id of arrived)showcase.arrive(id,true);
+onArrival=id=>showcase.arrive(id);
 let firstExplore=true;
 function route(){
- const hash=location.hash.slice(1);
+ const [name,query='']=location.hash.slice(1).split('?'),making=name==='grow',hash=making?'explore':name;
  const landing=hash===''||hash==='showcase';
  page=landing?'showcase':['explore','laboratory','gallery'].includes(hash)?hash:'explore';
  if(landing)cinema(false);
@@ -1338,6 +1452,13 @@ function route(){
    if(!live&&tick<available)play(!matchMedia('(prefers-reduced-motion: reduce)').matches);
  }
  $('shortcut').hidden=page==='gallery';
+ labelGrow();
+ if(making)openMaker(true);else if(page!=='explore')openMaker(false);
+ if(!landing&&page!=='gallery'){
+   if(query)open(query);
+   // Every step in the browser's history names its crystal, so Back always restores it.
+   if(!query||making)history.replaceState(null,'','#'+page+'?'+shown);
+ }
  if(page==='gallery')switchGallery(comparing);
  dirty=true;
 }
@@ -1354,7 +1475,7 @@ function timeline(i){
  }
  return {counts,radius};
 }
-const histories=records.map((_,i)=>i>=6?timeline(i):null);
+const histories={},history28=i=>histories[i]??=timeline(i);
 const pairView={spin:-.125,tilt:.28,zoom:1},pairRaster=iceRenderer();
 let pairQueued=false,comparing=true,branching=true,supply=false;
 const previousPick={A:'12',B:'13'};
@@ -1362,7 +1483,7 @@ const pairIndices=()=>[+$('pickA').value,+$('pickB').value];
 function pairStep(i){
  const k=+$('at').value;
  if($('match').value==='time')return k;
- return histories[i].radius.findIndex(r=>r>=k);
+ return history28(i).radius.findIndex(r=>r>=k);
 }
 function pairRange(){
  const byStep=$('match').value==='time',ids=pairIndices();
@@ -1374,11 +1495,13 @@ function pairRange(){
 function paintPair(){
  pairQueued=false;
  if(page!=='gallery'||!comparing)return;
+ const missing=pairIndices().filter(i=>!presets[i]);
+ if(missing.length){Promise.all(missing.map(need)).then(queuePair,()=>notify('Those crystals couldn’t load. Check your connection and try again.'));return}
  const stepMode=$('match').value==='time';
  $('position').textContent=(stepMode?'Step ':'Radius ')+fmt(+$('at').value);
  for(const side of ['A','B']){
   const i=+$('pick'+side).value,t=pairStep(i);
-  const {radius,counts}=histories[i],canvas=$('canvas'+side);
+  const {radius,counts}=history28(i),canvas=$('canvas'+side);
   const base=stepMode?(supply?50:branching?98:100):Math.max(12,+$('at').value);
   const cam={...pairView,H:records[i].config.H,scale:canvas.height*.454*pairView.zoom/base,dx:0,dy:0};
   pairRaster.paint(canvas.getContext('2d'),presets[i],counts[t],cam);
@@ -1430,7 +1553,9 @@ for(const side of ['A','B']){
    [previousPick.A,previousPick.B]=[$('pickA').value,$('pickB').value];pairRange();
  };
  $('open'+side).onclick=()=>{
-   const i=+select.value,t=pairStep(i);
+   const i=+select.value;
+   if(!presets[i])return;
+   const t=pairStep(i);
    choose(i,'laboratory');pauseAt(t);
    camera.spin=pairView.spin;camera.tilt=pairView.tilt;
    camera.zoom=pairView.zoom;
@@ -1462,17 +1587,17 @@ function gallery(){
  const preview=iceRenderer();
  const paintTile=el=>{
    const i=Number(el.tile),a=records[i];
+   if(!presets[i]){need(i).then(()=>paintTile(el),()=>{});return}
    const scale=isPrism(a.config)?215/Math.hypot(a.radius+1,a.config.H):250/a.config.R;
    preview.paint(el.getContext('2d'),presets[i],presets[i].length/4,{spin:-.15,tilt:.42,scale,dx:0,dy:0,H:a.config.H});
  };
  const observer=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(entries=>{
    for(const entry of entries)if(entry.isIntersecting){observer.unobserve(entry.target);paintTile(entry.target)}
  },{root:$('gallery'),rootMargin:'220px'});
- const order=[24,25,26,27,...Array.from({length:24},(_,i)=>(i+13)%24)];
- order.forEach(i=>{
+ ORDER.forEach(i=>{
    const a=records[i];
    const el=document.createElement('article');
-   el.innerHTML='<small>'+String(i+1).padStart(2,'0')+' &nbsp; / &nbsp; '+fmt(a.time)+' steps</small><button class="plate" aria-label="Explore '+a.name+'"><canvas width="600" height="480"></canvas></button><h2>'+a.name+'</h2><p>'+a.description+'</p><button>Explore</button><button>Open in Laboratory</button>';
+   el.innerHTML='<small>'+String(place(i)).padStart(2,'0')+' &nbsp; / &nbsp; '+fmt(a.time)+' steps</small><button class="plate" aria-label="Explore '+a.name+'"><canvas width="600" height="480"></canvas></button><h2>'+a.name+'</h2><p>'+a.description+'</p><button>Explore</button><button>Open in Laboratory</button>';
    $('plates').append(el);
    el.querySelectorAll('button').forEach((b,j)=>b.onclick=()=>choose(i,j===2?'laboratory':'explore'));
    const tile=el.querySelector('canvas');tile.tile=i;
@@ -1641,6 +1766,51 @@ function inspect({radius,layers}){
   (fps?fps+' display fps · ':'')+(tick===available&&end?(end==='radial guard'?'Radius limit reached. Increase the domain for more space.':end==='height guard'?'Height limit reached. Increase the number of layers.':'Step limit reached.'):'Model time is dimensionless.');
 }
 let lastExtent=0,finalDraw=0;
+// Explore uses the showcase's renderer for whole crystals. The software one still draws sections, layers,
+// picking, exports and anything a browser without WebGL 2 needs.
+const glass=document.createElement('canvas');
+let optics,cells=null;
+function stream(){
+ if(!cells||cells.log!==log){
+  if(cells)optics.drop(cells.data);
+  cells={log,data:new Float32Array(live?4096:log.length),sent:0};
+ }
+ if(cells.sent<log.length){
+  if(cells.data.length<log.length){            // a live run outgrew its buffer: start a larger one
+   const bigger=new Float32Array(Math.max(log.length,cells.data.length*2));
+   bigger.set(cells.data);optics.drop(cells.data);cells.data=bigger;cells.whole=true;
+  }
+  const from=cells.sent/4,d=cells.data;
+  for(let j=cells.sent;j<log.length;j+=4){d[j]=log[j]+log[j+1]*.5;d[j+1]=log[j+1]*.8660254;d[j+2]=log[j+2];d[j+3]=log[j+3]}
+  cells.sent=log.length;
+  return from&&!cells.whole?[from,log.length/4]:(cells.whole=false,null);
+ }
+ return null;
+}
+function paintGlass(view,W,H){
+ if(optics===undefined){
+  try{optics=glacierGPU(glass)}catch(e){console.warn('Using software crystal rendering',e);optics=null}
+  if(optics)glass.addEventListener('webglcontextlost',e=>{e.preventDefault();optics=null;cells=null;dirty=true});
+ }
+ if(!optics||view.scale*1.93+1>optics.widest)return false;
+ if(glass.width!==W||glass.height!==H||!glass.ready){optics.resize(W,H);glass.ready=true}
+ const gained=stream();
+ // Far away and tiny, so the camera is as good as flat and matches the software view exactly.
+ const D=3,k=.05/(config.R+2),focal=view.scale*D/k,c=Math.cos(view.spin),d=Math.sin(view.spin),u=Math.cos(view.tilt),v=Math.sin(view.tilt);
+ optics.draw({W,H,focal,clock:view.spin*9+view.tilt*5,list:[{stream:cells.data,gained,count,opacity:1,phase:0,spacing:k,
+  rotation:[c,-d*u,d*v,-d,-c*u,c*v,0,v,u],center:[view.dx*D/focal,-view.dy*D/focal,-D]}]});
+ if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}else ctx.clearRect(0,0,W,H);
+ ctx.drawImage(glass,0,0);
+ return true;
+}
+// Steps a slab needs to reach R = 132, measured across the curated range.
+function pace(){
+ if(isPrism(config))return 185;
+ const known=[[.36,2589],[.411,1744],[.462,1248],[.513,997],[.564,748],[.632,501],[.7,377]],b=clamp(config.beta,.36,.7);
+ let i=0;while(i<known.length-2&&b>known[i+1][0])i++;
+ const k=(b-known[i][0])/(known[i+1][0]-known[i][0]);
+ return clamp((known[i][1]+(known[i+1][1]-known[i][1])*k)*config.R/132/12,30,230);
+}
 function draw(high=false){
  if($('space').hidden)return;
  const w=canvas.clientWidth,h=canvas.clientHeight;
@@ -1648,9 +1818,10 @@ function draw(high=false){
  const m=measure();
  const analysis={stats:page==='laboratory'||$('material').value==='depth'?statsForStep():null,cut:activeCut(),selected};
  const fine=detailed();
- const pixels=fine?(high?6500000:dragging?195000:playing?340000:2350000):(high?7800000:dragging?580000:playing?860000:3700000);
+ const whole=page==='explore'&&!high&&!fine&&$('material').value==='ice'&&$('slice').value==='all'&&!+$('gap').value&&!analysis.cut&&optics!==null;
+ const pixels=whole?2600000:fine?(high?6500000:dragging?195000:playing?340000:2350000):(high?7800000:dragging?580000:playing?860000:3700000);
  // Bound the original hex-prism stamp size for the smallest specimens.
- const stampLimit=fine?Infinity:320/projection(w,h,1,m.radius).scale;
+ const stampLimit=fine||whole?Infinity:320/projection(w,h,1,m.radius).scale;
  const ratio=Math.min(high?4:Math.max(2,devicePixelRatio),Math.sqrt(pixels/(w*h)),stampLimit);
  const W=Math.round(w*ratio),H=Math.round(h*ratio);
  const view=projection(w,h,ratio,m.radius);view.H=config.H;
@@ -1659,16 +1830,18 @@ function draw(high=false){
    lens.paint({log,index,count,view,width:W,height:H,ratio,fast:!high&&(dragging||playing)},high);
  }else{
    if(lensActive)lens.reset();
+   if(!whole||!paintGlass(view,W,H)){
    if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
    renderer.paint(ctx,log,count,view,$('material').value,$('slice').value==='all'?null:+$('slice').value,tick,analysis);
+   }
  }
  lensActive=fine;
  const magnification=camera.zoom>=10?fmt(Math.round(camera.zoom)):String(+camera.zoom.toFixed(1));
- $('detail').hidden=page!=='explore'||live||!!view.gap||$('material').value!=='ice'||$('slice').value!=='all'||!!analysis.cut;
+ $('detail').hidden=page!=='explore'||live||(fractal&&!fine)||!!view.gap||$('material').value!=='ice'||$('slice').value!=='all'||!!analysis.cut;
  $('detail').setAttribute('aria-pressed',String(fine));
  $('detail').textContent=(fine?'Fractal':'Original')+'  ·  '+magnification+'×';
  $('note').textContent=fine?'Procedural detail':view.gap?'Separated layers':'Experimental 3D model';
- $('hint').textContent=fine?'Point to zoom · Tap a branch to centre · Drag to rotate':'Drag to rotate · Scroll to zoom · Shift-drag to pan';
+ $('hint').textContent=deepable()?(matchMedia('(hover:none)').matches?'Drag to rotate · Pinch to zoom · Tap a branch to go closer':'Drag to rotate · Scroll to zoom · Click a branch to go closer'):'Drag to rotate · Scroll to zoom · Shift-drag to pan';
  $('time').textContent='Step '+fmt(tick)+' · '+fmt(count)+' sites'+(view.gap?' · Gap +'+view.gap:'');
  $('status').textContent=(restoreStep!==null?'Rebuilding':live?(tick<available?'Live history':'Live run'):'Recorded')+' · '+(playing?'Playing':tick===available&&end?'Complete':'Paused');
  $('scrub').max=available||1;$('scrub').value=tick;
@@ -1680,7 +1853,7 @@ function frame(now){
  if(page==='showcase'){showcase.frame(now);requestAnimationFrame(frame);return}
  const dt=clamp(now-last,0,250);last=now;
  if(playing&&!document.hidden&&!$('space').hidden){
-   const rate=+$('speed').value*(live?185:Math.max(35,available/16));
+   const rate=+$('speed').value*(live?pace():Math.max(35,available/16));
    credit=Math.min(credit+rate*dt/1000,rate*.4);
    const move=Math.min(available-tick,Math.floor(credit));
    if(move){tick+=move;credit-=move;dirty=true}
@@ -1701,6 +1874,17 @@ function moveCamera(){
  if(!manual){manualExtent=lastExtent||config.R;manual=true}
  dirty=true;
 }
+// The ice nearest a point on screen, measured from the middle of the stage.
+function nearestIce(x,y){
+ const v=projection(canvas.clientWidth,canvas.clientHeight,1,1),s=v.scale,c=Math.cos(v.spin),d=Math.sin(v.spin),u=Math.cos(v.tilt),w=Math.sin(v.tilt)*(detailed()?.32:1);
+ let best=Infinity,at=null;
+ for(let i=0;i<4*count;i+=4){
+  const a=log[i]+log[i+1]*.5,b=log[i+1]*.8660254;
+  const X=v.dx+s*(a*c-b*d),Y=v.dy-v.offset+s*((a*d+b*c)*u-log[i+2]*w),far=(X-x)**2+(Y-y)**2;
+  if(far<best){best=far;at=[X,Y,i]}
+ }
+ return at&&{x:at[0],y:at[1],site:at[2],distance:Math.sqrt(best)};
+}
 function zoom(factor,clientX,clientY,recenter=false){
  moveCamera();
  const w=canvas.clientWidth,h=canvas.clientHeight;
@@ -1710,17 +1894,27 @@ function zoom(factor,clientX,clientY,recenter=false){
    const bounds=canvas.parentElement?.getBoundingClientRect()||canvas.getBoundingClientRect();
    x=clientX-bounds.left-w*.5;y=clientY-bounds.top-h*.5-centerOffset(w,h);
  }
- const limit=detailed()?65536:Math.min(24,Math.max(1,155*camera.zoom/projection(w,h,1,1).scale));
+ const limit=deepable()?65536:Math.min(24,Math.max(1,155*camera.zoom/projection(w,h,1,1).scale));
+ let pullX=0,pullY=0;
+ if(factor>1&&deepable()){
+   const ice=nearestIce(x,y),cell=cellSize();
+   // Close in on the nearest branch once the gap would otherwise fill the view.
+   if(ice&&ice.distance>cell&&(recenter||ice.distance*factor>.16*Math.min(w,h))){
+     if(!recenter){pullX=(x-ice.x)*.4;pullY=(y-ice.y)*.4}
+     x=ice.x;y=ice.y;
+   }
+ }
  const next=clamp(camera.zoom*factor,.35,limit);
  const scale=next/camera.zoom;
  camera.x=(camera.x-x)*scale+(recenter?0:x);
  camera.y=(camera.y-y)*scale+(recenter?0:y);
+ camera.x+=pullX;camera.y+=pullY;
  camera.zoom=next;
 }
 function rotate(dx,dy){
  moveCamera();
  const angle=dx*.008,tilt=clamp(camera.tilt+dy*.008,-Math.PI,Math.PI);
- if(detailed()&&camera.zoom>1.01&&focus===null){
+ if(deepable()&&camera.zoom>1.01&&focus===null){
    // Rotate about the part of the branch under the centre of the viewport.
    const u=Math.cos(camera.tilt),v=Math.sin(camera.tilt);
    const scale=projection(canvas.clientWidth,canvas.clientHeight,1,1).scale;
@@ -1758,18 +1952,19 @@ canvas.onpointermove=e=>{
    }
    pinch=d;
  }
- else if(e.shiftKey||e.buttons===2||(detailed()&&camera.zoom>=2&&!e.altKey)){moveCamera();camera.x+=dx;camera.y+=dy}
+ else if(e.shiftKey||e.buttons===2||(deepable()&&camera.zoom>=2&&!e.altKey)){moveCamera();camera.x+=dx;camera.y+=dy}
  else rotate(dx,dy);
 };
 canvas.onpointercancel=canvas.onpointerup=e=>{
  if(!fingers.delete(e.pointerId))return;
  dragging=fingers.size>0;dirty=true;
  if(moved||e.type==='pointercancel')return;
- if(detailed()){
+ if(deepable()){
    play(false);zoom(2.4,e.clientX,e.clientY,true);return;
  }
  const rect=canvas.getBoundingClientRect();
- const i=renderer.pick((e.clientX-rect.left)*canvas.width/rect.width,(e.clientY-rect.top)*canvas.height/rect.height);
+ const close=page==='explore'?nearestIce(e.clientX-rect.left-rect.width*.5,e.clientY-rect.top-rect.height*.5-centerOffset(rect.width,rect.height)):null;
+ const i=close?(close.distance<cellSize()*1.5+4?close.site:-1):renderer.pick((e.clientX-rect.left)*canvas.width/rect.width,(e.clientY-rect.top)*canvas.height/rect.height);
  if(i<0){resetView();selected=-1;return}
  play(false);selected=focus=i;zoom(1.8);camera.x=camera.y=0;
  notify('Cell ('+log.slice(i,i+3).join(', ')+') · Step '+log[i+3]);
@@ -1851,7 +2046,9 @@ window.addEventListener('hashchange',route);
 window.addEventListener('resize',()=>{dirty=true;showcase.resize()});
 document.addEventListener('visibilitychange',()=>{last=performance.now();dirty=true});
 document.addEventListener('focusin',e=>{if(e.target!==canvas&&document.body.classList.contains('cinema'))cinema(false)});
-load(0);route();requestAnimationFrame(frame);
+load(24);shown=keyOf();route();requestAnimationFrame(frame);
+// The rest of the collection, the showcase's neighbours first.
+(async()=>{for(const g of [8,7,2,3,4,1,0,5,9])try{await store(g).then(list=>ingest(g,list))}catch{}})();
 
 }
 boot();

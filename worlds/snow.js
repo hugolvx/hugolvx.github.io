@@ -3,7 +3,7 @@
   const J = window.Journey, { clamp, span, ease, spring, reduced } = J, el = document.getElementById("snow"), step = J.stage(el, "snow");
   el.innerHTML = `<canvas class="sn-sky" aria-hidden="true"></canvas><canvas class="sn-ice" aria-hidden="true"></canvas><canvas class="sn-air" aria-hidden="true"></canvas><div class="sn-near" aria-hidden="true"></div>
     <div class="sn-hit"></div><h2 class="sr" id="sn-title">Snowflake</h2>
-    <div class="sn-foot"><p>Snow crystals, simulated one frozen cell at a time.</p><a class="sn-go" href="/snowflake/"><span>Grow your own</span><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M5 16h22m-9-9 9 9-9 9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>
+    <div class="sn-foot"><p>Snow crystals, simulated one frozen cell at a time.</p><a class="sn-go" href="/snowflake/#grow"><span>Grow your own</span><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M5 16h22m-9-9 9 9-9 9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>
     <output class="sn-age" aria-hidden="true"><b>Age</b><i><u></u></i><span>0%</span></output>`;
   const $ = s => el.querySelector(s), sky = $(".sn-sky"), ice = $(".sn-ice"), air = $(".sn-air"), g = air.getContext("2d"), nearBox = $(".sn-near"), foot = $(".sn-foot"), ageBox = $(".sn-age"), ageBar = $(".sn-age u"), ageNum = $(".sn-age span"), hit = $(".sn-hit");
   const camX = spring(26, 9.5), camY = spring(26, 9.5), sunX = spring(20, 8), sunY = spring(20, 8);

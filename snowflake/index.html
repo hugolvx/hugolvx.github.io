@@ -4,20 +4,21 @@
 <title>Snowflake · Hugo LV</title><meta name="description" content="Grow a snow crystal in 3D, inspect its layers and compare how vapour shapes the branches.">
 <link rel="canonical" href="https://hugolv.tech/snowflake/">
 <meta property="og:image" content="https://hugolv.tech/snowflake/alpine.jpg">
-<link rel="stylesheet" href="snowflake.css?v=17"></head>
+<meta property="og:type" content="website"><meta property="og:url" content="https://hugolv.tech/snowflake/"><meta property="og:title" content="Snowflake"><meta property="og:description" content="Grow a snow crystal in 3D, one frozen cell at a time, and share the exact one you made."><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-21 -21 42 42'><rect x='-21' y='-21' width='42' height='42' rx='9' fill='%23071323'/><g stroke='%23bfe4ff' stroke-width='2.6' stroke-linecap='round' fill='none'><path id='a' d='M0 0V-16M-4.5 -12L0 -8L4.5 -12'/><use href='%23a' transform='rotate(60)'/><use href='%23a' transform='rotate(120)'/><use href='%23a' transform='rotate(180)'/><use href='%23a' transform='rotate(240)'/><use href='%23a' transform='rotate(300)'/></g></svg>">
+<link rel="stylesheet" href="snowflake.css?v=18"></head>
 <body>
 <div id="loading" role="status">
 <img src="alpine.jpg" alt="" width="420" height="300">
 <h2>Snowflake</h2>
-<p id="progress">Loading 28 crystals…</p>
+<p id="progress">Loading the first crystal…</p>
 <noscript>Turn on JavaScript to grow and inspect the crystals.</noscript>
 <a id="retry" href="./" hidden>Try again</a></div>
 <section id="showcase" aria-label="Snowflake showcase" hidden>
  <div id="frostField" tabindex="0" role="region" aria-label="3D snowfield. Drag a crystal to rotate. Swipe open space or scroll to travel. Pinch to zoom. Use left and right to move, Shift and arrows to rotate, plus and minus to zoom, Home to reset."></div>
- <p id="travelHint">Swipe to travel &nbsp; · &nbsp; Drag a crystal to rotate</p>
- <a id="enterStudio" href="#explore" aria-label="Enter the snowflake simulator" title="Enter the simulator">
-  <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M5 16h22m-9-9 9 9-9 9"/></svg>
- </a>
+ <a id="showcaseBrand" href="/" aria-label="Snowflake, by Hugo LV. Back to the homepage"><b>Snowflake</b><small>Hugo LV</small></a>
+ <p id="travelHint"><span class="mouse">Scroll to travel</span><span class="finger">Swipe to travel</span> &nbsp; · &nbsp; Drag a crystal to rotate</p>
+ <div id="ways"><a href="#grow">Grow your own</a><a id="enterStudio" href="#explore">Explore<svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true"><path d="M5 16h22m-9-9 9 9-9 9"/></svg></a></div>
  <div id="ageBar" role="group" aria-label="Crystal growth">
   <button id="agePlay" type="button" aria-label="Play growth">
    <svg id="ageTriangle" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M7 4.7Q7 3.5 8.2 4.2L20 11.3q1.1.7 0 1.4L8.2 19.8Q7 20.5 7 19.3Z"/></svg>
@@ -37,9 +38,16 @@
 <section id="stage" aria-label="Interactive snow crystal">
 <canvas id="ice" tabindex="0" aria-label="Point and scroll or pinch to zoom. Drag to pan from 2×. Alt-drag or use arrows to rotate. Fit with F. Space toggles playback."></canvas>
 <div class="tag"><div><i></i><span id="status"></span></div><span id="time"></span><button id="detail" hidden aria-pressed="true" title="Fractal adds procedural branching and shows layers at 32% of their simulated height. Switch to Original for recorded cells. Drag to pan at 2× or more. Alt-drag to rotate.">Fractal · 1×</button></div>
-<div class="tools"><button id="grow">Grow live</button>
+<div class="tools"><button id="grow" aria-expanded="false" aria-controls="maker">Grow your own</button><button id="share">Share</button>
 <button id="fit" title="Fit entire crystal (F)">Fit</button><button id="top">Top</button><button id="side">Side</button>
 <button id="cinema" title="Hide controls (C)" aria-label="Hide controls"><svg viewBox="0 0 24 24"><path d="M3 5H21V19H3Z M3 9H21 M3 15H21"/></svg></button></div>
+<form id="maker" hidden aria-label="Grow your own crystal">
+<div class="row"><h2>Grow your own</h2><button type="button" id="closeMaker" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6L18 18M18 6L6 18"/></svg></button></div>
+<label for="vapour">Vapour</label><input type="range" id="vapour" min="0" max="100" value="38"><p><span>Sparse fern</span><span>Dense star</span></p>
+<label for="irregular">Irregularity</label><input type="range" id="irregular" min="0" max="100" value="0"><p><span>Perfect symmetry</span><span>Wild</span></p>
+<label for="lopsided">Lopsidedness</label><input type="range" id="lopsided" min="0" max="100" value="0"><p><span>Even air</span><span>Richer on one side</span></p>
+<div class="row"><button class="solid" type="submit">Grow it</button><button type="button" id="surprise">Surprise me</button></div>
+<p class="fine">The same settings always grow the same crystal. Laboratory has every control.</p></form>
 <div id="hint">Drag to rotate · Scroll to zoom · Shift-drag to pan</div>
 <div id="caption"><small id="number"></small><h1 id="name"></h1>
 <div class="cycle"><button id="prev" aria-label="Previous specimen">←</button><button id="next" aria-label="Next specimen">→</button><span id="note">Experimental 3D model</span></div></div>
@@ -120,5 +128,5 @@
 <div id="plates" hidden></div>
 </section>
 <script src="branches.js?v=18"></script>
-<script src="snowflake.js?v=17"></script>
+<script src="snowflake.js?v=18"></script>
 </body></html>
