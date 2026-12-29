@@ -4,8 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>@hugolv</title>
-  <meta name="description" content="Hugo LV · London. Play Unmarked and Hunch, explore the Teammate Web, grow a snowflake and preview Periodic.">
-  <meta name="theme-color" content="#14122a">
+  <meta name="claude:search" content="A personal landing page set in an animated dusk landscape that drifts past sideways and cycles into a starry night with northern lights. Nearly everything in the scene reacts to clicks, with weapons, fires, eruptions and secret achievements. It features the Unmarked football puzzle and Periodic, with Hunch, the teammate web and Snowflake under more projects.">
+  <meta name="description" content="Hugo LV · London">
+  <meta name="theme-color" content="#ffffff">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://hugolv.tech/">
   <meta property="og:title" content="Hugo LV">
@@ -103,19 +104,50 @@
     .music, .fxbtn, .achbtn { background: rgba(20, 14, 40, 0.42); -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.13), inset 0 1px 0 rgba(255,255,255,0.22); }
     .achpanel, .ach { background: rgba(20, 14, 40, 0.62) !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.13); }
 
-
+    /* entry screen */
+    #enter {
+      position: fixed; inset: 0; z-index: 50;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+      background: rgba(10, 7, 18, 0.72);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      transition: opacity 0.9s ease, backdrop-filter 0.9s ease;
+    }
+    body.entered #enter { opacity: 0; pointer-events: none; }
+    .moon {
+      width: 34px; height: 34px; border-radius: 50%;
+      box-shadow: inset -9px -3px 0 0 #ffe3b8;
+      filter: drop-shadow(0 0 10px rgba(255,210,150,0.7));
+      transform: rotate(-20deg);
+      animation: breathe 3.2s ease-in-out infinite;
+    }
+    @keyframes breathe { 50% { filter: drop-shadow(0 0 18px rgba(255,210,150,0.95)); transform: rotate(-20deg) scale(1.06); } }
+    #enter p {
+      font-size: 15px; font-weight: 500; letter-spacing: 0.32em;
+      color: rgba(255,240,225,0.85);
+      animation: fadebob 3.2s ease-in-out infinite;
+    }
+    @keyframes fadebob { 50% { opacity: 0.55; } }
     .music { opacity: 0; transition: opacity 0.8s 0.6s; }
     body.entered .music { opacity: 1; }
 
     /* profile. --px/--py: where the mouse is, -1 to 1. --hot: how much an explosion is lighting the page, 0 to 1 */
+    main {
+      position: relative; z-index: 2; height: 100%; overflow: hidden auto; scrollbar-width: none;
+      display: grid; place-items: center; padding: 74px 16px 84px; perspective: 1100px;
+    }
+    body.armed main { padding-bottom: 104px !important; }
+    main::-webkit-scrollbar { display: none; }
     .profile {
       position: relative; width: min(680px, 100%);
       display: flex; flex-direction: column; align-items: center;
       transform: translate3d(calc(var(--px, 0) * -9px), calc(var(--py, 0) * -6px), 0) rotateY(calc(var(--px, 0) * 2.6deg)) rotateX(calc(var(--py, 0) * -2deg));
     }
-    .name, .facts { opacity: 0; }
-    body.entered :is(.name,.facts) { animation: rise 0.9s cubic-bezier(.16,1.1,.3,1) forwards; }
+    .name, .facts, .card, .morebtn { opacity: 0; }
+    body.entered :is(.name, .facts, .card, .morebtn) { animation: rise 0.9s cubic-bezier(.16,1.1,.3,1) forwards; }
     body.entered .facts { animation-delay: 0.12s; }
+    body.entered .card { animation-delay: 0.22s; }
+    body.entered .card + .card { animation-delay: 0.32s; }
+    body.entered .morebtn { animation-delay: 0.44s; }
     @keyframes rise { from { opacity: 0; translate: 0 34px; } to { opacity: 1; translate: 0 0; } }
 
     .name h1 { font-size: clamp(58px, 11.5vw, 104px); font-weight: 900; line-height: 1; letter-spacing: -0.045em; white-space: nowrap; transform: translate(calc(var(--px, 0) * -7px), calc(var(--py, 0) * -5px)); filter: drop-shadow(0 4px 18px rgba(16,8,34,0.42)); }
@@ -129,8 +161,8 @@
     .name .sp { display: inline-block; width: 0.24em; }
     @keyframes bob { 50% { translate: 0 -3px; } }
 
-    /* profile information */
-    .pill {
+    /* glass: one material for every pill, card and button */
+    .pill, .card {
       background: rgba(20, 14, 40, 0.42); color: #fff;
       -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
       box-shadow: inset 0 0 0 1px rgba(255,255,255,0.13), inset 0 1px 0 rgba(255,255,255,0.22), 0 10px 30px rgba(8,4,22,0.30), 0 0 calc(var(--hot, 0) * 60px) rgba(255,130,50, calc(var(--hot, 0) * 0.55));
@@ -142,7 +174,7 @@
       transition: background 0.2s, transform 0.35s cubic-bezier(.2,1.8,.4,1);
     }
     .pill svg { width: 16px; height: 16px; fill: #fff; flex-shrink: 0; }
-    a.pill:hover { background: rgba(255,255,255,0.22); transform: translateY(-2px); }
+    a.pill:hover, .morebtn:hover { background: rgba(255,255,255,0.22); transform: translateY(-2px); }
     .pill:active { transform: scale(0.94); }
 
     [data-tip] { position: relative; }
@@ -159,7 +191,85 @@
     [data-tip]:hover::after { opacity: 1; transform: translate(-50%, 0); }
     @media (hover: none) { [data-tip]::after { display: none; } }   /* taps leave hover stuck on phones, so no tooltips there */
 
-    .pill:focus-visible { outline:2px solid #ffd9a8;outline-offset:4px }
+    .projects { width: 100%; margin-top: 30px; display: flex; flex-direction: column; align-items: center; }
+    .cards { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 16px; width: 100%; perspective: 900px; }
+    /* a card leans towards the mouse (--rx, --ry), its picture slides a little further than it does, and light runs across it (--gx, --gy) */
+    .card {
+      position: relative; border-radius: 22px; padding: 8px;
+      transform: rotateX(calc(var(--rx, 0) * 1deg)) rotateY(calc(var(--ry, 0) * 1deg)) translateZ(calc(var(--up, 0) * 26px)) scale(var(--press, 1));
+      will-change: transform;
+    }
+    .card.big { max-width: 332px; width: 100%; }
+    .cards .card:nth-child(odd) { justify-self: end; } .cards .card:nth-child(even) { justify-self: start; }
+    .pcard { position: relative; display: block; color: #fff; text-decoration: none; border-radius: 15px; -webkit-tap-highlight-color: transparent; }
+    .shot { display: block; overflow: hidden; border-radius: 15px; aspect-ratio: 480 / 300; background: rgba(255,255,255,0.10); }
+    .shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; transform: scale(calc(1.05 + var(--up, 0) * 0.05)) translate(calc(var(--ry, 0) * -0.45px), calc(var(--rx, 0) * 0.45px)); }
+    .pinfo { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 38px 5px 8px; }
+    .pinfo b { font-size: 21px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+    .play { font-size: 13.5px; font-weight: 700; color: #ffd9a8; white-space: nowrap; }
+    .play i { font-style: normal; display: inline-block; transition: transform 0.3s cubic-bezier(.2,1.8,.4,1); }
+    .pcard:hover .play i { transform: translateX(5px); }
+    .glare { position: absolute; inset: -8px; border-radius: 22px; pointer-events: none; opacity: var(--up, 0); mix-blend-mode: screen; background: radial-gradient(260px circle at calc(var(--gx, 50) * 1%) calc(var(--gy, 0) * 1%), rgba(255,226,190,0.34), rgba(255,200,150,0.07) 45%, transparent 70%); }
+    .pcard:focus-visible, .pi:focus-visible, .pill:focus-visible { outline: 2px solid #ffd9a8; outline-offset: 3px; }
+    /* the blurb sits behind a small (i), and opens over the picture */
+    .pi {
+      position: absolute; right: 14px; bottom: 14px; z-index: 3; width: 22px; height: 22px; border-radius: 50%; padding: 0;
+      border: 1.5px solid rgba(255,255,255,0.5); background: transparent; color: rgba(255,255,255,0.85);
+      font: italic 700 12px/1 Georgia, serif; transition: background .2s, color .2s, border-color .2s, transform .25s cubic-bezier(.2,1.8,.4,1);
+    }
+    .pi::before { content: ""; position: absolute; inset: -11px; }   /* easier to hit with a thumb */
+    .pi:hover, .pi[aria-expanded="true"] { background: #fff; color: #2a1f33; border-color: transparent; transform: scale(1.1); }
+    .pdesc {
+      position: absolute; left: 8px; right: 8px; top: 8px; z-index: 2; aspect-ratio: 480 / 300; border-radius: 15px; padding: 16px; margin: 0;
+      display: grid; place-items: center; text-align: center; text-wrap: balance; pointer-events: none;
+      background: rgba(18, 12, 38, 0.88); font-size: 15px; font-weight: 500; line-height: 1.4; animation: drop .25s ease both;
+    }
+    .pdesc[hidden] { display: none; }
+    @keyframes drop { from { opacity: 0; } }
+
+    .morebtn { margin-top: 18px; }
+    .morebtn i { font-style: normal; display: inline-block; transition: transform .35s cubic-bezier(.2,1.6,.4,1); }
+    .morebtn[aria-expanded="true"] i { transform: rotate(180deg); }
+    .morewrap { width: calc(100% + 40px); display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.45s cubic-bezier(.2,1,.3,1); }
+    .morewrap > .cards { overflow: hidden; min-height: 0; padding: 0 20px; }
+    .morewrap.open { grid-template-rows: 1fr; }
+    .morewrap.open > .cards { padding: 14px 20px 20px; }
+    .morewrap .card { width: 100%; max-width: 332px; opacity: 0; animation: none !important; translate: 0 14px; transition: opacity 0.3s, translate 0.45s cubic-bezier(.2,1.4,.4,1); }
+    .morewrap.open .card { opacity: 1; translate: 0 0; }
+    .morewrap .cards .card:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; }
+    .morewrap.open .card + .card { transition-delay: 0.07s; }
+    .small .pcard { display: grid; grid-template-columns: 104px 1fr; align-items: center; }
+    .small .shot { aspect-ratio: 104 / 74; border-radius: 13px; }
+    .small .pinfo { flex-direction: column; align-items: flex-start; gap: 3px; padding: 0 34px 0 13px; }
+    .small .pinfo b { font-size: 17px; }
+    .small .pi { bottom: calc(50% - 11px); }
+    .small .pdesc { bottom: 8px; right: 44px; aspect-ratio: auto; font-size: 13px; padding: 6px 12px; }
+
+    @media (max-width: 640px) {                  /* phones: every card becomes a wide row you can hit with a thumb */
+      main { padding: 72px 14px 92px; }
+      .name h1 { font-size: clamp(58px, 19vw, 84px); }
+      .projects { margin-top: 24px; }
+      .cards { grid-template-columns: minmax(0,1fr); gap: 10px; }
+      .cards .card, .card.big { max-width: none; width: 100%; justify-self: stretch; }
+      .big .pcard { display: grid; grid-template-columns: 148px 1fr; align-items: center; }
+      .big .shot { aspect-ratio: 148 / 102; }
+      .big .pinfo { flex-direction: column; align-items: flex-start; gap: 4px; padding: 0 38px 0 15px; }
+      .big .pinfo b { font-size: 23px; }
+      .pi, .small .pi { bottom: calc(50% - 11px); right: 18px; }
+      .pdesc, .small .pdesc { bottom: 8px; right: 52px; aspect-ratio: auto; font-size: 13.5px; padding: 8px 14px; }
+      .pill, .card { background: rgba(20, 14, 40, 0.56); -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); }
+    }
+    @media (max-width: 360px) {                  /* the smallest phones: keep the names clear of the (i) */
+      .big .pcard { grid-template-columns: 112px 1fr; }
+      .big .shot { aspect-ratio: 112 / 90; }
+      .big .pinfo { padding-left: 12px; }
+      .big .pinfo b { font-size: 20px; }
+    }
+    @media (max-height: 700px) and (min-width: 641px) {
+      main { padding: 20px 16px; }
+      .name h1 { font-size: 66px; } .facts { margin-top: 10px; } .projects { margin-top: 18px; }
+      .card.big { max-width: 264px; }
+    }
 
     /* arsenal dock (bottom centre) */
     .arsenal {
@@ -283,74 +393,21 @@
 
     @media (prefers-reduced-motion: reduce) {
       body.entered .profile { animation: none; opacity: 1; transform: none; }
-      .name .ch, .eq i { animation: none; }
+      .name .ch, .eq i, .moon, #enter p { animation: none; }
     }
-/* One scroll surface. The sky stays visible until the first project covers it. */
-html { height:100%;scroll-snap-type:y mandatory;scrollbar-width:none; }
-body { height:auto;overflow:visible; }
-body.in-work .fxbtn { color:white; }
-html::-webkit-scrollbar { display:none }
-main { position:relative;z-index:2; }
-.hero,.work { min-height:100vh;min-height:100dvh;position:relative;overflow:hidden;scroll-snap-align:start;scroll-snap-stop:always; }
-.hero { display:grid;place-items:center;padding:4rem 1rem;perspective:1100px }
-body:not(.in-work) :is(.music:not(.playing),.fxbtn),body.in-work .arsenal { display:none }
-body:not(.in-work):not(.exploring) :is(.achbtn,.achpanel) { display:none }
-body.in-work .achbtn,body.in-work .achpanel { display:none }
-body.in-work .music,body.in-work .fxbtn { transition:width .3s,background .25s; }
-#unmarked { --sky:#041915;--haze:#196954;--accent:#d5fc87; }
-#periodic { --sky:#10172e;--haze:#354f85;--accent:#ffdb89; }
-#hunch { --sky:#ffcb78;--haze:#ffe9ae;--accent:#522439;--ink:#381627; }
-#web { --sky:#190f2a;--haze:#5a2048;--accent:#ffafaa; }
-#snowflake { --sky:#041020;--haze:#11456b;--accent:#b7ebff; }
-.work {
-  color:var(--ink,#fffaf1);background:radial-gradient(ellipse 78% 99% at 73% 47%,var(--haze),var(--sky) 86%);
-  isolation:isolate;display:flex;align-items:center;padding:clamp(76px,10vh,144px) 8.6vw;
-}
-.work canvas { position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1;--fade:linear-gradient(to right,transparent 32%,black 57%);-webkit-mask-image:var(--fade);mask-image:var(--fade); }
-.words { max-width:42vw;position:relative;transform:translate3d(var(--lx,0px),var(--ly,0px),0); }
-.meta { display:flex;align-items:center;gap:1.05em;font-size:clamp(11px,.89vw,16px);font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent); }
-.meta::before { content:"";height:1px;width:32px;background:currentColor;order:1;opacity:.7 }
-.meta span { order:2; }
-.work h2 { font-size:clamp(40px,7.05vw,170px);font-weight:900;line-height:.94;letter-spacing:-.066em;margin:.25em 0 .27em -.045em; }
-.work p { font-size:clamp(17px,1.47vw,34px);font-weight:500;line-height:1.45;max-width:min(35vw,22em);text-wrap:pretty;opacity:.89; }
-.visit { display:inline-flex;align-items:center;gap:1.6em;text-decoration:none;background:var(--accent);color:var(--sky);font-size:clamp(15px,1.1vw,22px);font-weight:900;border-radius:40px;padding:1em 1.45em;margin-top:clamp(20px,3.8vh,60px);transition:transform .3s,box-shadow .3s; }
-.visit svg { width:1.15em;height:1.15em;transition:transform .3s; }
-.visit:hover { transform:translateY(-3px);box-shadow:0 9px 32px #0002 }
-.visit:hover svg { transform:translate(2px,-2px) }
-.visit:focus-visible { outline:3px solid currentColor;outline-offset:-6px }
-@media(max-width:640px){.name h1{font-size:clamp(52px,19vw,84px)}.facts{gap:6px}.pill{font-size:13px;padding:0 11px}}
-@media(max-aspect-ratio: 9/10), (max-width:750px) and (orientation:portrait) {
-  .work { display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;padding:0 7vw max(7svh,env(safe-area-inset-bottom),30px);background:radial-gradient(ellipse 96% 57% at 55% 29%,var(--haze),var(--sky) 95%) }
-  .work:before { content:"";display:block;min-height:310px;min-height:clamp(230px,47svh,65vw); }
-  .work canvas {--fade:linear-gradient(to bottom,black calc(var(--edge,60vh) - 112px),transparent var(--edge,60vh))}
- .words{max-width:100%;width:100%}
-  .work h2{font-size:clamp(38px,min(14.8vw,9.6svh),104px);line-height:.95;margin:.25em 0}
-  .work p{font-size:clamp(16px,min(4.65vw,2.65svh),24px);max-width:24em;}
-  .visit{margin-top:2.8svh;padding:.94em 1.35em}
-  .meta{font-size:clamp(10px,2.6vw,14px)}
-}
-@media(max-height:510px) and (orientation:landscape){
-  .work{padding:62px 7vw 20px}
-  .work h2{font-size:min(7vw,13vh)}
-  .work p{font-size:15px;max-width:41vw}
-  .visit{padding:.75em 1.2em;margin-top:14px;font-size:14px}
-  .meta{font-size:10px}
-  .music,.fxbtn,.achbtn{top:8px}
-}
-@media(prefers-reduced-motion:reduce){
-  html{scroll-snap-type:y proximity}
-  body.entered :is(.name,.facts){animation:none;opacity:1}
-  .visit,.visit svg{transition:none}
-}
   </style>
 </head>
-<body class="entered">
+<body>
   <div id="stage"><canvas id="flat"></canvas></div>
   <div class="shade"></div>
+  <div id="enter" role="button" tabindex="0" aria-label="Enter">
+    <div class="moon"></div>
+    <p>click to wander in</p>
+  </div>
   <div class="cursor" id="cursor"></div>
 
   <!-- music: playlist of songs in the repo root (see TRACKS in the script) -->
-  <audio id="audio" src="music.mp3" preload="none"></audio>
+  <audio id="audio" src="music.mp3" preload="auto"></audio>
   <div class="music" id="music">
     <button id="toggle" aria-label="Play music">
       <svg class="note" viewBox="0 0 24 24"><path d="M9 3v10.55A4 4 0 1 0 11 17V7h6V3H9z"/></svg>
@@ -394,8 +451,7 @@ body.in-work .music,body.in-work .fxbtn { transition:width .3s,background .25s; 
   </div>
 
   <main>
-    <section class="hero" aria-label="Hugo LV">
-      <div class="profile">
+    <div class="profile">
       <div class="name" id="name">
         <h1 id="title" aria-label="Hugo LV">Hugo LV</h1>
       </div>
@@ -417,57 +473,62 @@ body.in-work .music,body.in-work .fxbtn { transition:width .3s,background .25s; 
         </div>
       </div>
 
+      <div class="projects">
+        <div class="cards">
+          <div class="card big" data-card>
+            <a class="pcard" href="https://unmarked.hugolv.tech/">
+              <span class="shot"><img src="https://unmarked.hugolv.tech/thumb.jpg" alt="The Unmarked game screen: Thierry Henry linked to Lionel Messi on a metro-style line" width="480" height="342"></span>
+              <span class="pinfo"><b>unmarked</b><span class="play">play <i>→</i></span></span>
+              <i class="glare"></i>
+            </a>
+            <button class="pi" type="button" aria-expanded="false" aria-controls="pd-unmarked" aria-label="About unmarked">i</button>
+            <p class="pdesc" id="pd-unmarked" hidden>link two footballers through teammates, then find the route nobody else took</p>
+          </div>
+          <div class="card big" data-card>
+            <a class="pcard" href="https://theperiodic.co.uk/">
+              <span class="shot"><img src="periodic.jpg" alt="The Periodic page: daily puzzles for GCSE and A-level revision" width="480" height="342"></span>
+              <span class="pinfo"><b>periodic</b><span class="play">coming soon</span></span>
+              <i class="glare"></i>
+            </a>
+            <button class="pi" type="button" aria-expanded="false" aria-controls="pd-periodic" aria-label="About periodic">i</button>
+            <p class="pdesc" id="pd-periodic" hidden>short daily puzzles for GCSE and A-level maths and science</p>
+          </div>
+        </div>
+        <button class="morebtn pill" id="moreBtn" type="button" aria-expanded="false" aria-controls="more">more projects <i>▾</i></button>
+        <div class="morewrap" id="more" inert><div class="cards small">
+          <div class="card " data-card>
+            <a class="pcard" href="https://hunch.hugolv.tech/">
+              <span class="shot"><img src="https://hunch.hugolv.tech/thumb.jpg" alt="The Hunch game screen: a crowd of little figures above the first question" width="480" height="342"></span>
+              <span class="pinfo"><b>hunch</b><span class="play">play <i>→</i></span></span>
+              <i class="glare"></i>
+            </a>
+            <button class="pi" type="button" aria-expanded="false" aria-controls="pd-hunch" aria-label="About hunch">i</button>
+            <p class="pdesc" id="pd-hunch" hidden>daily trivia where you also guess how the crowd did</p>
+          </div>
+          <div class="card " data-card>
+            <a class="pcard" href="https://unmarked.hugolv.tech/web/">
+              <span class="shot"><img src="https://unmarked.hugolv.tech/web/thumb.jpg" alt="The teammate web: Thierry Henry's teammates lit up across a web of famous footballers" width="480" height="342"></span>
+              <span class="pinfo"><b>teammate web</b><span class="play">explore <i>→</i></span></span>
+              <i class="glare"></i>
+            </a>
+            <button class="pi" type="button" aria-expanded="false" aria-controls="pd-web" aria-label="About teammate web">i</button>
+            <p class="pdesc" id="pd-web" hidden>every footballer in unmarked, linked by the clubs they shared. find the chain between any two</p>
+          </div>
+          <div class="card" data-card>
+            <a class="pcard" href="/snowflake/">
+              <span class="shot"><img src="/snowflake/alpine.jpg" loading="lazy" alt="A branching six-armed crystal grown in the Snowflake simulator" width="840" height="600"></span>
+              <span class="pinfo"><b>snowflake</b><span class="play">explore <i>→</i></span></span>
+              <i class="glare"></i>
+            </a>
+            <button class="pi" type="button" aria-expanded="false" aria-controls="pd-snowflake" aria-label="About snowflake">i</button>
+            <p class="pdesc" id="pd-snowflake" hidden>grow a snowflake in 3D, turn it around and see how changing the vapour shapes its branches</p>
+          </div>
+        </div></div>
       </div>
-    </section>
-    <section class="work" id="unmarked" aria-labelledby="unmarked-name">
-      <canvas aria-hidden="true" width="1" height="1"></canvas>
-      <div class="words">
-        <div class="meta">01<span>Daily football puzzle</span></div>
-        <h2 id="unmarked-name">Unmarked</h2>
-        <p>Link two footballers through teammates. Can you find a route nobody else takes?</p>
-        <a class="visit" href="https://unmarked.hugolv.tech/">Play Unmarked<svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
-      </div>
-    </section>
-    <section class="work" id="periodic" aria-labelledby="periodic-name">
-      <canvas aria-hidden="true" width="1" height="1"></canvas>
-      <div class="words">
-        <div class="meta">02<span>Coming soon</span></div>
-        <h2 id="periodic-name">Periodic</h2>
-        <p>Short daily puzzles for GCSE and A-level maths and science.</p>
-        <a class="visit" href="https://theperiodic.co.uk/">Preview Periodic<svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
-      </div>
-    </section>
-    <section class="work" id="hunch" aria-labelledby="hunch-name">
-      <canvas aria-hidden="true" width="1" height="1"></canvas>
-      <div class="words">
-        <div class="meta">03<span>Daily trivia</span></div>
-        <h2 id="hunch-name">Hunch</h2>
-        <p>Six questions. Guess the answer, then guess how many other people got it right.</p>
-        <a class="visit" href="https://hunch.hugolv.tech/">Play Hunch<svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
-      </div>
-    </section>
-    <section class="work" id="web" aria-labelledby="web-name">
-      <canvas aria-hidden="true" width="1" height="1"></canvas>
-      <div class="words">
-        <div class="meta">04<span>Football atlas</span></div>
-        <h2 id="web-name">Teammate <br>Web</h2>
-        <p>Pick two players and follow the chain of teammates that connects them across clubs.</p>
-        <a class="visit" href="https://unmarked.hugolv.tech/web/">Explore the web<svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
-      </div>
-    </section>
-    <section class="work" id="snowflake" aria-labelledby="snowflake-name">
-      <canvas aria-hidden="true" width="1" height="1"></canvas>
-      <div class="words">
-        <div class="meta">05<span>Interactive simulation</span></div>
-        <h2 id="snowflake-name">Snowflake</h2>
-        <p>Grow a crystal in 3D. Change the vapour, turn the ice and zoom into a single branch.</p>
-        <a class="visit" href="/snowflake/">Enter Snowflake<svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
-      </div>
-    </section>
+    </div>
   </main>
 
   <script src="flat.js"></script>
-  <script src="projects.js?v=1"></script>
   <script>
   (() => {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -522,7 +583,7 @@ body.in-work .music,body.in-work .fxbtn { transition:width .3s,background .25s; 
     const music = document.getElementById("music");
     const toggle = document.getElementById("toggle");
     const vol = document.getElementById("volume");
-    let started = false, target = VOLUME;
+    let started = false, justStarted = false, target = VOLUME;
 
     const fadeIn = () => {
       audio.volume = 0;
@@ -555,10 +616,27 @@ body.in-work .music,body.in-work .fxbtn { transition:width .3s,background .25s; 
         fadeIn();
       }).catch(() => {});
     }
-    toggle.addEventListener("click", () => {
+    /* ---------- entry screen: one click starts everything ---------- */
+    const enter = document.getElementById("enter");
+    let entered = false;
+    function goIn(e) {
+      if (entered) return;
+      entered = true;
+      if (e) e.preventDefault();
+      justStarted = true; setTimeout(() => justStarted = false, 400);
       initAudioFX();
-      if (!started) start();
-      else if (audio.paused) audio.play().catch(() => {});
+      start();                                   // a click counts as permission to play sound
+      document.body.classList.add("entered");
+      if (window.__startScene) window.__startScene();
+      setTimeout(() => enter.remove(), 900);
+    }
+    enter.addEventListener("click", goIn);
+    addEventListener("keydown", e => { if (!entered && (e.key === "Enter" || e.key === " ")) goIn(e); });
+
+    toggle.addEventListener("click", () => {
+      if (justStarted) return;
+      initAudioFX();
+      if (audio.paused) { audio.play().catch(() => {}); started = true; music.classList.remove("waiting"); }
       else audio.pause();
     });
     vol.addEventListener("input", () => { target = +vol.value; audio.volume = target; });
@@ -654,7 +732,8 @@ body.in-work .music,body.in-work .fxbtn { transition:width .3s,background .25s; 
       jiggle(el.querySelector("span"), [{ transform: "none" }, { transform: "scale(1.4)" }, { transform: "none" }], 450);
       burst(e.clientX, e.clientY, 8, 30);
     });
-    ui(".visit", (el, e) => {
+    ui(".projects", (el, e) => {                // cards and the dropdown throw sparks
+      if (!e.target.closest(".card, .morebtn")) return;
       burst(e.clientX, e.clientY, 10, 40);
     });
     ui(".music button", (el, e) => {
@@ -672,7 +751,7 @@ body.in-work .music,body.in-work .fxbtn { transition:width .3s,background .25s; 
       mx = e.clientX; my = e.clientY;
       cursor.classList.toggle("big", !!e.target.closest("a, button, input, .ch"));
       const now = performance.now();
-      if (fxOn && !reduced && now - lastEmber > 70) {
+      if (!reduced && now - lastEmber > 70) {
         lastEmber = now;
         const em = document.createElement("span");
         em.className = "ember";
@@ -691,6 +770,14 @@ body.in-work .music,body.in-work .fxbtn { transition:width .3s,background .25s; 
       cursor.style.transform = `translate(${fx + Math.sin(t / 260) * wob}px, ${fy + Math.cos(t / 330) * wob}px)`;
       requestAnimationFrame(follow);
     })(0);
+
+    // (i) buttons open the project blurbs, one at a time
+    document.querySelectorAll(".pi").forEach(b => b.addEventListener("click", e => {
+      e.preventDefault();
+      const open = b.getAttribute("aria-expanded") !== "true";
+      document.querySelectorAll(".pi").forEach(o => { o.setAttribute("aria-expanded", "false"); document.getElementById(o.getAttribute("aria-controls")).hidden = true; });
+      b.setAttribute("aria-expanded", open); document.getElementById(b.getAttribute("aria-controls")).hidden = !open;
+    }));
 
     /* ---------- arsenal: what a click on the scene does ---------- */
     let tool = "poke";
@@ -718,7 +805,7 @@ body.in-work .music,body.in-work .fxbtn { transition:width .3s,background .25s; 
     document.getElementById("arsenalOff").addEventListener("click", () => { sceneClicks = 0; setArmed(false); });
     addEventListener("keydown", e => {
       const i = "123456".indexOf(e.key);
-      if (i >= 0 && armed && !document.body.classList.contains("in-work") && fxOn) pickTool(["poke", "meteor", "missile", "bomb", "life", "nuke"][i]);
+      if (i >= 0 && armed && document.body.classList.contains("entered") && fxOn) pickTool(["poke", "meteor", "missile", "bomb", "life", "nuke"][i]);
     });
 
     /* ---------- secret achievements for wrecking things ---------- */
@@ -788,30 +875,45 @@ body.in-work .music,body.in-work .fxbtn { transition:width .3s,background .25s; 
       setTimeout(() => { el.classList.remove("show"); setTimeout(() => { achBusy = false; showAch(); }, 500); }, 3400);
     }
 
-    /* The name leans towards the mouse and responds to the landscape. */
+    /* ---------- the page leans with the mouse, letters rise to meet it, cards tilt towards it ---------- */
     const root = document.documentElement, letters = [...document.querySelectorAll(".name .ch")];
     const spring = (k = 0.16, d = 0.74) => ({ v: 0, x: 0, to: 0, step(f) { this.v = (this.v + (this.to - this.x) * k * f) * Math.pow(d, f); this.x += this.v * f; return this.x; } });
     const lean = { x: spring(0.05, 0.8), y: spring(0.05, 0.8) }, near = letters.map(() => spring()), hot = { v: 0 };
+    const cards = [...document.querySelectorAll("[data-card]")].map(el => {
+      const c = { el, rx: spring(), ry: spring(), up: spring(0.14, 0.76), press: spring(0.28, 0.66), idle: true }; c.press.x = c.press.to = 1;
+      const aim = e => {
+        const r = el.getBoundingClientRect(), u = (e.clientX - r.left) / r.width, v = (e.clientY - r.top) / r.height, k = Math.min(1, 300 / r.width);
+        c.ry.to = (u - 0.5) * 20 * k; c.rx.to = (0.5 - v) * 15 * k; c.up.to = 1; el.style.setProperty("--gx", (u * 100).toFixed(1)); el.style.setProperty("--gy", (v * 100).toFixed(1));
+      };
+      const rest = () => { c.rx.to = c.ry.to = c.up.to = 0; c.press.to = 1; };
+      el.addEventListener("pointermove", aim); el.addEventListener("pointerdown", e => { aim(e); c.press.to = 0.955; });
+      el.addEventListener("pointerup", e => { c.press.to = 1; if (e.pointerType !== "mouse") rest(); }); for (const n of ["pointerleave", "pointercancel"]) el.addEventListener(n, rest);
+      return c;
+    });
     let mX = -1e4, mY = -1e4, boxes = [], boxesAt = 0, lt = performance.now();
     addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; mX = e.clientX; mY = e.clientY; lean.x.to = mX / innerWidth * 2 - 1; lean.y.to = mY / innerHeight * 2 - 1; });
     document.addEventListener("pointerleave", () => { mX = -1e4; lean.x.to = lean.y.to = 0; });
     const moving = s => Math.abs(s.to - s.x) + Math.abs(s.v) > 0.002;
     (function tick(now) {
       requestAnimationFrame(tick);
-      if (reduced || document.body.classList.contains("in-work")) return;
+      if (reduced) return;
       const f = Math.min(3, (now - lt) / 16.7); lt = now;
       if (moving(lean.x) || moving(lean.y)) { root.style.setProperty("--px", lean.x.step(f).toFixed(3)); root.style.setProperty("--py", lean.y.step(f).toFixed(3)); }
       if (now - boxesAt > 400) { boxesAt = now; const p = document.getElementById("title").getBoundingClientRect(); boxes = letters.map(l => p.left + l.offsetLeft - document.getElementById("title").offsetLeft + l.offsetWidth / 2); boxes.y = p.top + p.height / 2; }
       letters.forEach((l, i) => { const d = Math.hypot(mX - boxes[i], (mY - boxes.y) * 0.9); near[i].to = Math.max(0, 1 - d / 150) ** 1.4; if (moving(near[i])) l.style.setProperty("--near", Math.max(0, near[i].step(f)).toFixed(3)); });
       if (hot.v > 0.004) { hot.v *= Math.pow(0.93, f); root.style.setProperty("--hot", hot.v > 0.004 ? hot.v.toFixed(3) : 0); }
+      for (const c of cards) if ([c.rx, c.ry, c.up, c.press].some(moving)) { const s = c.el.style; s.setProperty("--rx", c.rx.step(f).toFixed(2)); s.setProperty("--ry", c.ry.step(f).toFixed(2)); s.setProperty("--up", Math.max(0, c.up.step(f)).toFixed(3)); s.setProperty("--press", c.press.step(f).toFixed(4)); }
     })(lt);
     // an explosion lights the page and knocks everything back, away from where it went off (x, y: 0 to 1 across the screen)
     const cap = (v, m) => Math.max(-m, Math.min(m, v));      // the big one sets off dozens at once
     const onBlast = (x, y, k) => {
       if (reduced || !fxOn || k < 0.12) return;
       hot.v = Math.min(1, Math.max(hot.v, k * 0.9)); root.style.setProperty("--hot", hot.v.toFixed(3));
+      for (const c of cards) { const r = c.el.getBoundingClientRect(), dx = (r.left + r.width / 2) / innerWidth - x, dy = (r.top + r.height / 2) / innerHeight - y; c.ry.v += Math.sign(dx) * 3.2 * k; c.rx.v -= (Math.sign(dy) || 1) * 3.2 * k; c.press.v -= 0.022 * k; c.ry.v = cap(c.ry.v, 4); c.rx.v = cap(c.rx.v, 4); c.press.v = cap(c.press.v, 0.03); }
       near.forEach((n, i) => { n.v = cap(n.v + (0.10 + Math.random() * 0.16) * k, 0.26); });
     };
+    const moreBtn = document.getElementById("moreBtn"), more = document.getElementById("more");
+    moreBtn.addEventListener("click", () => { const open = !more.classList.contains("open"); more.classList.toggle("open", open); more.inert = !open; moreBtn.setAttribute("aria-expanded", open); if (open) setTimeout(() => more.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" }), 320); });
 
     /* ---------- the landscape: flat.js draws it. This passes it clicks, music and the time of day ---------- */
     // start the sky at roughly the visitor's own time of day: after dark it opens at night, around
@@ -838,15 +940,13 @@ body.in-work .music,body.in-work .fxbtn { transition:width .3s,background .25s; 
       return mfx;
     };
     const flat = Flat.create(document.getElementById("flat"), { ach, blast: onBlast, music: musicNow, startAt });
-    if (window.mountProjects) window.mountProjects(flat,reduced,()=>fxOn);
-    else flat.start();
+    window.__startScene = () => flat.start();
 
     onFxOff = () => flat.calm();
     addEventListener("pointermove", e => { if (e.pointerType === "mouse" && !reduced) flat.mouse(e.clientX / innerWidth * 2 - 1); });
-    addEventListener("click", e => {
-      if (reduced || !fxOn || !e.target.closest(".hero")) return;
-      if (e.target.closest("a, button, input, .name, .pill")) return;
-      document.body.classList.add("exploring");
+    addEventListener("pointerdown", e => {
+      if (!entered || reduced || !fxOn) return;
+      if (e.target.closest && e.target.closest("a, button, input, .music, #enter, .name, .pill, .card, .arsenal, .achpanel")) return;
       flat.click(e.clientX, e.clientY, armed ? tool : "poke");
       if (!armed && ++sceneClicks >= 15) setArmed(true);     // keep playing with the scene and the arsenal shows up
     });
