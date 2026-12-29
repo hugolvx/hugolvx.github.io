@@ -32,7 +32,7 @@
     pointer: { x: 0, y: 0, u: 0, v: 0, type: "", last: -1e9, moves: 0 },
     world: "home", parts: [], entered: false,
     add(part) { this.parts.push(part); },
-    go(screens, smooth = true) { scrollTo({ top: screens * J.h, behavior: smooth && !reduced ? "smooth" : "instant" }); },
+    go(screens) { scrollTo({ top: screens * J.h, behavior: "instant" }); },      // stops.js replaces this with proper travel
     // each world's own keyboard focus brings that world into view
     setWorld(name) { if (name === J.world) return; J.world = name; document.body.dataset.world = name; dispatchEvent(new CustomEvent("world", { detail: name })); },
   };

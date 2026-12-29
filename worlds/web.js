@@ -149,7 +149,7 @@
     }
     let list = R ? route : F ? [hover, ...F.keys()] : nodes.slice(0, tall ? 40 : 90).map(n => n.i); let left = F || R ? 26 : tall ? 9 : 24;
     const end = i => i === hover || i === pin; list = [...list].sort((a, b) => end(b) - end(a) || a - b);
-    for (const i of list) { const n = nodes[i], sel = i === hover || i === pin || R, px = Math.round((sel ? 18 : 12.5 + clamp(n.s - 0.8, 0, 0.7) * 5) * U), font = `${sel ? 700 : 600} ${px}px Archivo`, w = width(font, n.name) / 2 + 3, up = n.y - n.rr - 5 * U, box = y => [n.x - w, y - px, n.x + w, y + 3]; let y = up, b = box(y); if (!fits(b) && sel) { y = n.y + n.rr + px; b = box(y); } if (left <= 0 || (!fits(b) && !end(i))) continue; left--; boxes.push(b); ctx.font = font; ctx.globalAlpha = base * (sel || F ? 1 : clamp(0.35 + n.s * 0.6, 0.4, 1)); ctx.lineWidth = 4 * U; ctx.strokeStyle = BG; ctx.strokeText(n.name, n.x, y); ctx.fillStyle = INK; ctx.fillText(n.name, n.x, y); }
+    for (const i of list) { const n = nodes[i], sel = i === hover || i === pin || R, px = Math.round((sel ? 18 : 12.5 + clamp(n.s - 0.8, 0, 0.7) * 5) * U), font = `${sel ? 700 : 600} ${px}px Archivo`, w = width(font, n.name) / 2 + 3, up = n.y - n.rr - 5 * U, box = y => [n.x - w, y - px, n.x + w, y + 3]; let y = up, b = box(y); if (!fits(b) && sel) { y = n.y + n.rr + px; b = box(y); } if (left <= 0 || (!fits(b) && (!end(i) || (b[0] < hb.right && b[2] > hb.left && b[1] < hb.bottom && b[3] > hb.top)))) continue; left--; boxes.push(b); ctx.font = font; ctx.globalAlpha = base * (sel || F ? 1 : clamp(0.35 + n.s * 0.6, 0.4, 1)); ctx.lineWidth = 4 * U; ctx.strokeStyle = BG; ctx.strokeText(n.name, n.x, y); ctx.fillStyle = INK; ctx.fillText(n.name, n.x, y); }
     ctx.globalAlpha = 1;
   }
   J.add({ size, frame });
