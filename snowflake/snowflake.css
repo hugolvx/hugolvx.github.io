@@ -172,10 +172,10 @@ article button{background:#173b58;color:white;margin-right:5px}
 /* Full-screen crystal showcase */
 #showcase,#frostField{position:fixed;inset:0;overflow:hidden;isolation:isolate;background:#051022}
 #showcase{z-index:4;color:#f3fbff}
-#frostField{pointer-events:none;z-index:-1}
-#frostField canvas{display:block;position:absolute}
+#frostField{pointer-events:auto;touch-action:none;overscroll-behavior:none;user-select:none;cursor:grab;z-index:0}
+#frostField canvas{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #frostField:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#02091465,transparent 18%),radial-gradient(ellipse at center,transparent 56%,#01081836)}
-#enterStudio,#ageBar{
+#enterStudio,#ageBar{z-index:2;
  background:linear-gradient(125deg,#17385396,#06162cb8);
  box-shadow:0 10px 35px #0008184d,inset 0 1px 0 #defaff13;
  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
@@ -199,16 +199,21 @@ article button{background:#173b58;color:white;margin-right:5px}
 #ageDial::-moz-range-thumb{width:14px;height:32px;border:0}
 #dialLine:focus-within:has(:focus-visible){outline:2px solid #b0e1ff;outline-offset:2px;border-radius:10px}
 #ageNumber{font:500 .9275rem/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;text-align:right;min-width:4.65ch}
-#frostField .spark{position:absolute;transform:translate(-50%,-50%);width:35px;aspect-ratio:1;background:radial-gradient(closest-side,#defbff,#7adcffa6 18%,#278bff28 63%,transparent);mix-blend-mode:screen;animation:gleam 7.5s ease-in-out infinite;opacity:.18}
-.spark:before,.spark:after{content:"";position:absolute;background:linear-gradient(90deg,transparent,white,transparent);top:calc(50% - .75px);width:100%;height:1.5px}
-.spark:after{transform:rotate(90deg) scaleX(.77)}
-@keyframes gleam{0%,42%,62%,100%{opacity:.05}50%{opacity:.93}56%{opacity:.18}}
-#frostField .dust{animation:drift 26s ease-in-out infinite alternate}
-@keyframes drift{from{transform:translate3d(0,-12px,0)}to{transform:translate3d(16px,19px,0)}}
 @media(max-width:600px),(max-height:500px){
  #enterStudio{width:48px;height:48px}#enterStudio svg{width:24px;height:24px}
  #ageBar{height:54px;gap:12px;padding:0 17px 0 7px;bottom:calc(env(safe-area-inset-bottom) + 20px)}
  #agePlay{width:38px;height:38px}#ageBar label{font-size:.7rem}
 }
 @media(max-height:500px){#ageBar{bottom:12px;width:min(358px,100% - 34px);height:48px}#enterStudio{top:14px;right:16px}}
-@media(prefers-reduced-motion:reduce){#frostField .spark,#frostField .dust{animation:none}#enterStudio,#enterStudio svg{transition:none}}
+@media(prefers-reduced-motion:reduce){#enterStudio,#enterStudio svg{transition:none}}
+
+#frostField:active{cursor:grabbing}
+#frostField[data-mode="pan"]{cursor:ew-resize}
+#frostField:focus-visible{outline-offset:-4px}
+#frostField:after{pointer-events:none}
+.snowOptics{mix-blend-mode:screen}
+#travelHint{position:absolute;z-index:1;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + clamp(22px,5.5vh,80px) + 75px);pointer-events:none;white-space:nowrap;font-size:13px;letter-spacing:.02em;color:#dcf2ff;text-shadow:0 1px 4px #001028,0 0 9px #000d26;margin:0;animation:winterHelp 7s forwards}
+@keyframes winterHelp{0%,100%{opacity:0}9%,80%{opacity:.88}}
+@media(max-width:600px),(max-height:500px){#travelHint{font-size:clamp(11px,3.3vw,13px);bottom:calc(84px + env(safe-area-inset-bottom))}}
+@media(max-height:500px){#travelHint{bottom:67px}}
+@media(prefers-reduced-motion:reduce){#travelHint{animation:none}}

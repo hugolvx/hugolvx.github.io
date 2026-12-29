@@ -4,7 +4,7 @@
 <title>Snowflake · Hugo LV</title><meta name="description" content="Grow a snow crystal in 3D, inspect its layers and compare how vapour shapes the branches.">
 <link rel="canonical" href="https://hugolv.tech/snowflake/">
 <meta property="og:image" content="https://hugolv.tech/snowflake/alpine.jpg">
-<link rel="stylesheet" href="snowflake.css?v=14"></head>
+<link rel="stylesheet" href="snowflake.css?v=15"></head>
 <body>
 <div id="loading" role="status">
 <img src="alpine.jpg" alt="" width="420" height="300">
@@ -13,7 +13,8 @@
 <noscript>Turn on JavaScript to grow and inspect the crystals.</noscript>
 <a id="retry" href="./" hidden>Try again</a></div>
 <section id="showcase" aria-label="Snowflake showcase" hidden>
- <div id="frostField" aria-hidden="true"></div>
+ <div id="frostField" tabindex="0" role="region" aria-label="3D snowfield. Drag a crystal to rotate. Swipe open space or scroll to travel. Pinch to zoom. Use left and right to move, Shift and arrows to rotate, plus and minus to zoom, Home to reset."></div>
+ <p id="travelHint">Swipe to travel &nbsp; · &nbsp; Drag a crystal to rotate</p>
  <a id="enterStudio" href="#explore" aria-label="Enter the snowflake simulator" title="Enter the simulator">
   <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M5 16h22m-9-9 9 9-9 9"/></svg>
  </a>
@@ -118,5 +119,5 @@
 </section>
 <div id="plates" hidden></div>
 </section>
-<script src="snowflake.js?v=14"></script>
+<script src="snowflake.js?v=15"></script>
 </body></html>
