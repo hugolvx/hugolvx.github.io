@@ -20,7 +20,8 @@
   async function load() {
     state = "loading";
     try {
-      const records = [], presets = []; await Promise.all(GROUPS.map(async n => { const got = await Ice.loadGroup(n); got.forEach((r, i) => { const id = n < 6 ? n * 4 + i : 18 + n; records[id] = r; presets[id] = Ice.decode(r.log); r.log = ""; }); }));
+      const records = [], presets = [], breathe = () => new Promise(r => setTimeout(r, 30));
+      for (const n of GROUPS) { const got = await Ice.loadGroup(n); for (let i = 0; i < got.length; i++) { const r = got[i], id = n < 6 ? n * 4 + i : 18 + n; await breathe(); records[id] = r; presets[id] = Ice.decode(r.log); r.log = ""; } }      // one at a time, so the page keeps moving meanwhile
       world = Ice.winterSpace(records, presets, layout); engine = Ice.glacierGPU(ice); if (!engine) throw Error("no webgl2");
       ice.addEventListener("webglcontextlost", e => { e.preventDefault(); engine = null; state = "failed"; });
       state = "ready"; size(); 

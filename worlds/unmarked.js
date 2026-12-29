@@ -240,7 +240,7 @@
     else if (leaving > 0 || faded) { faded = leaving > 0; el.classList.toggle("dots", leaving > 0.3); el.style.setProperty("--gone", (1 - span(leaving, 0.12, 0.5)).toFixed(3)); back.style.opacity = 1 - span(leaving, 0.45, 0.95); }
     el.classList.toggle("live", J.world === "unmarked");
     const s = J.s; if (build < 0.8) seen = p.moves;
-    const moving = !reduced && zoom < 0.999; if (moving !== el.classList.contains("fly")) el.classList.toggle("fly", moving);
+    const moving = !reduced && (zoom < 0.999 || leaving > 0); if (moving !== el.classList.contains("fly")) el.classList.toggle("fly", moving);
     build = reduced ? 1 : span(s, J.AT.open + 0.08, J.AT.rest); zoom = reduced ? 1 : ease.out(build);
     drift = reduced ? 0 : (span(s, J.AT.inside, J.AT.end) - 0.12) * H * (tall ? 0.10 : 0.20);      // scrolling on carries the camera down past the planes
     const t = now / 1000, idle = !(p.type === "mouse" && now - p.last < 5000);
