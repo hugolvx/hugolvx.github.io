@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>@hugolv</title>
-  <meta name="claude:search" content="A personal landing page set in an animated dusk landscape that drifts past sideways and cycles into a starry night with northern lights. Nearly everything in the scene reacts to clicks, with weapons, fires, eruptions and secret achievements. It features the Unmarked football puzzle and Periodic, with Hunch and the teammate web under more games.">
+  <meta name="claude:search" content="A personal landing page set in an animated dusk landscape that drifts past sideways and cycles into a starry night with northern lights. Nearly everything in the scene reacts to clicks, with weapons, fires, eruptions and secret achievements. It features the Unmarked football puzzle and Periodic, with Hunch, the teammate web and Snowflake under more projects.">
   <meta name="description" content="Hugo LV · London">
   <meta name="theme-color" content="#ffffff">
   <meta property="og:type" content="website">
@@ -236,6 +236,7 @@
     .morewrap.open > .cards { padding: 14px 20px 20px; }
     .morewrap .card { width: 100%; max-width: 332px; opacity: 0; animation: none !important; translate: 0 14px; transition: opacity 0.3s, translate 0.45s cubic-bezier(.2,1.4,.4,1); }
     .morewrap.open .card { opacity: 1; translate: 0 0; }
+    .morewrap .cards .card:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; }
     .morewrap.open .card + .card { transition-delay: 0.07s; }
     .small .pcard { display: grid; grid-template-columns: 104px 1fr; align-items: center; }
     .small .shot { aspect-ratio: 104 / 74; border-radius: 13px; }
@@ -493,7 +494,7 @@
             <p class="pdesc" id="pd-periodic" hidden>short daily puzzles for GCSE and A-level maths and science</p>
           </div>
         </div>
-        <button class="morebtn pill" id="moreBtn" type="button" aria-expanded="false" aria-controls="more">more games <i>▾</i></button>
+        <button class="morebtn pill" id="moreBtn" type="button" aria-expanded="false" aria-controls="more">more projects <i>▾</i></button>
         <div class="morewrap" id="more" inert><div class="cards small">
           <div class="card " data-card>
             <a class="pcard" href="https://hunch.hugolv.tech/">
@@ -512,6 +513,15 @@
             </a>
             <button class="pi" type="button" aria-expanded="false" aria-controls="pd-web" aria-label="About teammate web">i</button>
             <p class="pdesc" id="pd-web" hidden>every footballer in unmarked, linked by the clubs they shared. find the chain between any two</p>
+          </div>
+          <div class="card" data-card>
+            <a class="pcard" href="/snowflake/">
+              <span class="shot"><img src="/snowflake/alpine.jpg" loading="lazy" alt="A branching six-armed crystal grown in the Snowflake simulator" width="840" height="600"></span>
+              <span class="pinfo"><b>snowflake</b><span class="play">explore <i>→</i></span></span>
+              <i class="glare"></i>
+            </a>
+            <button class="pi" type="button" aria-expanded="false" aria-controls="pd-snowflake" aria-label="About snowflake">i</button>
+            <p class="pdesc" id="pd-snowflake" hidden>grow a snowflake in 3D, turn it around and see how changing the vapour shapes its branches</p>
           </div>
         </div></div>
       </div>

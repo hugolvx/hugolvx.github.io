@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="author" content="Hugo LV"><meta name="theme-color" content="#071323">
+<title>Snowflake · Hugo LV</title><meta name="description" content="Grow a snow crystal in 3D, inspect its layers and compare how vapour shapes the branches.">
+<link rel="canonical" href="https://hugolv.tech/snowflake/">
+<meta property="og:image" content="https://hugolv.tech/snowflake/alpine.jpg">
+<link rel="stylesheet" href="snowflake.css"></head>
+<body>
+<div id="loading" role="status">
+<img src="alpine.jpg" alt="" width="420" height="300">
+<h2>Snowflake</h2>
+<p id="progress">Loading 24 crystals…</p>
+<noscript>Turn on JavaScript to grow and inspect the crystals.</noscript>
+<a id="retry" href="./" hidden>Try again</a></div>
+<header>
+<a class="brand" href="#explore"><svg width="34" height="36" viewBox="-20 -20 40 40" aria-hidden="true"><g id="spoke"><path d="M0 0V-18M-5 -13L0 -9L5 -13M-5 -3L0 -6L5 -3"/></g><use href="#spoke" transform="rotate(60)"/><use href="#spoke" transform="rotate(120)"/><use href="#spoke" transform="rotate(180)"/><use href="#spoke" transform="rotate(240)"/><use href="#spoke" transform="rotate(300)"/></svg>Snowflake <small>Hugo LV</small></a>
+<nav aria-label="Main navigation"><a href="#explore">Explore</a><a href="#laboratory">Laboratory</a><a href="#gallery">Gallery</a><a href="/" aria-label="Back to Hugo LV’s homepage">@hugolv</a></nav>
+<div class="actions"><a id="shortcut" href="#gallery">Compare</a><button id="inspect">Inspect</button><button id="full" title="Toggle fullscreen" aria-label="Toggle fullscreen"><svg viewBox="0 0 24 24"><path d="M8 4H4V8M16 4H20V8M8 20H4V16M16 20H20V16"/></svg></button></div>
+</header>
+<main id="space">
+<section id="stage" aria-label="Interactive snow crystal">
+<canvas id="ice" tabindex="0" aria-label="Rotate with arrows, zoom with plus or minus, fit with F. Space toggles playback."></canvas>
+<div class="tag"><div><i></i><span id="status"></span></div><span id="time"></span></div>
+<div class="tools"><button id="grow">Grow live</button>
+<button id="fit" title="Fit entire crystal (F)">Fit</button><button id="top">Top</button><button id="side">Side</button>
+<button id="cinema" title="Hide controls (C)" aria-label="Hide controls"><svg viewBox="0 0 24 24"><path d="M3 5H21V19H3Z M3 9H21 M3 15H21"/></svg></button></div>
+<div id="hint">Drag to rotate · Scroll to zoom · Shift-drag to pan</div>
+<div id="caption"><small id="number"></small><h1 id="name"></h1>
+<div class="cycle"><button id="prev" aria-label="Previous specimen">←</button><button id="next" aria-label="Next specimen">→</button><span id="note">Experimental 3D model</span></div></div>
+<div id="controls">
+<button id="play" aria-label="Play or pause"></button>
+<input id="scrub" type="range" aria-label="Growth step" min="0" max="1" value="0">
+<button id="step" title="Advance one step" aria-label="Advance one step"><svg viewBox="0 0 24 24"><path d="M6 5L16 12L6 19Z M18 5V19"/></svg></button>
+<select id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+<button id="restart" title="Replay from seed" aria-label="Replay from seed"><svg viewBox="0 0 24 24"><path d="M4 4V10H10 M4 10A8 8 0 1 1 5 17"/></svg></button>
+</div>
+<canvas id="axis" aria-hidden="true" width="184" height="184"></canvas>
+<div id="toast" role="status" hidden></div>
+</section>
+<aside id="panel" hidden>
+<small>Laboratory &nbsp; / &nbsp; <span id="slabName"></span></small><h2>Growth &amp; structure</h2>
+<div id="summary"></div>
+<button id="changeModel">Try Prism 01 · vapour &amp; ice</button>
+<details id="budget" hidden open><summary>Vapour through the centre</summary>
+<p id="stamp"></p><canvas id="vapourMap" aria-label="Vertical vapour section at r zero. White cells are attached ice."></canvas>
+<div id="vapourKey"><span>0</span><i></i><span>0.4+</span><span>■ Ice</span></div>
+<p>Vertical slice at r = 0, enlarged vertically. The map and totals show the latest sample at or before the slider position, every 30 steps and at the end.</p>
+<div id="balance"></div><p id="residual"></p>
+<button id="budgetCsv">Mass history · CSV</button></details>
+<details id="nature" open><summary>Depth &amp; branching</summary>
+<div id="texture"></div>
+<p id="modelInfo"></p>
+<div class="row"><button class="solid" id="applyShape">Grow live</button><button id="shuffleSeed">New seed</button></div>
+<p>The seed fixes the local variation in freezing thresholds. Try the same seed at different strengths.</p></details>
+<div id="metrics"></div>
+<div class="row"><label for="material">Display</label><select id="material"><option value="ice">Faceted ice</option><option value="depth">Layer count</option><option value="cells">Lattice</option><option value="age">Freeze step</option></select></div>
+<div id="legend" hidden></div>
+<div id="depthKey" hidden>
+<div id="chips"></div><p>Colour counts occupied layers per column, including hidden layers. Gaps do not count as ice.</p>
+</div>
+<div class="row"><label for="cut">Vertical section</label><select id="cut"><option value="off">Off</option><option value="mark">Highlight row</option><option value="clip">Cut away</option><option value="only">Row only</option></select></div>
+<div id="slicer" hidden>
+<div class="row"><select id="direction" aria-label="Section axis"><option value="r">r axis</option><option value="q">q axis</option><option value="s">s axis</option></select>
+<button id="minusRow" aria-label="Previous row">−</button><output id="offset" for="plane"></output><button id="plusRow" aria-label="Next row">+</button><button id="centreRow">Seed</button></div>
+<input id="plane" type="range" aria-label="Section row" min="-1" max="1" step="1" value="0">
+<canvas id="profile" width="640" height="150" aria-label="Selected row through the occupied layers. Click a cell to focus."></canvas>
+<p id="profileReadout"></p>
+<div class="row"><button id="cellRow">Use selection</button><button id="rowCsv">Row CSV</button></div>
+</div>
+<div class="row"><label for="slice">Horizontal layer</label><select id="slice"><option value="all">All layers</option><option value="2">Layer +2</option><option value="1">Layer +1</option><option value="0">Seed layer</option><option value="-1">Layer −1</option><option value="-2">Layer −2</option></select></div>
+<div class="row"><label for="gap">Layer gap · view only</label><select id="gap"><option value="0">Actual</option><option value="3">+3 units</option><option value="10">+10 units</option><option value="20">+20 units</option></select></div><div id="layers"></div><p id="site">Select a crystal cell to inspect it.</p>
+<h3>Growth settings</h3><div id="settings"></div>
+<p id="supply" hidden>Supply changes at the boundary. Set the change step to zero to keep the first value throughout.</p><div id="prismSettings" hidden></div>
+<div class="row"><button class="solid" id="run">Run from seed</button><button id="defaults">Restore preset</button></div>
+<p>Changes apply to a new run. The layers exchange vapour. One seed layer sits between the upper and lower halves. All settings use model units.</p>
+<h3>Export current run</h3><div class="row"><button id="png">Image</button><button id="csv">Cells CSV</button><button id="json">Config</button></div>
+<button id="glb">3D model · GLB</button> <button id="openConfig">Open saved configuration</button><input id="file" type="file" accept=".json,application/json" hidden><p id="bench"></p>
+<details><summary>Check live growth</summary><p>Replay 60 steps of a built-in example for this model and compare with its saved history. This test stays on your device.</p><button id="testRun">Test this browser</button><p id="testResult" role="status"></p></details><details><summary>About this model</summary><p>Prism 01 is an experimental variant of Gravner and Griffeath (2009), Phys. Rev. E 79, 011601. Vapour diffuses into the lattice. Unattached surface mass can return to the gas. The contact pattern sets the threshold for attachment. No drift is applied. Growth stops three sites from the sides, two from the caps, or at the step limit.</p><p>Slab 01 uses five layers with a uniform freezing threshold. Slab 02 supports a deeper lattice and small, reproducible differences in the threshold at each site. Neither model is calibrated to weather conditions. The initial gradient changes the starting vapour field. Attachment follows contact with ice. Fixed reservoirs supply vapour at the edges. A run stops six spacings before the radial boundary or after 3,400 steps.</p><p>Exploratory, uncalibrated growth. Shading is illustrative.</p></details>
+
+</aside>
+</main>
+<section id="gallery" hidden><small>Field notes &nbsp; / &nbsp; Slab 01 + 02 · Prism 01</small><h1>Crystal atlas</h1>
+<div class="switch"><button id="branchPairs" aria-pressed="true">Branching</button><button id="pairs" aria-pressed="false">Vapour</button><button id="supplyPairs" aria-pressed="false">Supply history</button><button id="showCases" aria-pressed="false">All 24 crystals</button></div>
+<section id="comparison" aria-label="Growth comparison">
+<p><span id="factor">Only initial vapour β changes.</span> Both views share a camera, scale and seed. Drag either crystal to rotate them together.</p>
+<div id="pairTools">
+<select id="match" aria-label="Comparison method"><option value="radius">Match radius</option><option value="time">Match step</option></select>
+<input id="at" type="range" aria-label="Comparison position" min="0" max="100" value="100">
+<output id="position" for="at"></output>
+<button id="pairFit">Reset view</button>
+</div>
+<div id="duo">
+<article><div class="row"><label for="pickA">Crystal A</label><select id="pickA"></select></div>
+<canvas id="canvasA" width="810" height="690" tabindex="0" aria-label="Crystal A. Use arrow keys to rotate both views and plus or minus to zoom."></canvas>
+<div class="facts" id="factsA"></div>
+<button id="openA">Inspect A</button></article>
+<article><div class="row"><label for="pickB">Crystal B</label><select id="pickB"></select></div>
+<canvas id="canvasB" width="810" height="690" tabindex="0" aria-label="Crystal B. Use arrow keys to rotate both views and plus or minus to zoom."></canvas>
+<div class="facts" id="factsB"></div>
+<button id="openB">Inspect B</button></article>
+</div>
+<p id="why"></p>
+</section>
+<div id="plates" hidden></div>
+</section>
+<script src="snowflake.js"></script>
+</body></html>
