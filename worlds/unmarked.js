@@ -24,7 +24,7 @@
   // where everyone stands: x and y of the dot as shares of the screen, z (-1 near, 1 far), size, and whether the card sits left of its dot
   const WIDE = {
     ends: [[0.195, 0.145, -0.30, 1.42], [0.708, 0.85, -0.5, 1.58]],
-    mids: [[0.455, 0.095, -0.05, 1.2], [0.715, 0.185, -0.12, 1.22], [0.437, 0.76, -0.2, 1.28], [0.825, 0.065, 0.3, 0.96], [0.625, 0.70, 0.2, 0.98], [0.812, 0.70, 0.3, 0.92],
+    mids: [[0.505, 0.095, -0.05, 1.2], [0.715, 0.185, -0.12, 1.22], [0.437, 0.76, -0.2, 1.28], [0.825, 0.065, 0.3, 0.96], [0.625, 0.70, 0.2, 0.98], [0.812, 0.70, 0.3, 0.92],
       [0.395, 0.965, -0.6, 1.62], [0.845, 0.335, 0.8, 0.76], [0.285, 0.30, 0.7, 0.78], [0.515, 0.478, 0.9, 0.9]],
     rise: [0, -0.215], copy: [0.047, 0.735], word: [0.047, 0.60], fs: 0.1655,
   };
@@ -106,6 +106,7 @@
       p.el.style.zIndex = z > 0.4 ? 2 + Math.round((1 - z) * 8) : 40 + Math.round((1 - z) * 10);
       
       p.el.classList.add("open"); p.w = p.pc.offsetWidth; p.h = p.pc.offsetHeight; p.el.classList.remove("open");
+      if (p === goal && !tall) p.X = Math.min(p.X, W - p.w - (27 * s + 60) * U);      // room for the camera to sway without cutting the target off
     });
     mids[GHOST].el.style.zIndex = 2;
     copy.style.fontSize = 16 * U * (tall ? 0.8 : 1) + "px"; copy.X = L.copy[0] * W; copy.Y = L.copy[1] * H; copy.z = -0.2;
@@ -216,7 +217,7 @@
     chosen = true; held = now + 6e4; pick(TOUR[(TOUR.indexOf(live) + d + 10) % 10], now, true);
   });
   squad.addEventListener("blur", () => held = -1e9);
-  el.addEventListener("focusin", e => { if (e.target.matches(":focus-visible") && Math.abs(J.raw - J.AT.rest) > 0.9 || J.raw < J.AT.inside) J.go(J.AT.rest); });
+  el.addEventListener("focusin", e => { if (e.target.matches(":focus-visible") && (Math.abs(J.raw - J.AT.rest) > 0.9 || J.raw < J.AT.inside)) J.go(J.AT.rest); });
   // a clicked letter is knocked off the page and drifts back, as in the name on the first screen
   $(".um-word").addEventListener("pointerdown", e => {
     const l = letters.find(l => l.el.contains(e.target)); if (!l || l.fall || reduced) return; l.fall = 1; const dx = (Math.random() - 0.5) * 240, r = (Math.random() < 0.5 ? -1 : 1) * (14 + Math.random() * 30);

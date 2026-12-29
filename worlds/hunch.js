@@ -51,7 +51,7 @@
   area.addEventListener("click", e => { const now = performance.now(); if (mode === "guess") { if (J.pointer.type === "touch") { guess.to = clamp((e.clientX / W - 0.05) / 0.9) * 100; guess.set(guess.to); } reveal(now); } else if (called) again(); });
   area.addEventListener("keydown", e => { const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key], now = performance.now(); if (d) { e.preventDefault(); if (mode !== "guess") again(); held = now + 6e4; guess.to = clamp(Math.round(guess.to) + d * (e.shiftKey ? 10 : 1), 0, 100); } else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); mode === "guess" ? reveal(now) : again(); } });
   area.addEventListener("blur", () => held = -1e9);
-  $(".hu-up").addEventListener("click", () => J.go(0, false));
+  $(".hu-up").addEventListener("click", () => J.go(0));
 
   function frame(dt, now) {
     const st = step(); if (!st.on || !folk.length) return;

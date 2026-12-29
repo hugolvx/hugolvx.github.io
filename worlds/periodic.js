@@ -50,7 +50,8 @@ window.PeriodicArt = {"letters": ["<path d=\"M0 141.5V37.7H19.5L21.5 48.3H22.6Q2
     K = Math.min(L.word[2] * W / 577.7, L.word[3] * H / 141.5); wx = tall ? L.word[0] * W : (W - 577.7 * K) / 2; wy = (barY - 118 * K) / 2 + (tall ? 0.022 * H : 0.004 * H);
     word.setAttribute("transform", `translate(${wx} ${wy}) scale(${K})`);
     for (const t of tiles) { const [x, y, z, s, r] = L.t[t.g]; Object.assign(t, { X: x * W, Y: y * H, z, w: 132 * U * s * (tall ? 1.05 : 1), r }); t.el.style.width = t.el.style.height = t.w + "px"; t.el.style.margin = `${-t.w / 2}px 0 0 ${-t.w / 2}px`; t.el.style.zIndex = Math.round((1 - z) * 10); }
-    { const [x, y, z, , r] = L.board; Object.assign(sheet, { X: x * W, Y: y * H, z, r }); board.style.zIndex = 12; board.style.fontSize = 16 * U * (tall ? 0.86 : 1.06) + "px"; sheet.w = board.offsetWidth; board.style.margin = `${-board.offsetHeight / 2}px 0 0 ${-board.offsetWidth / 2}px`; }
+    { const [x, y, z, , r] = L.board; Object.assign(sheet, { X: x * W, Y: y * H, z, r }); board.style.zIndex = 20;      // above every tile, or they cover the lines you have to choose from
+      board.style.fontSize = 16 * U * (tall ? 0.86 : 1.06) + "px"; sheet.w = board.offsetWidth; board.style.margin = `${-board.offsetHeight / 2}px 0 0 ${-board.offsetWidth / 2}px`; }
     copy.style.left = L.copy[0] * W + "px"; copy.style.top = L.copy[1] * H + "px";
   }
   // where the two gold dots hang, for the Teammate Web to drop its own dots onto
@@ -60,7 +61,7 @@ window.PeriodicArt = {"letters": ["<path d=\"M0 141.5V37.7H19.5L21.5 48.3H22.6Q2
   board.addEventListener("click", e => {
     const b = e.target.closest(".pe-line"); if (!b || found) return; const k = +b.dataset.k, tag = b.querySelector(".tag");
     if (k !== WRONG) { b.classList.add("fine-line"); tag.textContent = "Not this one"; say.textContent = `Line ${k + 1} follows. Keep looking.`; setTimeout(() => { b.classList.remove("fine-line"); tag.textContent = ""; }, 1500); return; }
-    found = true; b.classList.add("caught"); tag.textContent = "20 + 7 = 27"; board.classList.add("marked"); const o = b.offsetTop + b.parentElement.offsetTop; ring.style.top = o - b.offsetHeight * 0.12 + "px"; ring.style.height = b.offsetHeight * 1.24 + "px";
+    found = true; b.classList.add("caught"); tag.textContent = "20 + 7 = 27"; board.classList.add("marked"); const o = b.offsetTop; ring.style.top = o - b.offsetHeight * 0.12 + "px"; ring.style.height = b.offsetHeight * 1.24 + "px";
     say.textContent = "Found it. 20 plus 7 is 27, so x is 9."; $(".pe-ask").textContent = "Found it. 3x is 27, so x = 9."; for (const t of tiles) { t.hop = J.time + t.k * 0.05; }
     setTimeout(() => { found = false; b.classList.remove("caught"); tag.textContent = ""; board.classList.remove("marked"); $(".pe-ask").textContent = "One line is wrong. Which?"; }, 9000);
   });
@@ -87,7 +88,7 @@ window.PeriodicArt = {"letters": ["<path d=\"M0 141.5V37.7H19.5L21.5 48.3H22.6Q2
 
     for (const o of [...tiles, sheet]) {
       const F = 1000 + o.z * 620, sl = 1000 / F - 0.72, in1 = ease.out(span(q, 0.5 + (o.k * 5 % 9) * 0.03, 0.76 + (o.k * 5 % 9) * 0.03)), fall = span(out, (o.k * 7 % 9) * 0.035, 0.5 + (o.k * 7 % 9) * 0.035);
-      const x = o.X - camX.x * 120 * U * sl * (tall ? 0.4 : 1), y = o.Y - (camY.x * 60 * U + drift * 2) * sl + (1 - in1) * H * (0.75 + o.k * 0.03) + fall * fall * H * 1.3 + (reduced ? 0 : Math.sin(t * 0.7 + o.k * 2) * 2.5 * U), dx = mx - x, dy = my - y, d = Math.hypot(dx, dy);
+      const x = o.X - camX.x * 120 * U * sl * (tall ? 0.4 : 1), y = o.Y - (camY.x * 60 * U + drift * (o === sheet && tall ? 0.5 : 2)) * sl + (1 - in1) * H * (0.75 + o.k * 0.03) + fall * fall * H * 1.3 + (reduced ? 0 : Math.sin(t * 0.7 + o.k * 2) * 2.5 * U), dx = mx - x, dy = my - y, d = Math.hypot(dx, dy);
       const hopping = o.hop && t > o.hop && t < o.hop + 0.5 ? Math.sin((t - o.hop) / 0.5 * Math.PI) : 0;
       o.up.to = clamp(1 - d / (o.w * 0.95)) * (o === sheet ? 0.35 : 1) + hopping; o.rx.to = clamp(-dy / (W * 0.45), -1, 1) * (o === sheet ? 5 : 15); o.ry.to = clamp(dx / (W * 0.45), -1, 1) * (o === sheet ? 6 : 19); o.up.step(dt); o.rx.step(dt); o.ry.step(dt);
       if (reduced) o.rx.set(0), o.ry.set(0);
