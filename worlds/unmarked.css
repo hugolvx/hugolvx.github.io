@@ -1,0 +1,114 @@
+/* Unmarked. Colours, borders, shadows, type and curves are the game's own (hugolvx/unmarked, index.html). */
+.um {
+  --ink: #2f2d2b; --paper: #eee8dc; --card: #f8f4ec; --coral: #df8670; --blue: #5468a8; --gold: #e6c067; --sage: #c9cfb0; --mut: #6a645d;
+  --t0: #d6d0c4; --t1: #7fb0c4; --t2: #e6c067; --t3: #df8670; --t4: #7b5ea6;
+  position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; z-index: 2; overflow: hidden;
+  background: var(--paper); color: var(--ink); font-family: Archivo, system-ui, sans-serif; opacity: 0; pointer-events: none; touch-action: pan-y;
+  contain: strict; user-select: none; -webkit-user-select: none;
+}
+.um.on { opacity: 1; }
+.um.live { pointer-events: auto; }
+.um.fly :is(.um-n, .um-l, .um-copy, .um-pitch) { will-change: transform; }
+/* paper grain, over everything */
+.um::after { content: ""; position: absolute; inset: 0; z-index: 90; pointer-events: none; opacity: .35; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .18 0 0 0 0 .17 0 0 0 0 .16 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.um canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.um .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.um-pitch { position: absolute; left: 0; top: 0; z-index: 0; opacity: .1; transform-origin: 0 0; }
+.um-back { z-index: 1; } .um-front { z-index: 30; bottom: auto; }
+
+/* the wordmark: the hero score's lettering, one cut-out per letter */
+.um-word { position: absolute; left: 0; top: 0; z-index: 12; }
+.um-l { position: absolute; left: 0; top: 0; transform-origin: 0 0; font: 400 1em/1 "Archivo Black", Archivo, sans-serif; white-space: pre; }
+.um-l > * { position: absolute; left: 0; top: 0; display: block; -webkit-text-stroke: .034em var(--ink); paint-order: stroke fill; stroke-linejoin: round; }
+.um-l .sh { color: var(--ink); }
+.um-l .fc { color: var(--card); transition: color .3s var(--d, 0s); cursor: pointer; }
+.um.found .um-l .fc { color: var(--t4); }
+.um-l svg { overflow: visible; }
+.um-u .ring { transform-box: fill-box; transform-origin: center; animation: um-spin 9s linear infinite; }
+.um-u .bar { transition: stroke .3s; } .um.found .um-u .bar { stroke: var(--t4); }
+@keyframes um-spin { to { transform: rotate(360deg); } }
+
+/* a player: the dot on the line and the card beside it */
+.um-n { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.um-dot { position: absolute; left: -.8em; top: -.8em; width: 1.6em; height: 1.6em; border-radius: 50%; border: .19em solid var(--ink); background: var(--card); }
+.um-n.start .um-dot, .um-n.goal.on .um-dot { background: var(--ink); }
+.um-pc { position: absolute; left: 1.7em; top: 0; transform: translateY(-50%); padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.um-pc .sh { position: absolute; inset: 0; border-radius: .88em; background: var(--ink); }
+.um-pc .fc { position: relative; display: flex; align-items: center; gap: .62em; padding: .56em 1.05em .56em .69em; border: .156em solid var(--ink); border-radius: .88em; background: var(--card); white-space: nowrap; }
+.um-pc .mg { width: 2.12em; height: 2.12em; border-radius: 50%; display: grid; place-items: center; border: .156em solid var(--ink); background: var(--sage); }
+.um-pc .mg i { font: 400 .75em/1 "Archivo Black", sans-serif; }
+.um-pc b { display: block; font: 400 1em/1.15 "Archivo Black", sans-serif; }
+.um-pc small { display: block; font-size: .75em; font-weight: 600; line-height: 1.4; color: var(--mut); }
+.um-pc em { font-style: normal; font-size: .84em; font-weight: 800; border: .15em solid #2f2d2b88; border-radius: .4em; padding: 0 .3em; color: var(--ink); margin-right: .35em; }
+.um-n.start .mg, .um-n.on:not(.goal) .mg { background: var(--blue); color: #fff; }
+.um-n.goal.on .mg { background: var(--ink); color: var(--card); }
+.um-n.goal:not(.on) .fc { border-style: dashed; border-color: #2f2d2b66; background: #e9e2d5; color: var(--mut); }
+.um-n.goal:not(.on) :is(.mg, .um-dot) { border-color: #2f2d2b66; background: #e4ddd0; }
+.um-n.goal:not(.on) .sh { opacity: 0; }
+.um-n.t4.on .fc { box-shadow: 0 0 1.4em .35em #7b5ea6bb; }
+.um-n.ping .um-dot::after { content: ""; position: absolute; inset: -.3em; border-radius: 50%; border: .19em solid var(--ink); animation: um-ping .55s ease-out both; }
+@keyframes um-ping { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(2.4); } }
+.um-n.on .um-dot { animation: um-pop .45s cubic-bezier(.3,1.5,.6,1); }
+@keyframes um-pop { from { transform: scale(.2); } }
+/* how marked he is, as the game's sticker */
+.um-tier { position: absolute; right: -1.5em; top: -1.6em; z-index: 2; font: 400 .8em/1 "Archivo Black", sans-serif; padding: .38em .7em; border: .19em solid var(--ink); border-radius: .7em; box-shadow: .16em .16em 0 var(--ink); background: var(--t); white-space: nowrap; pointer-events: none; opacity: 0; transform: rotate(-20deg) scale(.2); }
+.um-n.t4 .um-tier { color: #fff; }
+.um-n.on .um-tier { animation: um-tier .5s .3s cubic-bezier(.3,1.6,.5,1) forwards; }
+@keyframes um-tier { from { opacity: 0; transform: rotate(-20deg) scale(.2); } to { opacity: 1; transform: rotate(5deg) scale(1); } }
+
+/* the season they shared, stamped onto the line */
+.um-chip { position: absolute; left: 0; top: 0; z-index: 55; pointer-events: none; }
+.um-chip span { position: absolute; transform: translate(-50%, -50%); font-size: .86em; font-weight: 800; padding: .26em .75em; border-radius: .66em; border: .155em solid var(--ink); background: color-mix(in srgb, var(--c) 24%, var(--card)); white-space: nowrap; opacity: 0; }
+.um-chip.on span { animation: um-stamp .4s cubic-bezier(.3,1.4,.6,1) both; }
+@keyframes um-stamp { from { opacity: 0; transform: translate(-50%, -50%) scale(1.8) rotate(-8deg); } to { opacity: 1; transform: translate(-50%, -50%); } }
+
+/* phones: stations until the line arrives */
+.um.tall .um-n:not(.start, .goal, .on, .open) .um-dot { visibility: hidden; }
+.um.tall .um-n:not(.start, .goal, .on, .open) .um-pc { left: 0; right: auto; transform: translate(-50%, -50%); }
+.um.tall .um-n:not(.start, .goal, .on, .open) .fc { padding: 0; border: 0; border-radius: 50%; }
+.um.tall .um-n:not(.start, .goal, .on, .open) .sh { border-radius: 50%; }
+.um.tall .um-n:not(.start, .goal, .on, .open) .fc > span:last-child { display: none; }
+.um.tall .um-pc::before { content: ""; position: absolute; inset: -.6em; }
+.um.tall .um-n.on:not(.goal) { z-index: 50 !important; }
+.um.tall .um-n.on .um-tier { right: .3em; }
+.um.tall .um-n.on:not(.goal) .um-pc { animation: um-open .42s cubic-bezier(.3,1.5,.5,1); transform-origin: 0 0; }
+@keyframes um-open { from { opacity: .4; scale: .35; } }
+
+.um-copy { position: absolute; left: 0; top: 0; z-index: 36; }
+.um-copy p { font-weight: 600; font-size: 1.36em; line-height: 1.32; letter-spacing: -.005em; margin: 0 0 .85em; }
+.um-copy p b { font-weight: 800; }
+.um-go { display: inline-block; font: 400 1.18em/1 "Archivo Black", sans-serif; color: var(--ink); text-decoration: none; background: var(--coral); border: .13em solid var(--ink); border-radius: .75em; padding: .86em 1.35em; box-shadow: 3px 3px 0 var(--ink); transition: transform .16s cubic-bezier(.3,1.7,.5,1), box-shadow .16s; }
+@media (hover: hover) { .um-go:hover { transform: translate(-1.5px, -1.5px); box-shadow: 4.5px 4.5px 0 var(--ink); } }
+.um-go:active { transform: translate(2px, 2px) scale(.97); box-shadow: 1px 1px 0 var(--ink); transition-duration: .05s; }
+.um :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; border-radius: .6em; }
+.um-squad { position: absolute; inset: 0; z-index: auto; }
+.um-squad:focus-visible { outline-offset: -8px; }
+
+.um-cf { position: absolute; z-index: 60; width: 10px; height: 10px; border: 2px solid var(--ink); border-radius: 2px; pointer-events: none; animation: um-cf var(--t, 1.1s) cubic-bezier(.15,.7,.4,1) forwards; }
+.um-cf.o { border-radius: 50%; }
+@keyframes um-cf { to { transform: translate(var(--dx), var(--dy)) rotate(var(--r)); opacity: 0; } }
+
+/* the page's own controls dress for the room they are in */
+body[data-world="unmarked"] .music { background: #f8f4ec; color: #2f2d2b; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 0 0 2.5px #2f2d2b, 3px 3px 0 #2f2d2b; font-family: Archivo, sans-serif; }
+body[data-world="unmarked"] .music :is(.note, .next svg) { fill: #2f2d2b; }
+body[data-world="unmarked"] .music .eq i { background: #2f2d2b; }
+body[data-world="unmarked"] .music input { background: #2f2d2b44; }
+body[data-world="unmarked"] .music input::-webkit-slider-thumb { background: #2f2d2b; }
+body[data-world="unmarked"] .music input::-moz-range-thumb { background: #2f2d2b; }
+body[data-world="unmarked"] :is(.fxbtn, .achbtn, .arsenal, .achpanel) { opacity: 0 !important; pointer-events: none; transition: opacity .3s; }
+body[data-world="unmarked"] .ach { background: #f8f4ec !important; color: #2f2d2b; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 0 0 2.5px #2f2d2b, 3px 3px 0 #2f2d2b; font-family: Archivo, sans-serif; }
+body[data-world="unmarked"] .ach b { font-family: "Archivo Black", sans-serif; font-weight: 400; }
+body[data-world="unmarked"] .ach svg { fill: #7b5ea6; filter: none; }
+/* the firefly lands and becomes the empty station: the game's dashed dot */
+body[data-world="unmarked"] .cursor { width: 28px; height: 28px; margin: -14px 0 0 -14px; background: none; box-shadow: none; }
+body[data-world="unmarked"] .cursor::before { content: ""; position: absolute; inset: 0; border: 3px dashed #2f2d2b; border-radius: 50%; background: #f8f4ec66; animation: um-spin 9s linear infinite; }
+body[data-world="unmarked"] .cursor.big { width: 20px; height: 20px; margin: -10px 0 0 -10px; }
+body[data-world="unmarked"] .cursor.big::before { border-style: solid; background: #df8670; }
+@media (prefers-reduced-motion: reduce) { .um *, .um *::before, .um *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition: none !important; } }
+@media (hover: none) { body[data-world="unmarked"] .music.playing { width: 46px; } }
+/* leaving: the camera pulls back until everyone is a dot in the web */
+.um { opacity: 0; }
+.um .um-word, .um .um-copy, .um .um-pitch { opacity: var(--gone, 1); }
+.um .um-pitch { opacity: calc(var(--gone, 1) * .1); }
+.um.dots :is(.um-pc, .um-chip, .um-tier) { opacity: 0; transition: opacity .25s; }
+.um :is(.um-pc) { transition: opacity .25s; }

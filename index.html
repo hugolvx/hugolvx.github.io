@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>@hugolv</title>
-  <meta name="claude:search" content="A personal landing page set in an animated dusk landscape that drifts past sideways and cycles into a starry night with northern lights. Nearly everything in the scene reacts to clicks, with weapons, fires, eruptions and secret achievements. It features the Unmarked football puzzle and Periodic, with Hunch, the teammate web and Snowflake under more projects.">
+  <meta name="claude:search" content="A personal landing page set in an animated dusk landscape that drifts past sideways and cycles into a starry night with northern lights. Scrolling follows a line down from the London pin, underground and out into a playable scene from each project. Nearly everything in the scene reacts to clicks, with weapons, fires, eruptions and secret achievements. The first is Unmarked, the football chain puzzle.">
   <meta name="description" content="Hugo LV · London">
   <meta name="theme-color" content="#ffffff">
   <meta property="og:type" content="website">
@@ -18,21 +18,29 @@
   <meta name="twitter:title" content="Hugo LV">
   <meta name="twitter:image" content="https://hugolv.tech/og.jpg">
   <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@500;600;700;800&family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="worlds/unmarked.css">
+  <link rel="stylesheet" href="worlds/worlds.css">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌙</text></svg>">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { background: #000; height: 100%; }
+    html { background: #000; scrollbar-width: none; }
+    html::-webkit-scrollbar { display: none; }
     body {
       color: #fff;
       font-family: "Satoshi", system-ui, sans-serif;
-      overflow: hidden;
+      overflow-x: clip;
       -webkit-font-smoothing: antialiased;
       user-select: none;
     }
     @media (pointer: fine) { body, a, button, input { cursor: none; } }
 
-    body { background: radial-gradient(ellipse at 50% 45%, #4a3277, #14122a 70%); }
-    #stage canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; touch-action: manipulation; }
+    html:not(.in) { overflow: hidden; }           /* nothing to scroll to until you have wandered in */
+    body { background: #14122a; }
+    #stage { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; z-index: 0; background: radial-gradient(ellipse at 50% 45%, #4a3277, #14122a 70%); }
+    #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: manipulation; }
+    #under { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; z-index: 3; pointer-events: none; }
     .shade { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 35%, rgba(0,0,0,0.35) 100%); }
 
     /* music icon (top left) */
@@ -45,7 +53,7 @@
       overflow: hidden;
       transition: width 0.3s ease;
     }
-    @media (hover: hover) { .music:hover { width: 250px; } }
+    @media (hover: hover) { .music:hover, .music:has(:focus-visible) { width: 250px; } }
     /* touch screens can't hover, so while a song plays show its name and the next button (phones ignore the volume slider anyway) */
     @media (hover: none) {
       .music.playing { width: 196px; }
@@ -132,25 +140,20 @@
 
     /* profile. --px/--py: where the mouse is, -1 to 1. --hot: how much an explosion is lighting the page, 0 to 1 */
     main {
-      position: relative; z-index: 2; height: 100%; overflow: hidden auto; scrollbar-width: none;
-      display: grid; place-items: center; padding: 74px 16px 84px; perspective: 1100px;
+      position: fixed; inset: 0 0 auto; z-index: 2; height: 100vh; height: 100svh; will-change: transform;
+      display: grid; place-items: center; padding: 0 16px 13vh; perspective: 1100px;
     }
-    body.armed main { padding-bottom: 104px !important; }
-    main::-webkit-scrollbar { display: none; }
     .profile {
-      position: relative; width: min(680px, 100%);
+      position: relative; width: min(1200px, 100%);
       display: flex; flex-direction: column; align-items: center;
       transform: translate3d(calc(var(--px, 0) * -9px), calc(var(--py, 0) * -6px), 0) rotateY(calc(var(--px, 0) * 2.6deg)) rotateX(calc(var(--py, 0) * -2deg));
     }
-    .name, .facts, .card, .morebtn { opacity: 0; }
-    body.entered :is(.name, .facts, .card, .morebtn) { animation: rise 0.9s cubic-bezier(.16,1.1,.3,1) forwards; }
+    .name, .facts { opacity: 0; }
+    body.entered :is(.name, .facts) { animation: rise 0.9s cubic-bezier(.16,1.1,.3,1) forwards; }
     body.entered .facts { animation-delay: 0.12s; }
-    body.entered .card { animation-delay: 0.22s; }
-    body.entered .card + .card { animation-delay: 0.32s; }
-    body.entered .morebtn { animation-delay: 0.44s; }
     @keyframes rise { from { opacity: 0; translate: 0 34px; } to { opacity: 1; translate: 0 0; } }
 
-    .name h1 { font-size: clamp(58px, 11.5vw, 104px); font-weight: 900; line-height: 1; letter-spacing: -0.045em; white-space: nowrap; transform: translate(calc(var(--px, 0) * -7px), calc(var(--py, 0) * -5px)); filter: drop-shadow(0 4px 18px rgba(16,8,34,0.42)); }
+    .name h1 { font-size: clamp(58px, 11.5vw, 136px); font-weight: 900; line-height: 1; letter-spacing: -0.045em; white-space: nowrap; transform: translate(calc(var(--px, 0) * -7px), calc(var(--py, 0) * -5px)); filter: drop-shadow(0 4px 18px rgba(16,8,34,0.42)); }
     .name .ch {
       display: inline-block; position: relative; color: #fff; will-change: transform;
       transform: translateY(calc(var(--near, 0) * -14px)) scale(calc(1 + var(--near, 0) * 0.10));
@@ -161,20 +164,20 @@
     .name .sp { display: inline-block; width: 0.24em; }
     @keyframes bob { 50% { translate: 0 -3px; } }
 
-    /* glass: one material for every pill, card and button */
-    .pill, .card {
+    /* glass: one material for every pill */
+    .pill {
       background: rgba(20, 14, 40, 0.42); color: #fff;
       -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
       box-shadow: inset 0 0 0 1px rgba(255,255,255,0.13), inset 0 1px 0 rgba(255,255,255,0.22), 0 10px 30px rgba(8,4,22,0.30), 0 0 calc(var(--hot, 0) * 60px) rgba(255,130,50, calc(var(--hot, 0) * 0.55));
     }
-    .facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
+    .facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: clamp(16px, 1.8vw, 26px); }
     .pill {
       display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; border-radius: 18px;
       font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1; text-decoration: none; border: 0;
       transition: background 0.2s, transform 0.35s cubic-bezier(.2,1.8,.4,1);
     }
     .pill svg { width: 16px; height: 16px; fill: #fff; flex-shrink: 0; }
-    a.pill:hover, .morebtn:hover { background: rgba(255,255,255,0.22); transform: translateY(-2px); }
+    a.pill:hover { background: rgba(255,255,255,0.22); transform: translateY(-2px); }
     .pill:active { transform: scale(0.94); }
 
     [data-tip] { position: relative; }
@@ -191,85 +194,12 @@
     [data-tip]:hover::after { opacity: 1; transform: translate(-50%, 0); }
     @media (hover: none) { [data-tip]::after { display: none; } }   /* taps leave hover stuck on phones, so no tooltips there */
 
-    .projects { width: 100%; margin-top: 30px; display: flex; flex-direction: column; align-items: center; }
-    .cards { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 16px; width: 100%; perspective: 900px; }
-    /* a card leans towards the mouse (--rx, --ry), its picture slides a little further than it does, and light runs across it (--gx, --gy) */
-    .card {
-      position: relative; border-radius: 22px; padding: 8px;
-      transform: rotateX(calc(var(--rx, 0) * 1deg)) rotateY(calc(var(--ry, 0) * 1deg)) translateZ(calc(var(--up, 0) * 26px)) scale(var(--press, 1));
-      will-change: transform;
+    .pill:focus-visible { outline: 2px solid #ffd9a8; outline-offset: 3px; }
+    @media (max-width: 640px) {
+      .name h1 { font-size: clamp(58px, 21vw, 96px); }
+      .pill { background: rgba(20, 14, 40, 0.56); -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); }
     }
-    .card.big { max-width: 332px; width: 100%; }
-    .cards .card:nth-child(odd) { justify-self: end; } .cards .card:nth-child(even) { justify-self: start; }
-    .pcard { position: relative; display: block; color: #fff; text-decoration: none; border-radius: 15px; -webkit-tap-highlight-color: transparent; }
-    .shot { display: block; overflow: hidden; border-radius: 15px; aspect-ratio: 480 / 300; background: rgba(255,255,255,0.10); }
-    .shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; transform: scale(calc(1.05 + var(--up, 0) * 0.05)) translate(calc(var(--ry, 0) * -0.45px), calc(var(--rx, 0) * 0.45px)); }
-    .pinfo { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 38px 5px 8px; }
-    .pinfo b { font-size: 21px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
-    .play { font-size: 13.5px; font-weight: 700; color: #ffd9a8; white-space: nowrap; }
-    .play i { font-style: normal; display: inline-block; transition: transform 0.3s cubic-bezier(.2,1.8,.4,1); }
-    .pcard:hover .play i { transform: translateX(5px); }
-    .glare { position: absolute; inset: -8px; border-radius: 22px; pointer-events: none; opacity: var(--up, 0); mix-blend-mode: screen; background: radial-gradient(260px circle at calc(var(--gx, 50) * 1%) calc(var(--gy, 0) * 1%), rgba(255,226,190,0.34), rgba(255,200,150,0.07) 45%, transparent 70%); }
-    .pcard:focus-visible, .pi:focus-visible, .pill:focus-visible { outline: 2px solid #ffd9a8; outline-offset: 3px; }
-    /* the blurb sits behind a small (i), and opens over the picture */
-    .pi {
-      position: absolute; right: 14px; bottom: 14px; z-index: 3; width: 22px; height: 22px; border-radius: 50%; padding: 0;
-      border: 1.5px solid rgba(255,255,255,0.5); background: transparent; color: rgba(255,255,255,0.85);
-      font: italic 700 12px/1 Georgia, serif; transition: background .2s, color .2s, border-color .2s, transform .25s cubic-bezier(.2,1.8,.4,1);
-    }
-    .pi::before { content: ""; position: absolute; inset: -11px; }   /* easier to hit with a thumb */
-    .pi:hover, .pi[aria-expanded="true"] { background: #fff; color: #2a1f33; border-color: transparent; transform: scale(1.1); }
-    .pdesc {
-      position: absolute; left: 8px; right: 8px; top: 8px; z-index: 2; aspect-ratio: 480 / 300; border-radius: 15px; padding: 16px; margin: 0;
-      display: grid; place-items: center; text-align: center; text-wrap: balance; pointer-events: none;
-      background: rgba(18, 12, 38, 0.88); font-size: 15px; font-weight: 500; line-height: 1.4; animation: drop .25s ease both;
-    }
-    .pdesc[hidden] { display: none; }
-    @keyframes drop { from { opacity: 0; } }
-
-    .morebtn { margin-top: 18px; }
-    .morebtn i { font-style: normal; display: inline-block; transition: transform .35s cubic-bezier(.2,1.6,.4,1); }
-    .morebtn[aria-expanded="true"] i { transform: rotate(180deg); }
-    .morewrap { width: calc(100% + 40px); display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.45s cubic-bezier(.2,1,.3,1); }
-    .morewrap > .cards { overflow: hidden; min-height: 0; padding: 0 20px; }
-    .morewrap.open { grid-template-rows: 1fr; }
-    .morewrap.open > .cards { padding: 14px 20px 20px; }
-    .morewrap .card { width: 100%; max-width: 332px; opacity: 0; animation: none !important; translate: 0 14px; transition: opacity 0.3s, translate 0.45s cubic-bezier(.2,1.4,.4,1); }
-    .morewrap.open .card { opacity: 1; translate: 0 0; }
-    .morewrap .cards .card:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; }
-    .morewrap.open .card + .card { transition-delay: 0.07s; }
-    .small .pcard { display: grid; grid-template-columns: 104px 1fr; align-items: center; }
-    .small .shot { aspect-ratio: 104 / 74; border-radius: 13px; }
-    .small .pinfo { flex-direction: column; align-items: flex-start; gap: 3px; padding: 0 34px 0 13px; }
-    .small .pinfo b { font-size: 17px; }
-    .small .pi { bottom: calc(50% - 11px); }
-    .small .pdesc { bottom: 8px; right: 44px; aspect-ratio: auto; font-size: 13px; padding: 6px 12px; }
-
-    @media (max-width: 640px) {                  /* phones: every card becomes a wide row you can hit with a thumb */
-      main { padding: 72px 14px 92px; }
-      .name h1 { font-size: clamp(58px, 19vw, 84px); }
-      .projects { margin-top: 24px; }
-      .cards { grid-template-columns: minmax(0,1fr); gap: 10px; }
-      .cards .card, .card.big { max-width: none; width: 100%; justify-self: stretch; }
-      .big .pcard { display: grid; grid-template-columns: 148px 1fr; align-items: center; }
-      .big .shot { aspect-ratio: 148 / 102; }
-      .big .pinfo { flex-direction: column; align-items: flex-start; gap: 4px; padding: 0 38px 0 15px; }
-      .big .pinfo b { font-size: 23px; }
-      .pi, .small .pi { bottom: calc(50% - 11px); right: 18px; }
-      .pdesc, .small .pdesc { bottom: 8px; right: 52px; aspect-ratio: auto; font-size: 13.5px; padding: 8px 14px; }
-      .pill, .card { background: rgba(20, 14, 40, 0.56); -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); }
-    }
-    @media (max-width: 360px) {                  /* the smallest phones: keep the names clear of the (i) */
-      .big .pcard { grid-template-columns: 112px 1fr; }
-      .big .shot { aspect-ratio: 112 / 90; }
-      .big .pinfo { padding-left: 12px; }
-      .big .pinfo b { font-size: 20px; }
-    }
-    @media (max-height: 700px) and (min-width: 641px) {
-      main { padding: 20px 16px; }
-      .name h1 { font-size: 66px; } .facts { margin-top: 10px; } .projects { margin-top: 18px; }
-      .card.big { max-width: 264px; }
-    }
+    @media (max-height: 480px) { .name h1 { font-size: 66px; } .facts { margin-top: 10px; } }
 
     /* arsenal dock (bottom centre) */
     .arsenal {
@@ -394,12 +324,14 @@
     @media (prefers-reduced-motion: reduce) {
       body.entered .profile { animation: none; opacity: 1; transform: none; }
       .name .ch, .eq i, .moon, #enter p { animation: none; }
+      .eq i { height: 9px; } .eq i:nth-child(2) { height: 16px; } .eq i:nth-child(3) { height: 6px; }
     }
   </style>
 </head>
 <body>
   <div id="stage"><canvas id="flat"></canvas></div>
   <div class="shade"></div>
+  <canvas id="under" aria-hidden="true"></canvas>
   <div id="enter" role="button" tabindex="0" aria-label="Enter">
     <div class="moon"></div>
     <p>click to wander in</p>
@@ -473,62 +405,27 @@
         </div>
       </div>
 
-      <div class="projects">
-        <div class="cards">
-          <div class="card big" data-card>
-            <a class="pcard" href="https://unmarked.hugolv.tech/">
-              <span class="shot"><img src="https://unmarked.hugolv.tech/thumb.jpg" alt="The Unmarked game screen: Thierry Henry linked to Lionel Messi on a metro-style line" width="480" height="342"></span>
-              <span class="pinfo"><b>unmarked</b><span class="play">play <i>→</i></span></span>
-              <i class="glare"></i>
-            </a>
-            <button class="pi" type="button" aria-expanded="false" aria-controls="pd-unmarked" aria-label="About unmarked">i</button>
-            <p class="pdesc" id="pd-unmarked" hidden>link two footballers through teammates, then find the route nobody else took</p>
-          </div>
-          <div class="card big" data-card>
-            <a class="pcard" href="https://theperiodic.co.uk/">
-              <span class="shot"><img src="periodic.jpg" alt="The Periodic page: daily puzzles for GCSE and A-level revision" width="480" height="342"></span>
-              <span class="pinfo"><b>periodic</b><span class="play">coming soon</span></span>
-              <i class="glare"></i>
-            </a>
-            <button class="pi" type="button" aria-expanded="false" aria-controls="pd-periodic" aria-label="About periodic">i</button>
-            <p class="pdesc" id="pd-periodic" hidden>short daily puzzles for GCSE and A-level maths and science</p>
-          </div>
-        </div>
-        <button class="morebtn pill" id="moreBtn" type="button" aria-expanded="false" aria-controls="more">more projects <i>▾</i></button>
-        <div class="morewrap" id="more" inert><div class="cards small">
-          <div class="card " data-card>
-            <a class="pcard" href="https://hunch.hugolv.tech/">
-              <span class="shot"><img src="https://hunch.hugolv.tech/thumb.jpg" alt="The Hunch game screen: a crowd of little figures above the first question" width="480" height="342"></span>
-              <span class="pinfo"><b>hunch</b><span class="play">play <i>→</i></span></span>
-              <i class="glare"></i>
-            </a>
-            <button class="pi" type="button" aria-expanded="false" aria-controls="pd-hunch" aria-label="About hunch">i</button>
-            <p class="pdesc" id="pd-hunch" hidden>daily trivia where you also guess how the crowd did</p>
-          </div>
-          <div class="card " data-card>
-            <a class="pcard" href="https://unmarked.hugolv.tech/web/">
-              <span class="shot"><img src="https://unmarked.hugolv.tech/web/thumb.jpg" alt="The teammate web: Thierry Henry's teammates lit up across a web of famous footballers" width="480" height="342"></span>
-              <span class="pinfo"><b>teammate web</b><span class="play">explore <i>→</i></span></span>
-              <i class="glare"></i>
-            </a>
-            <button class="pi" type="button" aria-expanded="false" aria-controls="pd-web" aria-label="About teammate web">i</button>
-            <p class="pdesc" id="pd-web" hidden>every footballer in unmarked, linked by the clubs they shared. find the chain between any two</p>
-          </div>
-          <div class="card" data-card>
-            <a class="pcard" href="/snowflake/">
-              <span class="shot"><img src="/snowflake/alpine.jpg" loading="lazy" alt="A branching six-armed crystal grown in the Snowflake simulator" width="840" height="600"></span>
-              <span class="pinfo"><b>snowflake</b><span class="play">explore <i>→</i></span></span>
-              <i class="glare"></i>
-            </a>
-            <button class="pi" type="button" aria-expanded="false" aria-controls="pd-snowflake" aria-label="About snowflake">i</button>
-            <p class="pdesc" id="pd-snowflake" hidden>grow a snowflake in 3D, turn it around and see how changing the vapour shapes its branches</p>
-          </div>
-        </div></div>
-      </div>
     </div>
   </main>
 
+  <div id="worlds">
+    <section class="um" id="unmarked" aria-labelledby="um-title"></section>
+    <section class="tw" id="web" aria-labelledby="tw-title"></section>
+    <section class="pe" id="periodic" aria-labelledby="pe-title"></section>
+    <section class="sn" id="snow" aria-labelledby="sn-title"></section>
+    <section class="hu" id="hunch" aria-labelledby="hu-title"></section>
+  </div>
+  <div id="track" aria-hidden="true"></div>
+
   <script src="flat.js"></script>
+  <script src="worlds/journey.js"></script>
+  <script src="worlds/descent.js"></script>
+  <script src="worlds/unmarked.js"></script>
+  <script src="worlds/web.js"></script>
+  <script src="worlds/periodic.js"></script>
+  <script src="worlds/ice.js"></script>
+  <script src="worlds/snow.js"></script>
+  <script src="worlds/hunch.js"></script>
   <script>
   (() => {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -566,7 +463,8 @@
 
     /* ---------- views (abacus.jasoncameron.dev) ---------- */
     const viewsEl = document.getElementById("views");
-    let counted = null; try { counted = sessionStorage.getItem("counted"); } catch {}
+    let counted = location.hostname !== "hugolv.tech";                       // previews read the count without adding to it
+    try { counted = counted || sessionStorage.getItem("counted"); } catch {}
     fetch(`https://abacus.jasoncameron.dev/${counted ? "get" : "hit"}/hugolv.tech/views`)
       .then(r => r.ok ? r.json() : Promise.reject())
       .then(d => { viewsEl.textContent = Number(d.value).toLocaleString(); try { sessionStorage.setItem("counted", "1"); } catch {} })
@@ -626,7 +524,7 @@
       justStarted = true; setTimeout(() => justStarted = false, 400);
       initAudioFX();
       start();                                   // a click counts as permission to play sound
-      document.body.classList.add("entered");
+      document.body.classList.add("entered"); document.documentElement.classList.add("in"); Journey.entered = true;
       if (window.__startScene) window.__startScene();
       setTimeout(() => enter.remove(), 900);
     }
@@ -732,10 +630,6 @@
       jiggle(el.querySelector("span"), [{ transform: "none" }, { transform: "scale(1.4)" }, { transform: "none" }], 450);
       burst(e.clientX, e.clientY, 8, 30);
     });
-    ui(".projects", (el, e) => {                // cards and the dropdown throw sparks
-      if (!e.target.closest(".card, .morebtn")) return;
-      burst(e.clientX, e.clientY, 10, 40);
-    });
     ui(".music button", (el, e) => {
       jiggle(el, [{ transform: "none" }, { transform: "scale(0.8)" }, { transform: "none" }], 350);
       burst(e.clientX, e.clientY, 10, 35);
@@ -751,7 +645,7 @@
       mx = e.clientX; my = e.clientY;
       cursor.classList.toggle("big", !!e.target.closest("a, button, input, .ch"));
       const now = performance.now();
-      if (!reduced && now - lastEmber > 70) {
+      if (!reduced && now - lastEmber > 70 && document.body.dataset.world === "home") {
         lastEmber = now;
         const em = document.createElement("span");
         em.className = "ember";
@@ -770,14 +664,6 @@
       cursor.style.transform = `translate(${fx + Math.sin(t / 260) * wob}px, ${fy + Math.cos(t / 330) * wob}px)`;
       requestAnimationFrame(follow);
     })(0);
-
-    // (i) buttons open the project blurbs, one at a time
-    document.querySelectorAll(".pi").forEach(b => b.addEventListener("click", e => {
-      e.preventDefault();
-      const open = b.getAttribute("aria-expanded") !== "true";
-      document.querySelectorAll(".pi").forEach(o => { o.setAttribute("aria-expanded", "false"); document.getElementById(o.getAttribute("aria-controls")).hidden = true; });
-      b.setAttribute("aria-expanded", open); document.getElementById(b.getAttribute("aria-controls")).hidden = !open;
-    }));
 
     /* ---------- arsenal: what a click on the scene does ---------- */
     let tool = "poke";
@@ -825,6 +711,7 @@
       deer:    [1, "Oh deer", "spooked the deer"],
       bats:    [1, "Batty", "scattered the bats"],
       letters: [6, "Name dropper", "knocked every letter off the name"],
+      unmarked:[1, "Ghost run", "found the man nobody was marking"],
       life:    [1, "Green thumb", "brought a patch of the world back to life"],
       nuke:    [1, "Overkill", "dropped the big one"],
     };
@@ -875,21 +762,10 @@
       setTimeout(() => { el.classList.remove("show"); setTimeout(() => { achBusy = false; showAch(); }, 500); }, 3400);
     }
 
-    /* ---------- the page leans with the mouse, letters rise to meet it, cards tilt towards it ---------- */
+    /* ---------- the page leans with the mouse, letters rise to meet it ---------- */
     const root = document.documentElement, letters = [...document.querySelectorAll(".name .ch")];
     const spring = (k = 0.16, d = 0.74) => ({ v: 0, x: 0, to: 0, step(f) { this.v = (this.v + (this.to - this.x) * k * f) * Math.pow(d, f); this.x += this.v * f; return this.x; } });
     const lean = { x: spring(0.05, 0.8), y: spring(0.05, 0.8) }, near = letters.map(() => spring()), hot = { v: 0 };
-    const cards = [...document.querySelectorAll("[data-card]")].map(el => {
-      const c = { el, rx: spring(), ry: spring(), up: spring(0.14, 0.76), press: spring(0.28, 0.66), idle: true }; c.press.x = c.press.to = 1;
-      const aim = e => {
-        const r = el.getBoundingClientRect(), u = (e.clientX - r.left) / r.width, v = (e.clientY - r.top) / r.height, k = Math.min(1, 300 / r.width);
-        c.ry.to = (u - 0.5) * 20 * k; c.rx.to = (0.5 - v) * 15 * k; c.up.to = 1; el.style.setProperty("--gx", (u * 100).toFixed(1)); el.style.setProperty("--gy", (v * 100).toFixed(1));
-      };
-      const rest = () => { c.rx.to = c.ry.to = c.up.to = 0; c.press.to = 1; };
-      el.addEventListener("pointermove", aim); el.addEventListener("pointerdown", e => { aim(e); c.press.to = 0.955; });
-      el.addEventListener("pointerup", e => { c.press.to = 1; if (e.pointerType !== "mouse") rest(); }); for (const n of ["pointerleave", "pointercancel"]) el.addEventListener(n, rest);
-      return c;
-    });
     let mX = -1e4, mY = -1e4, boxes = [], boxesAt = 0, lt = performance.now();
     addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; mX = e.clientX; mY = e.clientY; lean.x.to = mX / innerWidth * 2 - 1; lean.y.to = mY / innerHeight * 2 - 1; });
     document.addEventListener("pointerleave", () => { mX = -1e4; lean.x.to = lean.y.to = 0; });
@@ -902,19 +778,14 @@
       if (now - boxesAt > 400) { boxesAt = now; const p = document.getElementById("title").getBoundingClientRect(); boxes = letters.map(l => p.left + l.offsetLeft - document.getElementById("title").offsetLeft + l.offsetWidth / 2); boxes.y = p.top + p.height / 2; }
       letters.forEach((l, i) => { const d = Math.hypot(mX - boxes[i], (mY - boxes.y) * 0.9); near[i].to = Math.max(0, 1 - d / 150) ** 1.4; if (moving(near[i])) l.style.setProperty("--near", Math.max(0, near[i].step(f)).toFixed(3)); });
       if (hot.v > 0.004) { hot.v *= Math.pow(0.93, f); root.style.setProperty("--hot", hot.v > 0.004 ? hot.v.toFixed(3) : 0); }
-      for (const c of cards) if ([c.rx, c.ry, c.up, c.press].some(moving)) { const s = c.el.style; s.setProperty("--rx", c.rx.step(f).toFixed(2)); s.setProperty("--ry", c.ry.step(f).toFixed(2)); s.setProperty("--up", Math.max(0, c.up.step(f)).toFixed(3)); s.setProperty("--press", c.press.step(f).toFixed(4)); }
     })(lt);
     // an explosion lights the page and knocks everything back, away from where it went off (x, y: 0 to 1 across the screen)
     const cap = (v, m) => Math.max(-m, Math.min(m, v));      // the big one sets off dozens at once
     const onBlast = (x, y, k) => {
       if (reduced || !fxOn || k < 0.12) return;
       hot.v = Math.min(1, Math.max(hot.v, k * 0.9)); root.style.setProperty("--hot", hot.v.toFixed(3));
-      for (const c of cards) { const r = c.el.getBoundingClientRect(), dx = (r.left + r.width / 2) / innerWidth - x, dy = (r.top + r.height / 2) / innerHeight - y; c.ry.v += Math.sign(dx) * 3.2 * k; c.rx.v -= (Math.sign(dy) || 1) * 3.2 * k; c.press.v -= 0.022 * k; c.ry.v = cap(c.ry.v, 4); c.rx.v = cap(c.rx.v, 4); c.press.v = cap(c.press.v, 0.03); }
       near.forEach((n, i) => { n.v = cap(n.v + (0.10 + Math.random() * 0.16) * k, 0.26); });
     };
-    const moreBtn = document.getElementById("moreBtn"), more = document.getElementById("more");
-    moreBtn.addEventListener("click", () => { const open = !more.classList.contains("open"); more.classList.toggle("open", open); more.inert = !open; moreBtn.setAttribute("aria-expanded", open); if (open) setTimeout(() => more.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" }), 320); });
-
     /* ---------- the landscape: flat.js draws it. This passes it clicks, music and the time of day ---------- */
     // start the sky at roughly the visitor's own time of day: after dark it opens at night, around
     // sunrise it opens on the way back to dusk, otherwise at dusk (night still falls about 15s in)
@@ -939,14 +810,17 @@
       } else { mfx.level *= 0.95; mfx.pulse *= 0.9; }
       return mfx;
     };
+    Journey.ach = ach;
     const flat = Flat.create(document.getElementById("flat"), { ach, blast: onBlast, music: musicNow, startAt });
     window.__startScene = () => flat.start();
+    Descent.bind(flat); Journey.start();
+    document.querySelector("main").addEventListener("focusin", () => { if (Journey.raw > 0.5) Journey.go(0); });
 
     onFxOff = () => flat.calm();
     addEventListener("pointermove", e => { if (e.pointerType === "mouse" && !reduced) flat.mouse(e.clientX / innerWidth * 2 - 1); });
     addEventListener("pointerdown", e => {
       if (!entered || reduced || !fxOn) return;
-      if (e.target.closest && e.target.closest("a, button, input, .music, #enter, .name, .pill, .card, .arsenal, .achpanel")) return;
+      if (e.target.closest && e.target.closest("a, button, input, .music, #enter, .name, .pill, .arsenal, .achpanel, .um") || Journey.s > 0.05) return;
       flat.click(e.clientX, e.clientY, armed ? tool : "poke");
       if (!armed && ++sceneClicks >= 15) setArmed(true);     // keep playing with the scene and the arsenal shows up
     });

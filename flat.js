@@ -11,6 +11,8 @@
   const nsky = document.createElement("canvas");
   const nctx = nsky.getContext("2d");
   let W, H, horizon, stars, clouds;
+  let lift = 0, raf = 0;                      // lift: how far the camera has sunk towards the ground (worlds/journey.js scrolls it)
+  const LIFT = [0.16, 0.24, 0.38, 0.58, 0.95], SKYLIFT = 0.1, NEARLIFT = 1.25;   // nearer things rise faster
 
   // deterministic noise so the landscape is endless and never repeats exactly
   const hash = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -100,8 +102,8 @@
   // page pixel; it's lowered by itself (through ease) if the device struggles.
   let Q = 1, ease = 1;
   function buildSky() {
-    const resized = W !== innerWidth || H !== innerHeight;
-    W = innerWidth; H = innerHeight;
+    const resized = W !== (cv.clientWidth || innerWidth) || H !== (cv.clientHeight || innerHeight);
+    W = cv.clientWidth || innerWidth; H = cv.clientHeight || innerHeight;
     Q = Math.min(devicePixelRatio || 1, 2, Math.sqrt(2600000 / (W * H))) * ease;
     horizon = H * 0.6;
     for (const c of [cv, sky, nsky]) { c.width = Math.round(W * Q); c.height = Math.round(H * Q); }
@@ -1429,7 +1431,9 @@
     frameDt = dt; flare *= 0.93;
     shake *= 0.9;
     const shk = shake > 0.02 ? shake * 9 : 0;
-    ctx.setTransform(Q, 0, 0, Q, (Math.random() - 0.5) * shk * Q, (Math.random() - 0.5) * shk * Q);
+    const shx = (Math.random() - 0.5) * shk * Q, shy = (Math.random() - 0.5) * shk * Q;
+    const plane = k => ctx.setTransform(Q, 0, 0, Q, shx, shy - lift * k * H * Q);
+    plane(SKYLIFT);
     while (eruptions.length && t - eruptions[0].t0 > 7) eruptions.shift();
     if (running) updateVisitors(t, dt / 1000, nightAt(sceneT));
     for (const [k, st] of treeHit) if (st.wx - offOf(st.li) < -400) treeHit.delete(k);
@@ -1521,6 +1525,7 @@
     for (let li = 0; li < layers.length; li++) {
       const L = layers[li];
       const off = offOf(li);
+      plane(LIFT[li]);
       if (li === 4 && V.lanterns.length) drawLanterns(t);   // they rise from behind the near field
       L.color = mix(L.day, L.night, n);
       ctx.fillStyle = L.color;
@@ -1719,6 +1724,7 @@
     drawParts(dt);
 
     // foreground grass rushing past
+    plane(NEARLIFT);
     ctx.fillStyle = "#07040b";
     ctx.beginPath();
     const off = cam * 13 + parX * 60, cell = 8;
@@ -1736,16 +1742,21 @@
       }
     }
     ctx.fill();
+    if (lift > 0) ctx.fillRect(-20, H - 1, W + 40, H * 1.4);        // and the earth it grows in
 
-    if (running && !reduced) requestAnimationFrame(frame);
+    if (running && !reduced) raf = requestAnimationFrame(frame);
   }
 
-  addEventListener("resize", () => { buildSky(); if (!running && !hidden) frame(performance.now()); });
+  addEventListener("resize", () => {
+    if (cv.clientWidth === W && cv.clientHeight === H) return;     // a phone hiding its address bar is not a new size
+    buildSky(); if (!running && !hidden) frame(performance.now()); });
   buildSky();
   frame(performance.now());          // one still frame behind the entry screen
   return {
-    start() { if (running || reduced) return; hidden = false; running = true; last = performance.now(); requestAnimationFrame(frame); },
-    stop() { running = false; hidden = true; },
+    start() { if (running || reduced) return; hidden = false; running = true; last = performance.now(); raf = requestAnimationFrame(frame); },
+    stop() { running = false; hidden = true; cancelAnimationFrame(raf); },
+    get lift() { return lift; }, set lift(v) { lift = v; },
+    get running() { return running; },
     click(x, y, tool) { if (tool && tool !== "poke") useTool(tool, x, y); else poke(x, y); },
     mouse(x) { parTX = x; },
     calm,
