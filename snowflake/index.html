@@ -4,7 +4,7 @@
 <title>Snowflake · Hugo LV</title><meta name="description" content="Grow a snow crystal in 3D, inspect its layers and compare how vapour shapes the branches.">
 <link rel="canonical" href="https://hugolv.tech/snowflake/">
 <meta property="og:image" content="https://hugolv.tech/snowflake/alpine.jpg">
-<link rel="stylesheet" href="snowflake.css"></head>
+<link rel="stylesheet" href="snowflake.css?v=14"></head>
 <body>
 <div id="loading" role="status">
 <img src="alpine.jpg" alt="" width="420" height="300">
@@ -12,8 +12,23 @@
 <p id="progress">Loading 24 crystals…</p>
 <noscript>Turn on JavaScript to grow and inspect the crystals.</noscript>
 <a id="retry" href="./" hidden>Try again</a></div>
+<section id="showcase" aria-label="Snowflake showcase" hidden>
+ <div id="frostField" aria-hidden="true"></div>
+ <a id="enterStudio" href="#explore" aria-label="Enter the snowflake simulator" title="Enter the simulator">
+  <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M5 16h22m-9-9 9 9-9 9"/></svg>
+ </a>
+ <div id="ageBar" role="group" aria-label="Crystal growth">
+  <button id="agePlay" type="button" aria-label="Play growth">
+   <svg id="ageTriangle" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M7 4.7Q7 3.5 8.2 4.2L20 11.3q1.1.7 0 1.4L8.2 19.8Q7 20.5 7 19.3Z"/></svg>
+   <svg id="agePause" viewBox="0 0 24 24" aria-hidden="true" hidden><path stroke-width="3" d="M8 5.5v13M16 5.5v13"/></svg>
+  </button>
+  <label for="ageDial">Age</label>
+  <div id="dialLine"><div aria-hidden="true"><i></i></div><input id="ageDial" type="range" min="0" max="1000" value="1000" step="1" aria-label="Crystal age as a percentage of each run"></div>
+  <output id="ageNumber" for="ageDial" aria-live="off">100%</output>
+ </div>
+</section>
 <header>
-<a class="brand" href="#explore"><svg width="34" height="36" viewBox="-20 -20 40 40" aria-hidden="true"><g id="spoke"><path d="M0 0V-18M-5 -13L0 -9L5 -13M-5 -3L0 -6L5 -3"/></g><use href="#spoke" transform="rotate(60)"/><use href="#spoke" transform="rotate(120)"/><use href="#spoke" transform="rotate(180)"/><use href="#spoke" transform="rotate(240)"/><use href="#spoke" transform="rotate(300)"/></svg>Snowflake <small>Hugo LV</small></a>
+<a class="brand" href="#showcase" aria-label="Return to the snowflake showcase" title="Return to the showcase"><svg width="34" height="36" viewBox="-20 -20 40 40" aria-hidden="true"><g id="spoke"><path d="M0 0V-18M-5 -13L0 -9L5 -13M-5 -3L0 -6L5 -3"/></g><use href="#spoke" transform="rotate(60)"/><use href="#spoke" transform="rotate(120)"/><use href="#spoke" transform="rotate(180)"/><use href="#spoke" transform="rotate(240)"/><use href="#spoke" transform="rotate(300)"/></svg>Snowflake <small>Hugo LV</small></a>
 <nav aria-label="Main navigation"><a href="#explore">Explore</a><a href="#laboratory">Laboratory</a><a href="#gallery">Gallery</a><a href="/" aria-label="Back to Hugo LV’s homepage">@hugolv</a></nav>
 <div class="actions"><a id="shortcut" href="#gallery">Compare</a><button id="inspect">Inspect</button><button id="full" title="Toggle fullscreen" aria-label="Toggle fullscreen"><svg viewBox="0 0 24 24"><path d="M8 4H4V8M16 4H20V8M8 20H4V16M16 20H20V16"/></svg></button></div>
 </header>
@@ -103,5 +118,5 @@
 </section>
 <div id="plates" hidden></div>
 </section>
-<script src="snowflake.js"></script>
+<script src="snowflake.js?v=14"></script>
 </body></html>

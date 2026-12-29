@@ -168,3 +168,47 @@ article button{background:#173b58;color:white;margin-right:5px}
 #loading h2{font-size:clamp(32px,6vw,54px)}
 #loading p{color:#b0cee4;max-width:32em;padding:0 20px;font-size:16px}
 #retry{padding:8px 20px;border:1px solid #5d849e;border-radius:20px}
+
+/* Full-screen crystal showcase */
+#showcase,#frostField{position:fixed;inset:0;overflow:hidden;isolation:isolate;background:#051022}
+#showcase{z-index:4;color:#f3fbff}
+#frostField{pointer-events:none;z-index:-1}
+#frostField canvas{display:block;position:absolute}
+#frostField:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#02091465,transparent 18%),radial-gradient(ellipse at center,transparent 56%,#01081836)}
+#enterStudio,#ageBar{
+ background:linear-gradient(125deg,#17385396,#06162cb8);
+ box-shadow:0 10px 35px #0008184d,inset 0 1px 0 #defaff13;
+ -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+ border:1px solid #b8e4ff4d;border-radius:100px
+}
+#enterStudio{position:absolute;top:max(clamp(20px,3.6vh,48px),env(safe-area-inset-top));right:max(clamp(20px,3vw,54px),env(safe-area-inset-right));width:58px;height:58px;display:grid;place-items:center;transition:background-color .25s,border-color .25s,box-shadow .25s}
+#enterStudio svg{stroke-width:1.7;transition:transform .25s}
+#enterStudio:hover,#enterStudio:focus-visible{border-color:#beecffcc;background-color:#4492c666;box-shadow:0 0 25px #60bbff4f}
+#enterStudio:hover svg{transform:translateX(3px)}
+#ageBar{position:absolute;bottom:calc(env(safe-area-inset-bottom) + clamp(22px,5.5vh,80px));left:50%;transform:translateX(-50%);width:min(476px,100% - 40px);height:60px;display:flex;gap:18px;align-items:center;padding:0 23px 0 9px;user-select:none}
+#ageBar label{font-size:.75rem;letter-spacing:.17em;font-weight:550;text-transform:uppercase;color:#c5deef}
+#agePlay{min-height:0;border:none;background:#c5edff13;border-radius:50%;padding:0;width:40px;height:40px;flex:none;color:#ecfaff}
+#agePlay:hover{background:#c5edff30}
+#agePlay svg{width:20px;height:20px}
+#dialLine{position:relative;height:48px;flex:1;min-width:0}
+#dialLine>div{position:absolute;left:7px;right:7px;top:calc(50% - 1px);height:2px;background:#add4ed42;border-radius:2px}
+#dialLine i{display:block;position:relative;width:var(--age,100%);height:100%;border-radius:2px;background:linear-gradient(90deg,#68bbec,#e5faff);box-shadow:0 0 10px #66bbff8a}
+#dialLine i:after{position:absolute;content:"";right:-7px;top:-6px;width:14px;height:14px;background:#f4feff;border-radius:50%;box-shadow:0 0 0 5px #bfeeff20,0 0 18px #7aceffcc}
+#ageDial{opacity:0;inset:0;width:100%;height:100%;margin:0;position:absolute;touch-action:pan-y;appearance:none;cursor:ew-resize}
+#ageDial::-webkit-slider-thumb{appearance:none;width:14px;height:32px}
+#ageDial::-moz-range-thumb{width:14px;height:32px;border:0}
+#dialLine:focus-within:has(:focus-visible){outline:2px solid #b0e1ff;outline-offset:2px;border-radius:10px}
+#ageNumber{font:500 .9275rem/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;text-align:right;min-width:4.65ch}
+#frostField .spark{position:absolute;transform:translate(-50%,-50%);width:35px;aspect-ratio:1;background:radial-gradient(closest-side,#defbff,#7adcffa6 18%,#278bff28 63%,transparent);mix-blend-mode:screen;animation:gleam 7.5s ease-in-out infinite;opacity:.18}
+.spark:before,.spark:after{content:"";position:absolute;background:linear-gradient(90deg,transparent,white,transparent);top:calc(50% - .75px);width:100%;height:1.5px}
+.spark:after{transform:rotate(90deg) scaleX(.77)}
+@keyframes gleam{0%,42%,62%,100%{opacity:.05}50%{opacity:.93}56%{opacity:.18}}
+#frostField .dust{animation:drift 26s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate3d(0,-12px,0)}to{transform:translate3d(16px,19px,0)}}
+@media(max-width:600px),(max-height:500px){
+ #enterStudio{width:48px;height:48px}#enterStudio svg{width:24px;height:24px}
+ #ageBar{height:54px;gap:12px;padding:0 17px 0 7px;bottom:calc(env(safe-area-inset-bottom) + 20px)}
+ #agePlay{width:38px;height:38px}#ageBar label{font-size:.7rem}
+}
+@media(max-height:500px){#ageBar{bottom:12px;width:min(358px,100% - 34px);height:48px}#enterStudio{top:14px;right:16px}}
+@media(prefers-reduced-motion:reduce){#frostField .spark,#frostField .dust{animation:none}#enterStudio,#enterStudio svg{transition:none}}
