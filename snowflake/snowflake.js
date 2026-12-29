@@ -1,5 +1,5 @@
 'use strict';
-// Snowflake v13. Each group contains four gzip-compressed JSON recordings.
+// Snowflake v16. Each gzip group contains four original recordings or one larger crystal.
 // The eight little-endian byte planes store q, r, z and freeze step in original order.
 async function loadGroup(id){
  const response=await fetch('series-'+id+'.bin');
@@ -8,7 +8,7 @@ async function loadGroup(id){
  const data=bytes[0]===31&&bytes[1]===139
   ?await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json()
   :JSON.parse(new TextDecoder().decode(bytes));
- if(data.length!==4)throw Error('Expected four recordings');
+ if(!Array.isArray(data)||data.length!==(id<6?4:1))throw Error('Incomplete recording group '+id);
  return data;
 }
 async function boot(){
@@ -16,9 +16,9 @@ async function boot(){
  try{
   if(!globalThis.DecompressionStream)throw Error('browser');
   let count=0;
-  const groups=await Promise.all([0,1,2,3,4,5].map(async i=>{
+  const groups=await Promise.all([0,1,2,3,4,5,6,7,8,9].map(async i=>{
     const group=await loadGroup(i);
-    count+=group.length;note.textContent=count+' of 24 crystals loaded';
+    count+=group.length;note.textContent=count+' of 28 crystals loaded';
     return group;
   }));
   launch(groups.flat());
@@ -372,7 +372,7 @@ function iceRenderer(){
      planes.push([cos(a),u*sin(a),v*sin(a)]);
    }
    const light=planes.map(([x,y,z])=>.6*z-.43*x-.52*y);
-   const quality=scale<2?2:scale<10?4:2;
+   const quality=scale<1.5?4:scale<10?6:3;
    const cache=[];
    function stamp(fx,fy){
      const offset=fx+quality*fy;
@@ -531,14 +531,14 @@ function winterSpace(records,presets){
   n=imul(n^(n>>>16),0x7feb352d);n=imul(n^(n>>>15),0x846ca68b);
   return (n^(n>>>16))>>>0;
  }
- const choices=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,20,21,22,23];
+ const choices=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,20,21,22,23,24,25,26,27];
  const cache=new Map();
  // Arrange the first few specimens. Beyond them the same stable grid
  // generates neighbours deterministically in any direction.
  const opening={
-  '0,0,0':[0,0,.045,0,.708,.35,.1,-.07],
-  '-1,0,0':[13,-.56,.19,-.065,.385,-.12,.34,-.37],
-  '1,0,0':[9,.58,.105,.09,.357,.21,-.55,.17],
+  '0,0,0':[24,0,.045,0,.708,.35,.1,-.07],
+  '-1,0,0':[25,-.56,.19,-.065,.385,-.12,.34,-.37],
+  '1,0,0':[26,.58,.105,.09,.357,.21,-.55,.17],
   '0,1,0':[2,-.155,.564,-.06,.341,.47,-.45,.08],
   '0,-1,0':[12,.136,-.567,0,.336,.2,-.1,.3],
   '1,1,0':[10,.397,.51,.04,.29,.39,.71,-.03],
@@ -600,7 +600,7 @@ function winterSpace(records,presets){
    const rotation=[];
    for(const v of [U,V,N])for(const a of axes)rotation.push(dot(v,a));
    const m=model(id),spacing=size/(2*m.radius),resolution=spacing*focal/depth;
-   const stream=((depth>2||resolution<1.28)&&abs(rotation[8])>.41)?m.thin:m.cells;
+   const stream=(!c.special&&size*focal/depth<320&&resolution<1.25&&abs(rotation[8])>.46)?m.thin:m.cells;
    const count=limit(stream,Math.round(age*m.total));
    list.push({key:[x,y,z],id,rotation,stream,count,opacity,spacing,phase:p,depth,center:[cx,cy,-depth],
     x:px+cx*focal/depth,y:py-cy*focal/depth,radius:size*.5*focal/depth});
@@ -648,10 +648,10 @@ void main(){
  gl_PointSize=ceil(scale*1.93+1.);
  point=vec4(screen*.5+p.xy*focal/d,scale,d);
  ray=transpose(basis)*(-p/d);
- float etch=cos(.158*site.w+.44*site.z);
+ float etch=cos(.072*site.w+.33*site.z);
  float glint=.5+.5*cos(.074*site.x-.033*site.y+phase+clock*.18);
- float band=cos(.087*site.w+.077*site.x);
- light=.275+.116*etch+.082*band+.114*glint+.25*pow(glint,8.)*(.5+.5*etch)+.014*abs(site.z);
+ float band=cos(.034*site.w+.047*site.x);
+ light=.295+.074*etch+.065*band+.112*glint+.205*pow(glint,8.)*(.5+.5*etch)+.016*abs(site.z);
 }`,`#version 300 es
 precision highp float;
 uniform mat3 basis;
@@ -698,9 +698,13 @@ void main(){
  vec4 nbr=vec4(texelFetchOffset(relief,p,0,ivec2(-1,0)).r,texelFetchOffset(relief,p,0,ivec2(1,0)).r,
    texelFetchOffset(relief,p,0,ivec2(0,1)).r,texelFetchOffset(relief,p,0,ivec2(0,-1)).r);
  vec4 e=clamp((nbr-z)*focal*.54/z,-1.,1.);
+ // A wider depth sample reveals the shoulders of a branch at close range.
+ vec4 outer=vec4(texelFetchOffset(relief,p,0,ivec2(-3,0)).r,texelFetchOffset(relief,p,0,ivec2(3,0)).r,
+   texelFetchOffset(relief,p,0,ivec2(0,3)).r,texelFetchOffset(relief,p,0,ivec2(0,-3)).r);
+ e=mix(e,clamp((outer-z)*focal*.25/z,-1.,1.),.33*c.b);
  float ridge=max(max(e.x,e.y),max(e.z,e.w)),occlusion=min(min(e.x,e.y),min(e.z,e.w));
  float sparkle=.14*(abs(e.x-e.y)+abs(e.z-e.w))+.19*(e.x-e.y+e.z-e.w);
- float v=c.r+.25*ridge+.225*occlusion+sparkle*.79;
+ float v=c.r+.235*ridge+.22*occlusion+sparkle*.63;
  vec3 ice=clamp(vec3(1.21,.94,.61)*v+vec3(-.23,.14,.52),0.,1.);
  ice*=mix(vec3(.48,.79,1.),vec3(1.),c.g);
  float alpha=c.g*(.65+.35*c.b)*clamp(.68+.55*v,.41,1.);
@@ -775,7 +779,7 @@ function glacierCPU(canvas){
     const Y=H*.5-s*(c[1]+x*b[1]+y*b[4]+z*b[7]);
     const r=Math.max(.69,s*k*.664);
     if(X<-r||X>W+r||Y<-r||Y>H+r)continue;
-    const value=123+39*Math.cos(.19*m[j+3]) +37*Math.cos(m[j]*.076+clock*.16+a.phase)+Math.min(48,11*Math.abs(m[j+2]));
+    const value=122+28*Math.cos(.072*m[j+3]+.33*m[j+2]) +37*Math.cos(m[j]*.076+clock*.16+a.phase)+Math.min(48,11*Math.abs(m[j+2]));
     const left=Math.max(0,Math.ceil(X-r-.5)),right=Math.min(W-1,Math.floor(X+r-.5));
     for(let cy=Math.max(0,Math.ceil(Y-r-.5));cy<=Math.min(H-1,Y+r-.5);cy++){
      const dy=cy+.5-Y;
@@ -834,8 +838,8 @@ function createShowcase(records,presets){
  function resize(){
   if(section.hidden||!engine)return;
   w=Math.max(1,section.clientWidth);h=Math.max(1,section.clientHeight);
-  const cap=engine.fast?2020000:730000;
-  ratio=Math.min(engine.fast?Math.max(1.45,devicePixelRatio||1):1.1,2.25,Math.sqrt(cap/(w*h)));
+  const cap=engine.fast?3800000:950000;
+  ratio=Math.min(engine.fast?Math.max(1.75,devicePixelRatio||1):1.2,2.65,Math.sqrt(cap/(w*h)));
   sky.width=overlay.width=w;sky.height=overlay.height=h;
   midnight(sky.getContext('2d'),w,h);
   try{engine.resize(Math.max(1,Math.round(w*ratio)),Math.max(1,Math.round(h*ratio)))}
@@ -1092,7 +1096,7 @@ const modelName=c=>isPrism(c)?'Prism 01':c.H===2&&!c.variation?'Slab 01':'Slab 0
 const baseSettings=[
  ['beta','Initial vapour',.25,.76,.001],['feed','Surface supply',0,.0025,.000001],
  ['basal','Vertical capture',0,.05,.0001],['flux','Vertical diffusion',0,.004,.00001],
- ['drift','Initial gradient',-.2,.2,.001],['R','Domain radius',48,168,1]
+ ['drift','Initial gradient',-.2,.2,.001],['R','Domain radius',48,248,1]
 ];
 const shapeSettings=[['H','Layers each side',2,8,1],['variation','Threshold variation',0,.08,.001],['seed','Variation seed',1,9999,1]];
 const settings=[...baseSettings,...shapeSettings];
@@ -1190,6 +1194,7 @@ $('testRun').onclick=()=>{
 function issue(steps){
  if(!worker||pending||end||!steps)return;
  if(isPrism(config))steps=Math.min(steps,30-available%30);
+ else if(config.R>168)steps=Math.min(steps,6);
  pending=true;
  worker.postMessage({config:available===0?config:null,steps});
 }
@@ -1446,7 +1451,7 @@ function gallery(){
  const observer=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(entries=>{
    for(const entry of entries)if(entry.isIntersecting){observer.unobserve(entry.target);paintTile(entry.target)}
  },{root:$('gallery'),rootMargin:'220px'});
- const order=records.map((_,i)=>(i+13)%records.length);
+ const order=[24,25,26,27,...Array.from({length:24},(_,i)=>(i+13)%24)];
  order.forEach(i=>{
    const a=records[i];
    const el=document.createElement('article');
@@ -1619,8 +1624,8 @@ function draw(high=false){
  if(!w||!h)return;
  const m=measure();
  const analysis={stats:page==='laboratory'||$('material').value==='depth'?statsForStep():null,cut:activeCut(),selected};
- const pixels=high?3500000:dragging?200000:playing?380000:1800000;
- const ratio=Math.min(high?3:Math.max(1.4,devicePixelRatio),Math.sqrt(pixels/(w*h)));
+ const pixels=high?7800000:dragging?580000:playing?860000:3700000;
+ const ratio=Math.min(high?4:Math.max(2,devicePixelRatio),Math.sqrt(pixels/(w*h)));
  const W=Math.round(w*ratio),H=Math.round(h*ratio);
  if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
  const view=projection(w,h,ratio,m.radius);view.H=config.H;
@@ -1775,7 +1780,7 @@ window.addEventListener('hashchange',route);
 window.addEventListener('resize',()=>{dirty=true;showcase.resize()});
 document.addEventListener('visibilitychange',()=>{last=performance.now();dirty=true});
 document.addEventListener('focusin',e=>{if(e.target!==canvas&&document.body.classList.contains('cinema'))cinema(false)});
-load(13);route();requestAnimationFrame(frame);
+load(24);route();requestAnimationFrame(frame);
 
 }
 boot();
