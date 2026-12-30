@@ -1,0 +1,86 @@
+@font-face { font-family: "Josefin Sans"; src: url(../fonts/josefin-sans-700.woff2) format("woff2"); font-weight: 700; font-display: swap }
+@font-face { font-family: "Caveat Brush"; src: url(../fonts/caveat-brush.woff2) format("woff2"); font-display: swap }
+@font-face { font-family: "Special Elite"; src: url(../fonts/special-elite.woff2) format("woff2"); font-display: swap }
+@font-face { font-family: Anton; src: url(../fonts/anton.woff2) format("woff2"); font-display: swap }
+:root { --night: #06142b; --cream: #efe2c4; --ink: #33291f; --red: #a8341f; color-scheme: light }
+* { box-sizing: border-box }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night); overscroll-behavior: none; -webkit-tap-highlight-color: transparent }
+html.arctic, html.arctic body, html.stories, html.stories body, html.sources, html.sources body { background: #1c0f08 }
+html.map, html.map body { background: #6b5433 }
+body { position: fixed; inset: 0; touch-action: none; -webkit-user-select: none; user-select: none; font: 400 17px/1.5 "Special Elite", "Courier New", monospace; color: var(--ink) }
+.quiet { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0 }
+#stage, #poster, #dark { position: absolute; inset: 0; width: 100%; height: 100% }
+#stage { display: block; opacity: 0; transition: opacity .9s }
+#poster { background: center / cover no-repeat url(../assets/posters/home-wide.webp) }
+#dark { background: #020611; opacity: 0; transition: opacity .45s; pointer-events: none }
+.arctic #poster { background-image: url(../assets/posters/arctic-wide.webp) }
+.stories #poster { background-image: url(../assets/posters/stories-wide.webp) }
+.sources #poster { background-image: url(../assets/posters/sources-wide.webp) }
+.map #poster { background-image: url(../assets/posters/map-wide.webp) }
+.about #poster { background-image: url(../assets/posters/about-wide.webp) }
+@media (max-aspect-ratio: 1/1) {
+  #poster { background-image: url(../assets/posters/home-tall.webp) }
+  .arctic #poster { background-image: url(../assets/posters/arctic-tall.webp) }
+  .stories #poster { background-image: url(../assets/posters/stories-tall.webp) }
+  .sources #poster { background-image: url(../assets/posters/sources-tall.webp) }
+  .map #poster { background-image: url(../assets/posters/map-tall.webp) }
+  .about #poster { background-image: url(../assets/posters/about-tall.webp) }
+}
+.live #stage { opacity: 1 }
+.night #dark { opacity: 1; transition-duration: .3s }
+
+/* the real links, laid over the boards in the picture */
+nav { display: none }
+.live.home #home, .live.arctic #arctic, .live.stories #stories, .live.sources #sources, .live.map #map, .live.about #about { display: block }
+nav [hidden] { display: none !important }
+nav a, nav button { position: absolute; left: 0; top: 0; display: block; font-size: 0; color: transparent; background: none; border: 0; padding: 0; outline: 0; text-decoration: none; will-change: transform }
+nav a:focus-visible, nav button:focus-visible { outline: 3px dashed #ffd27a; outline-offset: 5px; border-radius: 4px }
+#rub { pointer-events: none }
+
+/* the pointing finger. Its tip is the exact spot you are pointing at */
+#hand { position: absolute; left: 0; top: 0; z-index: 9; pointer-events: none; opacity: 0; transition: opacity .12s; will-change: transform; transform-origin: 29% 13% }
+#hand.on { opacity: 1 }
+@media (hover: hover) and (pointer: fine) { .live, .live * { cursor: none !important } }
+
+#hint, #wait { position: absolute; margin: 0; pointer-events: none; font: 400 clamp(27px, 1.9vw, 42px)/1.05 "Caveat Brush", cursive; color: #ffe9c2; text-shadow: 0 2px 0 #030c1c, 0 0 14px #030c1c, 0 0 4px #030c1c; opacity: 0; transition: opacity .4s; white-space: pre-line }
+#hint { left: 0; top: 0; z-index: 3 }
+#hint.on, #wait.on { opacity: 1 }
+#wait { left: 0; right: 0; bottom: max(7vh, 34px); text-align: center }
+
+/* a sheet of paper, laid over the scene */
+#desk { position: absolute; inset: 0; z-index: 6; background: rgba(3, 7, 16, .62); display: grid; grid-template-rows: minmax(0, 1fr) auto; animation: dim .25s }
+#scroll { overflow: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 26px 14px 30px; display: grid; place-items: center }
+#shelf { position: relative; padding: 11px 0 max(11px, env(safe-area-inset-bottom)); text-align: center; background: repeating-linear-gradient(91deg, rgba(20, 9, 3, .28) 0 2px, transparent 2px 37px, rgba(255, 190, 120, .05) 37px 39px, transparent 39px 71px), linear-gradient(#7a5131, #4a2c17); border-top: 3px solid #93663f; box-shadow: 0 -8px 18px rgba(0, 0, 0, .5) }
+#desk[hidden] { display: none }
+#paper { position: relative; width: min(680px, 100%); outline: 0; padding: 50px clamp(24px, 6vw, 60px) 40px; filter: drop-shadow(0 18px 22px rgba(0, 0, 0, .55)); transform: rotate(-.7deg); animation: lay .38s cubic-bezier(.2, .9, .3, 1.15); -webkit-user-select: text; user-select: text }
+#paper::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #e9dbb9 url(../assets/paper.webp); background-size: 420px;
+  clip-path: polygon(0 .6%, 6% 0, 17% .5%, 31% .1%, 46% .6%, 60% 0, 74% .5%, 88% .1%, 100% .7%, 99.4% 14%, 100% 29%, 99.5% 46%, 100% 63%, 99.3% 80%, 99.9% 99.5%, 84% 100%, 69% 99.4%, 52% 100%, 36% 99.5%, 21% 100%, 7% 99.4%, .4% 100%, 0 82%, .6% 66%, .1% 48%, .7% 30%, .1% 15%) }
+#paper.small { width: min(400px, 92%); text-align: center; transform: rotate(-2.4deg) }
+.pin { position: absolute; left: 50%; top: 10px; width: 24px; height: 24px; margin-left: -12px; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #f0836a, #b8351f 55%, #741a0d); box-shadow: 3px 7px 5px rgba(40, 20, 5, .45) }
+#paper h2 { margin: 0 0 .5em; font: 400 clamp(34px, 8vw, 46px)/1 "Caveat Brush", cursive; color: var(--red) }
+#paper h3 { margin: 1.7em 0 .4em; font: 400 27px/1.1 "Caveat Brush", cursive; color: var(--red) }
+#paper p { margin: 0 0 1em; text-wrap: pretty }
+#paper .lead { font-size: 1.22em; line-height: 1.4 }
+#paper ul, #paper ol { list-style: none; margin: 0; padding: 0 }
+#paper li { padding: .62em 0; border-bottom: 2px dotted rgba(90, 60, 30, .35) }
+#paper li:last-child { border: 0 }
+#paper a { color: #8c2413; text-decoration-thickness: 2px; text-underline-offset: 3px; overflow-wrap: anywhere }
+#paper a:focus-visible { outline: 3px dashed var(--red); outline-offset: 4px }
+.board:focus-visible { outline: 3px dashed #ffd27a; outline-offset: 3px }
+.ch li { display: grid; grid-template-columns: 4.2em 1fr; align-items: baseline }
+.ch b { font: 400 22px/1 "Caveat Brush", cursive; color: #6f5a3d }
+.stamp { display: inline-block; font: 400 17px/1 Anton, sans-serif; letter-spacing: .06em; color: var(--red); border: 3px solid; padding: 5px 8px 4px; transform: rotate(-3deg); margin: 6px 0 2px; opacity: .85 }
+.note { font-size: .92em; color: #5a4a35 }
+/* closing board: one of the film's own nameboards, on a shelf the paper slides behind */
+.board { width: 168px; height: 48px; border: 0; padding: 4px 0 0; background: center / 100% 100% no-repeat url(../assets/sign-red.webp); color: #fff3dc; font: 700 20px/1 "Josefin Sans", sans-serif; letter-spacing: .08em; text-shadow: 0 1px 2px #5a1408; transition: transform .15s }
+.board:hover, .board:focus-visible { transform: rotate(-1.5deg) scale(1.07) }
+@keyframes dim { from { opacity: 0 } }
+@keyframes lay { from { transform: translateY(60px) rotate(4deg); opacity: 0 } }
+
+/* no 3D on this device: the still picture, with ordinary boards to press */
+.flat #stage, .flat #hand, .flat #hint { display: none }
+.flat.home #home, .flat.arctic #arctic { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 16px 12px; background: linear-gradient(#7a5131, #4a2c17); border-top: 3px solid #93663f }
+.flat nav a { position: static; transform: none !important; width: auto !important; height: auto !important; padding: 17px 26px 12px; font: 700 18px/1 "Josefin Sans", sans-serif; color: #2b2620; background: center / 100% 100% no-repeat url(../assets/sign-cream.webp) }
+.flat #rub { display: none }
+.nojs { position: absolute; left: 0; right: 0; bottom: 20px; margin: 0; padding: 0 20px; text-align: center; color: var(--cream) }
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important } }
