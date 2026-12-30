@@ -25,6 +25,8 @@
     if (arms) { g.lineWidth = 5; g.lineCap = "round"; g.beginPath(); g.moveTo(5.6, 39.5); g.lineTo(-0.3, 15.9); g.moveTo(24.4, 39.5); g.lineTo(30.3, 15.9); g.stroke(); for (const x of [-0.3, 30.3]) { g.beginPath(); g.arc(x, 13.5, 3.8, 0, 6.283); g.fill(); } }
     g.beginPath(); g.arc(15, 9, 9, 0, 6.283); g.fill(); g.save(); g.translate(0, 0); g.beginPath(); g.moveTo(0, 43); g.lineTo(0, 39.1); g.arc(15, 39.1, 15, Math.PI, 0); g.lineTo(30, 43); g.closePath(); g.fill(); g.restore(); return c;
   }
+  // the same figures with the lights off, against the night of the next world
+  const dark = arms => sprites["dark" + arms] || (sprites["dark" + arms] = (() => { const c = document.createElement("canvas"); c.width = S * 1.4; c.height = S * 1.62; const g = c.getContext("2d"), k = S / 30; g.scale(k, k); g.translate(6, 5); for (const [w, col] of [[5.4, "#030a18"], [0, "#0b1b36"]]) { g.fillStyle = g.strokeStyle = col; g.lineJoin = "round"; g.lineWidth = w; g.beginPath(); g.arc(15, 9, 9, 0, 6.283); if (w) g.stroke(); g.fill(); g.beginPath(); g.moveTo(0, w ? 46 : 43); g.lineTo(0, 39.1); g.arc(15, 39.1, 15, Math.PI, 0); g.lineTo(30, w ? 46 : 43); g.closePath(); if (w) g.stroke(); g.fill(); } return c; })());
   const sprite = (name, arms, level) => { const k = name + (arms ? "+" : "") + level; return sprites[k] || (sprites[k] = paint(name, arms, level)); };
 
   function size() {
@@ -55,26 +57,33 @@
 
   function frame(dt, now) {
     const st = step(); if (!st.on || !folk.length) return;
-    const t = now / 1000, aim = J.aim(t, 0.8), q = reduced ? 1 : st.arrive, p = J.pointer, mx = (aim.u + 1) / 2 * W, my = (aim.v + 1) / 2 * H;
+    const t = now / 1000, aim = J.aim(t, 0.8), q = reduced ? 1 : st.arrive, p = J.pointer, own = st.leave > 0 && p.type === "mouse" && p.moves > 0, spot = st.leave > 0 && !own ? J.ember : null, mx = own ? p.x : spot ? spot.x : (aim.u + 1) / 2 * W, my = own ? p.y : spot ? spot.y : (aim.v + 1) / 2 * H;      // the last light is always under your cursor
     if (reduced) el.style.opacity = st.arrive; camX.to = reduced ? 0 : aim.u; camY.to = reduced ? 0 : aim.v; camX.step(dt); camY.step(dt);
-    light.style.opacity = ease.smooth(span(q, 0.15, 0.6)); light.style.setProperty("--mx", mx.toFixed(0) + "px"); light.style.setProperty("--my", my.toFixed(0) + "px");
-    const inn = (a, b) => ease.out(span(q, a, b)); top.style.opacity = span(q, 0.62, 0.8); top.style.transform = `translate3d(${(-camX.x * 14 * U).toFixed(1)}px,${(-camY.x * 8 * U + (1 - inn(0.62, 0.9)) * 70).toFixed(1)}px,0)`;
-    ask.style.opacity = act.style.opacity = span(q, 0.8, 1); ask.style.transform = act.style.transform = `translate3d(${(-camX.x * 8 * U).toFixed(1)}px,${(-camY.x * 5 * U + (1 - inn(0.78, 1)) * 40).toFixed(1)}px,0)`;
+    // leaving: the lights go out from the furthest seats inwards, until yours is the only one. It becomes the match (worlds/matches.js)
+    const L = reduced ? 0 : st.leave, going = L > 0; el.style.zIndex = st.leave > 0 ? 7 : ""; el.style.pointerEvents = st.leave > 0.12 ? "none" : "";
+    if (reduced && st.leave) el.style.opacity = 1 - span(st.leave, 0, 0.4);
+    light.style.opacity = ease.smooth(span(q, 0.15, 0.6)) * (1 - ease.smooth(span(L, 0.10, 0.46))); light.style.setProperty("--mx", mx.toFixed(0) + "px"); light.style.setProperty("--my", my.toFixed(0) + "px");
+    const inn = (a, b) => ease.out(span(q, a, b)); top.style.opacity = span(q, 0.62, 0.8) * (1 - span(L, 0.27, 0.40)); top.style.transform = `translate3d(${(-camX.x * 14 * U).toFixed(1)}px,${(-camY.x * 8 * U + (1 - inn(0.62, 0.9)) * 70).toFixed(1)}px,0)`;
+    ask.style.opacity = act.style.opacity = span(q, 0.8, 1) * (1 - span(L, 0.02, 0.14)); ask.style.transform = act.style.transform = `translate3d(${(-camX.x * 8 * U).toFixed(1)}px,${(-camY.x * 5 * U + (1 - inn(0.78, 1)) * 40).toFixed(1)}px,0)`;
 
     // the guess follows the pointer across the crowd; left alone, it wanders
-    if (mode === "guess" && now > held) guess.to = reduced && !aim.real ? 63 : aim.real || p.type !== "touch" ? clamp((mx / W - 0.05) / 0.9) * 100 : clamp(((p.x || W / 2) / W - 0.05) / 0.9) * 100;
-    if (!aim.real && mode === "guess" && now > held && !reduced) guess.to = 58 + Math.sin(t * 0.5) * 32;
+    if (mode === "guess" && now > held && !going) guess.to = reduced && !aim.real ? 63 : aim.real || p.type !== "touch" ? clamp((mx / W - 0.05) / 0.9) * 100 : clamp(((p.x || W / 2) / W - 0.05) / 0.9) * 100;
+    if (!aim.real && mode === "guess" && now > held && !reduced && !going) guess.to = 58 + Math.sin(t * 0.5) * 32;
     reduced ? guess.set(guess.to) : guess.step(dt);
     let count = TRUE; if (mode === "count") { count = reduced ? TRUE : Math.min(TRUE, (now - t0) / 1250 * TRUE); if (count >= TRUE && !called && now - t0 > (reduced ? 0 : 1500)) result(now); if (called && now - t0 > 6800) again(); }
-    const n = mode === "guess" ? Math.round(clamp(guess.x, 0, 100)) : Math.round(count); if (n !== shown) { shown = n; num.textContent = n; pct.classList.toggle("full", n > 99); area.setAttribute("aria-valuenow", n); }
+    const n = Math.max(going ? 1 : 0, Math.round((mode === "guess" ? clamp(guess.x, 0, 100) : count) * (1 - ease.smooth(span(L, 0.03, 0.30))))); if (n !== shown) { shown = n; num.textContent = n; pct.classList.toggle("full", n > 99); area.setAttribute("aria-valuenow", n); }
     if (ready(st) && !waved) { waved = true; waveAt = now + 300; } if (st.hold > 0.93 && mode === "guess" && now - waveAt > 5200) waveAt = now;
-    const wave = waveAt > 0 && !reduced ? (now - waveAt) / 1700 * 1.3 - 0.15 : -9;       // where a Mexican wave has got to, 0 to 1 across
+    const wave = waveAt > 0 && !reduced && !going ? (now - waveAt) / 1700 * 1.3 - 0.15 : -9;       // where a Mexican wave has got to, 0 to 1 across
 
     ctx.setTransform(Q, 0, 0, Q, 0, 0); ctx.clearRect(0, 0, W, H);
     const reach = Math.max(W, H) * 0.34, g = guess.x / 100, settle = q >= 1;
+    const far = Math.hypot(Math.max(mx, W - mx), Math.max(my, H - my)), sink = ease.inOut(span(L, 0.36, 0.80)), ember = span(L, 0.26, 0.40) * (1 - span(L, 0.70, 0.80)) * (0.93 + 0.07 * Math.sin(now / 61) * Math.sin(now / 97));
+    if (going) {                                       // the ground they sit on, so no sky shows between the seats
+      const b = folk[0], y0 = b.Y - b.w * 0.95 + sink * H * 0.62, a = ease.smooth(span(L, 0.12, 0.46)), gr = ctx.createLinearGradient(0, y0, 0, y0 + b.w * 1.1); gr.addColorStop(0, "rgba(3,10,24,0)"); gr.addColorStop(1, `rgba(3,10,24,${a.toFixed(3)})`); ctx.fillStyle = gr; ctx.fillRect(0, y0, W, H);
+    }
     for (const f of folk) {
       // rows slide past each other: the near ones furthest
-      const x = f.X - camX.x * (6 + f.f * f.f * 95) * U * (tall ? 0.5 : 1), y = f.Y - camY.x * (2 + f.f * 34) * U + (1 - st.hold) * f.f * 26 * U; if (x < -f.w * 1.5 || x > W + f.w * 0.5) continue;
+      const x = f.X - camX.x * (6 + f.f * f.f * 95) * U * (tall ? 0.5 : 1), y = f.Y - camY.x * (2 + f.f * 34) * U + (1 - st.hold) * f.f * 26 * U + sink * H * (0.62 + f.f * 0.14); if (y - f.w * 1.8 > H) continue; if (x < -f.w * 1.5 || x > W + f.w * 0.5) continue;
       const cx = x + f.w / 2, h = f.w * 43 / 30, headY = y - h + f.w * 0.3, dx = cx - mx, dy = headY - my, d = Math.hypot(dx, dy), k = clamp((q - f.land) / 0.30);
       if (k < 1) {                                     // still a flake: soft and white, swaying down to its seat
         if (q <= 0.02) continue; const e = k * k * (3 - 2 * k), fy = headY - (1 - e) * H * (0.75 + f.f * 0.5), sx = cx + Math.sin(e * 7 + f.ph) * (1 - e) * 46 * U, r = (1.6 + f.f * 5) * U + (f.w * 0.3 - (1.6 + f.f * 5) * U) * e; if (fy < -20) continue;
@@ -91,7 +100,18 @@
       const grown = span(q, f.land + 0.30, f.land + 0.42), lit = 0.30 + 0.24 * f.f + 0.72 * Math.exp(-((d / reach) ** 2)) + (f.name === "coral" || f.name === "gold" ? 0.28 : 0) + (tall ? 0.12 : 0), level = clamp(Math.round(lit * (SH - 1)), 1, SH - 1);
       const s = f.w / 30, lift = f.up * h * 0.55 + near * near * h * 0.16, im = sprite(f.name, f.arms, level), sq = 1 + f.up * 0.10;
       ctx.save(); ctx.translate(cx, y); if (f.tilt) ctx.rotate(f.tilt); if (grown < 1) { ctx.globalAlpha = 1; ctx.beginPath(); ctx.rect(-f.w, -h - 6, f.w * 2, h * (0.44 + 0.02) + (h * 0.56) * grown + 6); ctx.clip(); ctx.translate(0, (1 - grown) * h * 0.12); }
-      ctx.translate(0, -lift); ctx.scale(s / sq ** 0.5, s * sq); ctx.drawImage(im, -21, -48, 42, 48.6); ctx.restore();
+      ctx.translate(0, -lift); ctx.scale(s / sq ** 0.5, s * sq);
+      if (!going) ctx.drawImage(im, -21, -48, 42, 48.6);
+      else {
+        const off = 0.03 + 0.31 * (1 - clamp(d / far)) + hash(f.id * 7.7) * 0.05, left = 1 - span(L, off, off + 0.055), warm = ember * 0.72 * Math.exp(-((d / (Math.min(W, H) * 0.30)) ** 2));
+        ctx.drawImage(dark(false), -21, -48, 42, 48.6); if (left > 0) { ctx.globalAlpha = left; ctx.drawImage(im, -21, -48, 42, 48.6); }
+        if (warm > 0.02) { ctx.globalAlpha = warm; ctx.drawImage(sprite("gold", false, 4), -21, -48, 42, 48.6); }
+      }
+      ctx.restore();
+    }
+    if (going && spot && !spot.lit) {                  // no cursor, as on a phone: the last light is drawn, and warms up just the same
+      const a = span(L, 0.16, 0.26), w = span(L, 0.26, 0.38), c = [148 + 107 * w, 164 + 46 * w, 216 - 94 * w].map(Math.round).join(), R = (22 + 26 * w) * U, gl = ctx.createRadialGradient(mx, my, 0, mx, my, R);
+      gl.addColorStop(0, `rgba(${c},${(0.62 * a).toFixed(2)})`); gl.addColorStop(0.35, `rgba(${c},${(0.2 * a).toFixed(2)})`); gl.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = gl; ctx.fillRect(mx - R, my - R, R * 2, R * 2); ctx.fillStyle = `rgba(${c},${a.toFixed(2)})`; ctx.beginPath(); ctx.arc(mx, my, 7 * U, 0, 6.283); ctx.fill();
     }
   }
   J.add({ size, frame });

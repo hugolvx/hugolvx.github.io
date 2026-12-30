@@ -137,9 +137,9 @@ body[data-world="hunch"] .cursor.big { background: #eba08c; }
 
 /* ---------- Out of Matches (outofmatches/, its own 3D home page) ---------- */
 @font-face { font-family: "OM Josefin"; src: url(../outofmatches/fonts/josefin-sans-700.woff2) format("woff2"); font-weight: 700; font-display: swap; }
-.om { z-index: 6; color: #f1e8d8; background: #06142b; font: 700 16px/1.4 "OM Josefin", system-ui, sans-serif; }
-.om::before { content: ""; position: absolute; inset: 0; background: center / cover no-repeat; } .om.near::before { background-image: url(../outofmatches/assets/posters/home-wide.webp); }
-#worlds .om canvas { opacity: 0; transition: opacity .5s; } #worlds .om.ready canvas { opacity: 1; }
+.om { z-index: 6; color: #f1e8d8; background: #06142b linear-gradient(#02204f, #053a6d 45%, #0a2744 70%, #06142b); font: 700 16px/1.4 "OM Josefin", system-ui, sans-serif; }
+.om::before { content: ""; position: absolute; inset: 0; opacity: var(--still, 0); background: center / cover no-repeat; } .om.ready::before { opacity: 0; transition: opacity 0s .5s; } .om.near::before { background-image: url(../outofmatches/assets/posters/home-wide.webp); }
+#worlds .om canvas { opacity: 0; transition: opacity .5s; } #worlds .om.ready canvas { opacity: var(--in, 1); }
 .om-hit { position: absolute; inset: 0; } .om:not(.ready) .om-hit { display: none; }
 .om-hit a { position: absolute; left: 0; top: 0; color: transparent; font-size: 1px; overflow: hidden; -webkit-user-drag: none; -webkit-tap-highlight-color: transparent; }
 .om-foot { position: absolute; left: 50%; bottom: clamp(20px, 4.6vh, 56px); transform: translateX(-50%); display: flex; align-items: center; gap: 24px; white-space: nowrap; }
@@ -155,6 +155,8 @@ body[data-world="matches"] .music { background: #f1e8d8; color: #3a2f25; -webkit
 body[data-world="matches"] .music :is(.note, .next svg) { fill: currentColor; } body[data-world="matches"] .music .eq i { background: currentColor; }
 body[data-world="matches"] .music input { background: #3a2f2544; } body[data-world="matches"] .music input::-webkit-slider-thumb { background: currentColor; } body[data-world="matches"] .music input::-moz-range-thumb { background: currentColor; }
 /* the cursor is the match itself, in the 3D scene. Over the page's own controls it is a small flame */
+/* the last light in the crowd warms up into an ember, on its way to being the match */
+body.om-spark .cursor, body[data-world="matches"].om-spark .cursor { width: 14px; height: 14px; margin: -7px 0 0 -7px; background: #ffd27a; box-shadow: 0 0 0 4px #ff8a2c66, 0 0 30px 12px #ff8a2c77; transition: width .35s, height .35s, margin .35s, background .35s, box-shadow .35s, opacity .3s; }
 body[data-world="matches"] .cursor { width: 0; height: 0; margin: 0; background: none; box-shadow: none; }
 body[data-world="matches"].om-ember .cursor { width: 14px; height: 14px; margin: -7px 0 0 -7px; background: #ffd27a; box-shadow: 0 0 0 4px #ff8a2c66, 0 0 22px 6px #ff8a2c88; }
 
