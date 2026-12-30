@@ -3,7 +3,8 @@ import * as T from './vendor/three.js'
 import { fetchModel, tex } from './model.js'
 import { Man } from './man.js'
 import { props } from './props.js'
-const D = 'assets/3d/', json = u => fetch(D + u).then(r => { if (!r.ok) throw Error(u); return r.json() })
+let D = 'assets/3d/'; export const from = folder => { D = folder + 'assets/3d/' }          // for a page that borrows a scene from another folder
+const json = u => fetch(D + u).then(r => { if (!r.ok) throw Error(u); return r.json() })
 export async function shared(small, tick) {
   const s = small ? '-s' : '', w = p => p.then(v => (tick(), v)), [E, I, e, i, ec, en, ic, inn, snowN, scales] = await Promise.all([w(fetchModel(D + `manE${s}.txt`)), w(fetchModel(D + `manI${s}.txt`)), json('manE.json'), json('manI.json'), w(tex(D + `manE-c${s}.webp`)), w(tex(D + `manE-n${s}.webp`, { srgb: 0 })), w(tex(D + `manI-c${s}.webp`)), w(tex(D + `manI-n${s}.webp`, { srgb: 0 })), w(tex(D + 'snow-n.webp', { srgb: 0, repeat: 1 })), json('scales.json')])
   const M = (color, o = {}) => new T.MeshStandardMaterial({ color, roughness: .6, ...o }), flat = { white: M('#f1e8d8', { roughness: .32, emissive: '#6d7f98', emissiveIntensity: .05 }), black: M('#0d0807', { roughness: .16 }), glint: new T.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }), brass: M('#c39443', { roughness: .38, metalness: .35 }), peak: M('#15110f', { roughness: .38 }), mouth: M('#2a0d0c'), tongue: M('#b8544c'), ice: M('#dbe8f2', { roughness: .4 }) }
