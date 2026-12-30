@@ -20,10 +20,10 @@
   // where things happen, in screen heights scrolled
   const AT = {
     sink: 1.45, open: 1.3, inside: 2.0, rest: 2.15, end: 3.45,      // down to Unmarked, and through it
-    web: [3.45, 4.35, 5.65], periodic: [5.65, 6.5, 7.8], snow: [7.8, 8.7, 10.2], hunch: [10.2, 11.1, 12.3], matches: [12.3, 13.5, 14.7],   // starts to arrive, has arrived, starts to leave
-    last: 14.7,
+    web: [3.45, 4.35, 5.65], periodic: [5.65, 6.5, 7.8], snow: [7.8, 8.7, 10.2], hunch: [10.2, 11.1, 12.3],   // starts to arrive, has arrived, starts to leave
+    last: 12.3,
   };
-  const ORDER = ["home", "unmarked", "web", "periodic", "snow", "hunch", "matches"];
+  const ORDER = ["home", "unmarked", "web", "periodic", "snow", "hunch"];
 
   const root = document.documentElement, probe = document.getElementById("stage"), track = document.getElementById("track");
   const J = {

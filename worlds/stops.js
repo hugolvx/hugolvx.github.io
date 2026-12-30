@@ -2,7 +2,7 @@
 // an address for each world (hugolv.tech/#hunch), and travel that never drags you through every world on the way.
 (() => {
   const J = window.Journey, { ease, clamp } = J, name = document.querySelector("main");
-  const STOPS = [["home", "", "Hugo LV", 0], ["unmarked", "unmarked", "Unmarked", 2.3], ["web", "web", "Teammate Web", 4.5], ["periodic", "periodic", "Periodic", 6.7], ["snow", "snowflake", "Snowflake", 9.3], ["hunch", "hunch", "Hunch", 11.4], ["matches", "outofmatches", "Out of Matches", 13.8]];
+  const STOPS = [["home", "", "Hugo LV", 0], ["unmarked", "unmarked", "Unmarked", 2.3], ["web", "web", "Teammate Web", 4.5], ["periodic", "periodic", "Periodic", 6.7], ["snow", "snowflake", "Snowflake", 9.3], ["hunch", "hunch", "Hunch", 11.4]];
 
   /* ---------- travel: a short way is glided, a long way is cut behind a curtain ---------- */
   const veil = document.createElement("div"); veil.id = "veil"; document.body.appendChild(veil);
